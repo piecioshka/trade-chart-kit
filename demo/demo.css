@@ -362,3 +362,11 @@ body {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
+
+.alerts-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}

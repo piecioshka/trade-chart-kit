@@ -13,6 +13,7 @@ import {
   type TradeChartCore,
   VERSION,
   type Candle,
+  type ChartAlert,
   type CrosshairInfo,
 } from '../src/index';
 // The demo stands in for a consumer, which imports the stylesheet itself.
@@ -143,6 +144,41 @@ function useCoreBridge() {
   return { core: () => coreRef.current, status, layers, events };
 }
 
+/** The alerts of the playground and what the chart reports about them. */
+function useAlerts() {
+  const [alerts, setAlerts] = useState<readonly ChartAlert[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const counter = useRef(0);
+  const handlers = useMemo(
+    () => ({
+      onAlertPlus: ({ price }: { price: number }) => {
+        counter.current += 1;
+        const id = `alert-${counter.current}`;
+        setEditing(false);
+        setAlerts((previous) => [...previous, { id, price }]);
+      },
+      onAlertMove: (id: string, price: number) => {
+        setEditing(false);
+        setAlerts((previous) =>
+          previous.map((alert) => (alert.id === id ? { id, price } : alert)),
+        );
+      },
+      onAlertRemove: (id: string) => {
+        setEditing(false);
+        setAlerts((previous) => previous.filter((alert) => alert.id !== id));
+      },
+      onAlertSelect: (id: string | null) => {
+        setEditing(false);
+        setSelected(id);
+      },
+      onAlertEdit: () => setEditing(true),
+    }),
+    [],
+  );
+  return { alerts, selected, editing, handlers };
+}
+
 function useSettings(pageTheme: Theme) {
   const [settings, setSettings] = useState(() => initialSettings(pageTheme));
   const update: Update = useCallback((key, value) => {
@@ -251,6 +287,7 @@ function Playground() {
   const { settings, update } = useSettings(pageTheme);
   const data = useCandles(settings.timeframe);
   const bridge = useCoreBridge();
+  const alerts = useAlerts();
   const [mounted, setMounted] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { candles } = data;
@@ -295,9 +332,12 @@ function Playground() {
               markers={markers}
               priceLines={settings.priceLines ? PRICE_LINES : NO_LINES}
               priceVisible={settings.priceVisible}
+              alerts={alerts.alerts}
+              selectedAlertId={alerts.selected}
               legend={settings.legend ? LEGEND : false}
               layers={bridge.layers}
               {...bridge.events}
+              {...alerts.handlers}
             />
           )}
         </section>
@@ -343,6 +383,15 @@ function Playground() {
           </fieldset>
           <ActionsGroup core={bridge.core} status={bridge.status} />
           <FeaturesGroup settings={settings} update={update} />
+          <p className="alerts-status" aria-live="polite">
+            <span>Alerts: {alerts.alerts.length}</span>
+            {alerts.alerts.map((alert) => (
+              <span key={alert.id} className="alerts-status__price">
+                {alert.price.toFixed(settings.precision)}
+              </span>
+            ))}
+            {alerts.editing && <span>Editing alert</span>}
+          </p>
           <DisplayGroup settings={settings} update={update} />
         </aside>
       </main>

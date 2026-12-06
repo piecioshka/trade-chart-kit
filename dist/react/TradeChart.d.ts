@@ -1,7 +1,7 @@
 import type { ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, TradeChartEvents } from '../core/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
 import type { ChartPalette } from '../palette';
-import { type Candle, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
+import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
 export interface TradeChartProps extends TradeChartEvents {
     candles: readonly Candle[];
     /** Bar length in seconds. */
@@ -16,6 +16,10 @@ export interface TradeChartProps extends TradeChartEvents {
     features?: Partial<CoreFeatures>;
     markers?: readonly ChartMarker[];
     priceLines?: readonly ChartPriceLine[];
+    /** Price alerts to draw; shown when `features.priceAlerts` is on. */
+    alerts?: readonly ChartAlert[];
+    /** The alert drawn as selected; the host stores what `onAlertSelect` reports. */
+    selectedAlertId?: string | null;
     /** False hides the price, as the legend's eye button does; default true. */
     priceVisible?: boolean;
     /** Default shows OHLC, change and volume; `false` hides the legend. */

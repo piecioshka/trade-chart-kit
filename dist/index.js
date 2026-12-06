@@ -2791,7 +2791,13 @@ function Dr(e, t) {
 			onCrosshairTime: (e) => o.current.onCrosshairTime?.(e),
 			onNeedMore: () => o.current.onNeedMore?.(),
 			onLatestVisible: (e) => o.current.onLatestVisible?.(e),
-			onAutoScaleChange: (e) => o.current.onAutoScaleChange?.(e)
+			onAutoScaleChange: (e) => o.current.onAutoScaleChange?.(e),
+			onAlertPlus: (e) => o.current.onAlertPlus?.(e),
+			onAlertRemove: (e) => o.current.onAlertRemove?.(e),
+			onAlertMove: (e, t) => o.current.onAlertMove?.(e, t),
+			onAlertSelect: (e) => o.current.onAlertSelect?.(e),
+			onAlertEdit: (e) => o.current.onAlertEdit?.(e),
+			alertLabel: n.alertLabel ? (e) => o.current.alertLabel?.(e) ?? "" : void 0
 		}), s = (n.layers ?? []).map((e) => e(i.extensions));
 		return a(i), n.onReady?.(i), () => {
 			s.forEach((e) => e()), a(null), i.destroy();
@@ -2809,7 +2815,7 @@ function Or(e, t) {
 		t.texts && e?.setTexts(t.texts);
 	}, [e, t.texts]), g(() => {
 		t.features && e?.setFeatures(t.features);
-	}, [e, t.features]), g(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), g(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), g(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), g(() => e?.setCandles(t.candles), [e, t.candles]);
+	}, [e, t.features]), g(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), g(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), g(() => e?.setAlerts(t.alerts ?? []), [e, t.alerts]), g(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]), g(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), g(() => e?.setCandles(t.candles), [e, t.candles]);
 }
 // src/react/TradeChart.tsx
 function kr(e) {
@@ -2846,5 +2852,5 @@ var Ar = {
 	marker: "#636976",
 	button: "#636976",
 	buttonHover: "#7d8390"
-}, jr = "0.0.4";
+}, jr = "0.0.5";
 export { rt as BarCountdownPrimitive, oe as CHART_PALETTES, gt as CHART_TYPES, ht as CHART_TYPE_GROUPS, wr as ChartLegend, Ar as DARK_ALERT_COLORS, ue as DEFAULT_DISPLAY, ir as DEFAULT_FEATURES, de as DEFAULT_TEXTS, Ve as FIGURE_SPACE, Dt as FUTURE_SHARE, it as FutureTimeLabel, le as HIGH_LOW_RANGES, st as HighLowLines, un as LIGHT_ALERT_COLORS, Sr as LegendValues, Tt as MAX_WHEEL_STEP, Et as MIN_VISIBLE_BARS, mt as PriceZoom, ut as RoundPricesPrimitive, Jt as SessionBreaksPrimitive, Be as TimeLabels, kr as TradeChart, gr as TradeChartCore, pn as UserPriceAlerts, jr as VERSION, wt as WHEEL_ZOOM, Ct as WHEEL_ZOOM_RATE, Wt as WeekendsPrimitive, Ye as averageClose, Ce as barEnd, Se as barStart, xe as barsAfter, at as barsInRange, Ze as candleUpdateKind, vn as candlesKind, Lt as clampRight, Ke as closedBarsOf, _ as colorWithOpacity, ce as contrastText, St as createCrosshairBus, Rt as cursorLogical, Xe as extrapolateTime, B as formatCountdown, x as formatDateTime, Pt as futureLimit, Kt as hasSessionBreaks, vt as heikinAshi, k as hidesWeekends, ot as highLow, _t as isChartType, H as isWeekend, nt as labelTextColor, he as localDayStart, bt as logicalToX, ie as mix, Je as nextHeikinAshi, He as padPrice, lt as roundPrices, qe as sameClosedBars, Ue as scaleFormat, qt as sessionBreakIndexes, Ie as ticksKey, M as timeAfter, Fe as timeTicks, L as timeToSeconds, I as toLineWidth, S as toTime, Dr as useTradeChart, Nt as wheelIntent, Mt as wheelPixels, Ht as withoutWeekends, xt as xToLogical, me as zoneOffsetSeconds, Ge as zoomPriceRange, It as zoomSpan };

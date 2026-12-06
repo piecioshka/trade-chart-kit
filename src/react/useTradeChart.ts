@@ -50,6 +50,14 @@ export function useTradeChart(
         onNeedMore: () => latest.current.onNeedMore?.(),
         onLatestVisible: (visible) => latest.current.onLatestVisible?.(visible),
         onAutoScaleChange: (auto) => latest.current.onAutoScaleChange?.(auto),
+        onAlertPlus: (at) => latest.current.onAlertPlus?.(at),
+        onAlertRemove: (id) => latest.current.onAlertRemove?.(id),
+        onAlertMove: (id, price) => latest.current.onAlertMove?.(id, price),
+        onAlertSelect: (id) => latest.current.onAlertSelect?.(id),
+        onAlertEdit: (id) => latest.current.onAlertEdit?.(id),
+        alertLabel: first.alertLabel
+          ? (alert) => latest.current.alertLabel?.(alert) ?? ''
+          : undefined,
       },
     );
     const detaches = (first.layers ?? []).map((layer) =>
@@ -96,6 +104,11 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
   useEffect(
     () => core?.setPriceLines(props.priceLines ?? []),
     [core, props.priceLines],
+  );
+  useEffect(() => core?.setAlerts(props.alerts ?? []), [core, props.alerts]);
+  useEffect(
+    () => core?.setSelectedAlert(props.selectedAlertId ?? null),
+    [core, props.selectedAlertId],
   );
   useEffect(
     () => core?.setPriceVisible(props.priceVisible ?? true),
