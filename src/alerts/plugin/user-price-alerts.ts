@@ -206,7 +206,11 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       // Changed: with input off, or after a press the page had, a click is the page's.
       if (!this._inputEnabled || !this._pressOwned) return;
       if (mousePosition && this._series) {
-        if (this._isHovering(mousePosition)) {
+        // Changed: the "+" counts only inside the main pane.
+        if (
+          this._isHovering(mousePosition) &&
+          this._inMainPane(mousePosition.y)
+        ) {
           const price = this._series.coordinateToPrice(mousePosition.y);
           if (price) {
             this._options.onAdd(price, {
@@ -326,6 +330,9 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         y > element.clientHeight - this._chart.timeScale().height(),
     };
     position.overPriceScale = position.xPositionRelativeToPriceScale < 0;
+    // Changed: outside the main pane (an indicator pane, a separator, the time scale) no
+    // control is hit.
+    if (!this._inMainPane(y)) return false;
     return this._isHovering(position) || this._onRemoveButton(position);
   }
 
@@ -349,13 +356,25 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     return this._alertIdAt(y);
   }
 
+  /**
+   * Changed: added; whether y lies in the plot area of the main pane (pane 0): below its top,
+   * above the separator to the next pane and above the time scale. The upstream example maps
+   * any y to a price, so an alert off the main pane's range could be hit from another pane.
+   */
+  private _inMainPane(y: number): boolean {
+    const chart = this._chart;
+    if (!chart) return false;
+    return y >= 0 && y < chart.paneSize(0).height;
+  }
+
+  // Changed: only a pointer inside the main pane hits a line, and only a line drawn inside it.
   private _alertIdAt(y: number): string | null {
     const series = this._series;
-    if (!series) return null;
+    if (!series || !this._inMainPane(y)) return null;
     let closest: { id: string; distance: number } | null = null;
     for (const alert of this._alerts) {
       const alertY = series.priceToCoordinate(alert.price);
-      if (alertY === null) continue;
+      if (alertY === null || !this._inMainPane(alertY)) continue;
       const distance = Math.abs(alertY - y);
       if (distance > DRAG_TOLERANCE) continue;
       if (!closest || distance < closest.distance) {
@@ -469,10 +488,12 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
 
     // Changed: neither the price label nor the "+" while the pointer is on
     // the price scale itself.
+    // Changed: nor outside the main pane.
     const showCrosshair =
       mousePosition &&
       !mousePosition.overTimeScale &&
-      !mousePosition.overPriceScale;
+      !mousePosition.overPriceScale &&
+      this._inMainPane(mousePosition.y);
     // Changed: no "+" with input off.
     const showButton = showCrosshair && this._inputEnabled;
     const crosshairPrice =
@@ -490,7 +511,13 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         const y = dragged
           ? mousePosition.y
           : (series.priceToCoordinate(alertInfo.price) ?? -100);
-        if (mousePosition?.y && y >= 0) {
+        // Changed: a hover label (with its remove button) only for a line inside the main
+        // pane, under a pointer inside it.
+        if (
+          mousePosition?.y &&
+          this._inMainPane(y) &&
+          this._inMainPane(mousePosition.y)
+        ) {
           const distance = Math.abs(mousePosition.y - y);
           if (distance < closestDistance) {
             closestIndex = index;

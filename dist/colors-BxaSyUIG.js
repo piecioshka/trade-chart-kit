@@ -336,7 +336,7 @@ var m = class extends l {
 		}, this), this._mouseHandlers.released().subscribe((e) => this._endDrag(e), this), this._mouseHandlers.clicked().subscribe((e) => {
 			if (this._suppressClick) this._suppressClick = !1;
 			else if (this._inputEnabled && this._pressOwned && e && this._series) {
-				if (this._isHovering(e)) {
+				if (this._isHovering(e) && this._inMainPane(e.y)) {
 					let t = this._series.coordinateToPrice(e.y);
 					t && this._options.onAdd(t, {
 						x: e.x,
@@ -397,7 +397,7 @@ var m = class extends l {
 			overPriceScale: !1,
 			overTimeScale: t > n.clientHeight - this._chart.timeScale().height()
 		};
-		return i.overPriceScale = i.xPositionRelativeToPriceScale < 0, this._isHovering(i) || this._onRemoveButton(i);
+		return i.overPriceScale = i.xPositionRelativeToPriceScale < 0, this._inMainPane(t) ? this._isHovering(i) || this._onRemoveButton(i) : !1;
 	}
 	_onRemoveButton(e) {
 		let t = this._series, n = this._alerts.find(({ id: e }) => e === this._labelID);
@@ -408,13 +408,17 @@ var m = class extends l {
 	alertIdAt(e) {
 		return this._alertIdAt(e);
 	}
+	_inMainPane(e) {
+		let t = this._chart;
+		return t ? e >= 0 && e < t.paneSize(0).height : !1;
+	}
 	_alertIdAt(e) {
 		let t = this._series;
-		if (!t) return null;
+		if (!t || !this._inMainPane(e)) return null;
 		let n = null;
 		for (let r of this._alerts) {
 			let i = t.priceToCoordinate(r.price);
-			if (i === null) continue;
+			if (i === null || !this._inMainPane(i)) continue;
 			let a = Math.abs(i - e);
 			a > _ || (!n || a < n.distance) && (n = {
 				id: r.id,
@@ -458,9 +462,9 @@ var m = class extends l {
 	_calculateRendererData(e, t) {
 		let n = this._series;
 		if (!n) return null;
-		let i = n.priceFormatter(), a = t && !t.overTimeScale && !t.overPriceScale, o = a && this._inputEnabled, s = t && n.coordinateToPrice(t.y), c = i.format(s ?? -100), l = 1e400, u = -1, d = e.map((e, r) => {
+		let i = n.priceFormatter(), a = t && !t.overTimeScale && !t.overPriceScale && this._inMainPane(t.y), o = a && this._inputEnabled, s = t && n.coordinateToPrice(t.y), c = i.format(s ?? -100), l = 1e400, u = -1, d = e.map((e, r) => {
 			let i = this._drag?.id === e.id && this._drag.moved && t ? t.y : n.priceToCoordinate(e.price) ?? -100;
-			if (t?.y && i >= 0) {
+			if (t?.y && this._inMainPane(i) && this._inMainPane(t.y)) {
 				let e = Math.abs(t.y - i);
 				e < l && (u = r, l = e);
 			}

@@ -123,3 +123,35 @@ test('with alert input off a drag on a line reaches the host and moves nothing',
   await expect(body).toHaveAttribute('data-host-clicks', '2');
   expect(await alertPrice(page)).toBe(before);
 });
+
+test('an alert off the main pane cannot be dragged from an indicator pane', async ({
+  page,
+}) => {
+  const { plot } = await addAlert(page);
+  const before = await alertPrice(page);
+  await page.evaluate(() => window.__kit?.extensions.addPane(1));
+  await nextFrames(page);
+  // The alert moved to a price the main pane does not show: its line would sit in the
+  // middle of the new pane.
+  const lineY = await page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) throw new Error('the core is not exposed');
+    const [main, indicator] = kit.extensions.chart.panes();
+    if (!main || !indicator) throw new Error('two panes expected');
+    const y = main.getHeight() + 1 + indicator.getHeight() / 2;
+    const price = kit.extensions.priceSeries().coordinateToPrice(y);
+    if (price === null) throw new Error('no price at the indicator pane');
+    kit.setAlerts([{ id: 'alert-1', price }]);
+    return y;
+  });
+  await nextFrames(page);
+  await watchHostPointer(page);
+  const x = plot.left + 100;
+  const y = plot.top + lineY;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 20, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('body')).toHaveAttribute('data-host-downs', '1');
+  expect(await alertPrice(page)).toBe(before);
+});

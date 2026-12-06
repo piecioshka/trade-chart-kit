@@ -51,7 +51,10 @@ export declare class AlertsFeature {
     setSelected(id: string | null): void;
     /** Colors, line style and lines again, after the palette or the display changed. */
     refresh(): void;
-    /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
+    /**
+     * The alert whose line is at y on the main pane, or null: also while the feature is off, and
+     * at or below the pane's bottom edge (the separator to the next pane, the time scale).
+     */
     alertIdAt(y: number): string | null;
     private onLine;
     /**

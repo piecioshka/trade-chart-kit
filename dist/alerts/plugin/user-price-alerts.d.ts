@@ -90,6 +90,12 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
     private _onRemoveButton;
     /** Changed: the alert whose line is within reach of a y coordinate. */
     alertIdAt(y: number): string | null;
+    /**
+     * Changed: added; whether y lies in the plot area of the main pane (pane 0): below its top,
+     * above the separator to the next pane and above the time scale. The upstream example maps
+     * any y to a price, so an alert off the main pane's range could be hit from another pane.
+     */
+    private _inMainPane;
     private _alertIdAt;
     detached(): void;
     paneViews(): readonly IPrimitivePaneView[];

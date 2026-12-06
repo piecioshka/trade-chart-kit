@@ -1,6 +1,6 @@
 "use client";
 import { AreaSeries as e, BarSeries as t, BaselineSeries as n, CandlestickSeries as r, CrosshairMode as i, HistogramSeries as a, LineSeries as o, LineStyle as s, LineType as c, PriceScaleMode as l, createChart as u, createSeriesMarkers as d, createTextWatermark as f } from "lightweight-charts";
-import { i as p, n as m, r as h, t as g } from "./colors-DTtKADX5.js";
+import { i as p, n as m, r as h, t as g } from "./colors-BxaSyUIG.js";
 import { Fragment as ee, jsx as _, jsxs as v } from "react/jsx-runtime";
 import { useEffect as y, useRef as te, useState as ne } from "react";
 // src/palette.ts
@@ -1138,7 +1138,7 @@ var Qt = class {
 		e.setInputEnabled(n.alertInput), !n.alertInput && this.held && !this.heldReleased && (this.heldReleased = !0, this.options.extensions.releaseInput()), e.setColors(Xt(t)), e.setLineStyle(n.alertLineWidth, _e(n.alertLineDash, n.alertLineWidth)), e.setAlerts(Zt(this.alerts, n));
 	}
 	alertIdAt(e) {
-		return !this.plugin || e < 0 || e > this.options.state().paneHeight ? null : this.plugin.alertIdAt(e);
+		return !this.plugin || e < 0 || e >= this.options.state().paneHeight ? null : this.plugin.alertIdAt(e);
 	}
 	onLine({ x: e, y: t }) {
 		return this.inPlot(e) ? this.alertIdAt(t) : null;

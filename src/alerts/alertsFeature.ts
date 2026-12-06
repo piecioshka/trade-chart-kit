@@ -175,9 +175,12 @@ export class AlertsFeature {
     plugin.setAlerts(visibleAlerts(this.alerts, display));
   }
 
-  /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
+  /**
+   * The alert whose line is at y on the main pane, or null: also while the feature is off, and
+   * at or below the pane's bottom edge (the separator to the next pane, the time scale).
+   */
   alertIdAt(y: number): string | null {
-    if (!this.plugin || y < 0 || y > this.options.state().paneHeight)
+    if (!this.plugin || y < 0 || y >= this.options.state().paneHeight)
       return null;
     return this.plugin.alertIdAt(y);
   }

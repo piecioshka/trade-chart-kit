@@ -23,6 +23,16 @@ import {
 import { UserPriceAlerts } from './plugin/user-price-alerts';
 
 const LINE_Y = 100;
+/** Height of the main pane by default: the time scale takes the 20 px below it. */
+const PANE_HEIGHT = 380;
+
+/** Where the main pane ends and where the one alert line is drawn, in chart pixels. */
+interface Layout {
+  paneHeight: number;
+  lineY: number;
+}
+
+const DEFAULT_LAYOUT: Layout = { paneHeight: PANE_HEIGHT, lineY: LINE_Y };
 
 interface ScrollOptions {
   handleScroll: boolean;
@@ -30,7 +40,7 @@ interface ScrollOptions {
 }
 
 /** A chart that keeps what `applyOptions` sets, with the few calls the plugin makes. */
-function fakeChart(element: HTMLElement) {
+function fakeChart(element: HTMLElement, layout: Layout) {
   const options: ScrollOptions = { handleScroll: true, handleScale: true };
   const chart = fromPartial<IChartApi>({
     chartElement: () => element,
@@ -39,10 +49,11 @@ function fakeChart(element: HTMLElement) {
       Object.assign(options, patch);
     },
     timeScale: () => ({ height: () => 20, width: () => 800 }),
+    paneSize: () => ({ width: 800, height: layout.paneHeight }),
   });
   const series = fromPartial<ISeriesApi<SeriesType>>({
     priceScale: () => ({ width: () => 50 }),
-    priceToCoordinate: () => LINE_Y,
+    priceToCoordinate: () => layout.lineY,
     coordinateToPrice: (y: number) => y,
     priceFormatter: () => ({ format: (price: number) => String(price) }),
   });
@@ -78,6 +89,7 @@ function createFeature(
   chart: ReturnType<typeof fakeChart>,
   events: TradeChartEvents,
   host: FeatureHost,
+  paneHeight: number,
 ) {
   let plugin: UserPriceAlerts | null = null;
   const feature = new AlertsFeature({
@@ -103,7 +115,7 @@ function createFeature(
       palette: CHART_PALETTES.dark,
       display: host.display(),
       precision: 2,
-      paneHeight: 380,
+      paneHeight,
       paneWidth: 800,
     }),
     createPlugin: (pluginOptions) => {
@@ -212,17 +224,26 @@ function listenLikeCore(
   return listener;
 }
 
-function setup(initial: Partial<ChartDisplay> = {}) {
+function setup(
+  initial: Partial<ChartDisplay> = {},
+  layout: Layout = DEFAULT_LAYOUT,
+) {
   const { container, element } = mount();
-  const fake = fakeChart(element);
+  const fake = fakeChart(element, layout);
   const pointer = pointerLists();
   const events = alertEvents();
   let display: ChartDisplay = { ...DEFAULT_DISPLAY, ...initial };
   let releaseInput = (): void => undefined;
-  const { feature, frame, cursor } = createFeature(pointer, fake, events, {
-    display: () => display,
-    releaseInput: () => releaseInput(),
-  });
+  const { feature, frame, cursor } = createFeature(
+    pointer,
+    fake,
+    events,
+    {
+      display: () => display,
+      releaseInput: () => releaseInput(),
+    },
+    layout.paneHeight,
+  );
   const handlers = hostHandlers(pointer);
   const stop = listenLikeCore(container, pointer, fake.chart);
   releaseInput = stop.release;
@@ -509,5 +530,96 @@ describe('a press with a modifier key', () => {
     dblclick(10, LINE_Y, { shiftKey: true });
     expect(appDblclick).toHaveBeenCalledTimes(1);
     expect(events.onAlertEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('outside the main pane', () => {
+  // An indicator pane from y 250 to 380 under the main pane, the time scale below it.
+  const MAIN = 250;
+  const offRange = { paneHeight: MAIN, lineY: 300 };
+
+  it('a press, drag and click on an off-range alert in an indicator pane reach the host', () => {
+    const {
+      options,
+      app,
+      appUp,
+      appClick,
+      events,
+      press,
+      hover,
+      release,
+      click,
+      cursor,
+      feature,
+    } = setup({}, offRange);
+    hover(10, 300);
+    expect(cursor()).toBeNull();
+    press(10, 0, 300);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    hover(10, 320);
+    release(10, 320);
+    click(10, 320);
+    expect(calls(app, appUp, appClick)).toEqual([1, 1, 1]);
+    expect(events.onAlertMove).not.toHaveBeenCalled();
+    expect(events.onAlertSelect).not.toHaveBeenCalledWith('a');
+    expect(feature.alertIdAt(300)).toBeNull();
+  });
+
+  it('a press on the time scale over an off-range alert reaches the host', () => {
+    const { options, app, press, feature } = setup(
+      {},
+      { paneHeight: PANE_HEIGHT, lineY: 390 },
+    );
+    press(10, 0, 390);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    expect(app).toHaveBeenCalledTimes(1);
+    expect(feature.alertIdAt(390)).toBeNull();
+  });
+
+  it('a press on the separator does not grab a line just below it', () => {
+    const { app, press, feature } = setup({}, { paneHeight: MAIN, lineY: 252 });
+    press(10, 0, MAIN);
+    press(10, 0, MAIN - 2);
+    expect(app).toHaveBeenCalledTimes(2);
+    expect(feature.alertIdAt(MAIN - 2)).toBeNull();
+  });
+
+  it('the "+" and the remove button take nothing in an indicator pane', () => {
+    const { app, appClick, events, press, release, click, hover } = setup(
+      {},
+      offRange,
+    );
+    press(PLUS_X, 0, 300);
+    release(PLUS_X, 300);
+    click(PLUS_X, 300);
+    const labelWidth =
+      centreLabelInlinePadding * 2 +
+      removeButtonWidth +
+      'Alert 1.00'.length * averageWidthPerCharacter;
+    const removeX = (800 + labelWidth - removeButtonWidth) / 2;
+    hover(removeX, 300);
+    click(removeX, 300);
+    expect(calls(app, appClick)).toEqual([1, 2]);
+    expect(events.onAlertPlus).not.toHaveBeenCalled();
+    expect(events.onAlertRemove).not.toHaveBeenCalled();
+  });
+
+  it('a double-click on an off-range alert in an indicator pane edits nothing', () => {
+    const { appDblclick, events, dblclick } = setup({}, offRange);
+    dblclick(10, 300);
+    expect(appDblclick).toHaveBeenCalledTimes(1);
+    expect(events.onAlertEdit).not.toHaveBeenCalled();
+  });
+
+  it('a press on a line inside the main pane still grabs it', () => {
+    const { app, events, press, release, feature } = setup(
+      {},
+      { paneHeight: MAIN, lineY: LINE_Y },
+    );
+    press(10);
+    release();
+    expect(app).not.toHaveBeenCalled();
+    expect(events.onAlertSelect).toHaveBeenCalledWith('a');
+    expect(feature.alertIdAt(LINE_Y)).toBe('a');
   });
 });
