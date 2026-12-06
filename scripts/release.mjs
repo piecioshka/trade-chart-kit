@@ -28,7 +28,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 
 run('git', ['add', 'package.json', 'package-lock.json', 'dist']);
 run('git', ['commit', '-m', `chore(release): v${version}`]);
-run('git', ['tag', `v${version}`]);
+run('git', ['tag', '-a', `v${version}`, '-m', `v${version}`]);
 
 console.log(
   `release: tagged v${version}. Push with: git push origin main --follow-tags`,

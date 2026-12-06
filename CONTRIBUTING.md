@@ -4,8 +4,11 @@
 
 ```bash
 npm install
+npx husky            # once per clone: turns on the pre-commit and pre-push hooks
 npm run dev          # demo page on the first free port from 4400
 ```
+
+The package has no `prepare` script on purpose. npm runs `prepare` of a git dependency in every consuming repo, and npm 11 warns there that the script is not allowed by `allowScripts`. So the hooks are installed by hand with `npx husky`, not on `npm install`.
 
 ## Scripts
 
@@ -29,7 +32,7 @@ npm run dev          # demo page on the first free port from 4400
 ## Release flow
 
 1. Start from a clean `main`.
-2. Run `npm run release -- patch` (or `minor`, `major`). The script refuses a dirty tree, runs `npm run ci`, bumps the version, rebuilds `dist/`, commits `package.json`, `package-lock.json` and `dist/` as `chore(release): vX.Y.Z` and creates the local tag `vX.Y.Z`.
+2. Run `npm run release -- patch` (or `minor`, `major`). The script refuses a dirty tree, runs `npm run ci`, bumps the version, rebuilds `dist/`, commits `package.json`, `package-lock.json` and `dist/` as `chore(release): vX.Y.Z` and creates the local annotated tag `vX.Y.Z` (`git tag -a`, because `--follow-tags` pushes only annotated tags).
 3. A human pushes `main` with the tags: `git push origin main --follow-tags`. The script never pushes.
 
 ## Consumers

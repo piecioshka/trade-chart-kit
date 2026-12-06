@@ -25,7 +25,6 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --ext .js,.cjs,.mjs,.ts,.tsx",
     "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist && npm run e2e",
-    "prepare": "husky",
     "pre-commit": "lint-staged"
   },
   "repository": {
