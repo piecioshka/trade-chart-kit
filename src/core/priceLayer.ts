@@ -22,6 +22,7 @@ import {
   lastPriceLook,
   lineLook,
   priceData,
+  recolorPriceSeries,
   updatePriceSeries,
   volumeBar,
   type PriceColors,
@@ -160,6 +161,15 @@ export class PriceLayer {
     this.chart.priceScale('volume').applyOptions({
       scaleMargins: { top: 1 - display.volumeHeight / 100, bottom: 0 },
     });
+  }
+
+  /** New theme or candle colors on the series that are there: none is rebuilt. */
+  repaint(): void {
+    const { candles, chartType } = this.look();
+    if (this.typeSeries)
+      recolorPriceSeries(this.typeSeries, chartType, this.colors(), candles);
+    this.repaintVolume();
+    this.applyLook();
   }
 
   /** Volume bars again, in the colors of a new palette. */

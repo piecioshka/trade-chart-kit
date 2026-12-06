@@ -9,6 +9,7 @@ import {
   LineType,
   type IChartApi,
   type ISeriesApi,
+  type SeriesPartialOptionsMap,
   type SeriesType,
 } from 'lightweight-charts';
 import { colorWithOpacity, type ChartPalette } from '../palette';
@@ -107,6 +108,19 @@ const baselineColors = ({ up, down }: PriceColors) => ({
   bottomFillColor2: colorWithOpacity(down, 28),
 });
 
+const barColors = ({ up, down }: PriceColors) => ({
+  upColor: up,
+  downColor: down,
+});
+
+const areaColors = ({ line }: PriceColors) => ({
+  lineColor: line,
+  topColor: colorWithOpacity(line, 28),
+  bottomColor: colorWithOpacity(line, 2),
+});
+
+const lineColors = ({ line }: PriceColors) => ({ color: line });
+
 type SeriesFactory = (
   chart: IChartApi,
   colors: PriceColors,
@@ -117,7 +131,7 @@ function lineSeries(lineType: LineType, markers: boolean): SeriesFactory {
   return (chart, colors) =>
     chart.addSeries(
       LineSeries,
-      { color: colors.line, lineType, pointMarkersVisible: markers },
+      { ...lineColors(colors), lineType, pointMarkersVisible: markers },
       0,
     );
 }
@@ -125,23 +139,10 @@ function lineSeries(lineType: LineType, markers: boolean): SeriesFactory {
 /** The series of every chart type the candle series does not draw itself. */
 const SERIES_FACTORIES: Partial<Record<ChartType, SeriesFactory>> = {
   bars: (chart, colors) =>
-    chart.addSeries(
-      BarSeries,
-      { upColor: colors.up, downColor: colors.down, thinBars: false },
-      0,
-    ),
+    chart.addSeries(BarSeries, { ...barColors(colors), thinBars: false }, 0),
   heikinAshi: (chart, colors) =>
     chart.addSeries(CandlestickSeries, candleColors(colors), 0),
-  area: (chart, colors) =>
-    chart.addSeries(
-      AreaSeries,
-      {
-        lineColor: colors.line,
-        topColor: colorWithOpacity(colors.line, 28),
-        bottomColor: colorWithOpacity(colors.line, 2),
-      },
-      0,
-    ),
+  area: (chart, colors) => chart.addSeries(AreaSeries, areaColors(colors), 0),
   baseline: (chart, colors, candles) =>
     chart.addSeries(
       BaselineSeries,
@@ -166,6 +167,35 @@ export function createPriceSeries(
 ): ISeriesApi<SeriesType> {
   const factory = SERIES_FACTORIES[type] ?? lineSeries(LineType.Simple, false);
   return factory(chart, colors, candles);
+}
+
+type PriceSeriesOptions = SeriesPartialOptionsMap[SeriesType];
+
+/** The colors of a chart type's series, for a theme change on the series that is there. */
+const SERIES_COLORS: Partial<
+  Record<ChartType, (colors: PriceColors) => PriceSeriesOptions>
+> = {
+  bars: barColors,
+  heikinAshi: candleColors,
+  area: areaColors,
+  baseline: baselineColors,
+  // Columns take their colors with the data.
+  columns: () => ({}),
+};
+
+/**
+ * New colors on an existing price series of `type`; the series stays, so extensions keep it.
+ * Columns color each bar, so their data goes again too.
+ */
+export function recolorPriceSeries(
+  series: ISeriesApi<SeriesType>,
+  type: ChartType,
+  colors: PriceColors,
+  candles: readonly Candle[],
+): void {
+  const options = (SERIES_COLORS[type] ?? lineColors)(colors);
+  series.applyOptions(options);
+  if (type === 'columns') series.setData(priceData(type, candles, colors));
 }
 
 /** The last closed Heikin Ashi bar, so a live update needs only one more. */

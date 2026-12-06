@@ -1,5 +1,6 @@
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
+import { type LabelContext } from './chartOptions';
 import { type ChartExtensions, type ChartMarker, type ChartPriceLine, type CoreFeatures, type TradeChartEvents, type TradeChartOptions } from './types';
 /**
  * The core candlestick chart on a container element: price, volume, time
@@ -35,6 +36,7 @@ export declare class TradeChartCore {
     private readonly crosshairHandlers;
     private readonly seriesHandlers;
     private stopListening;
+    private destroyed;
     constructor(container: HTMLElement, options: TradeChartOptions, events?: TradeChartEvents);
     setCandles(next: readonly Candle[]): void;
     setPalette(palette: ChartPalette): void;
@@ -60,6 +62,11 @@ export declare class TradeChartCore {
     resetView(): void;
     /** Shows the crosshair on the bar open at `time` (another chart's pointer), or hides it. */
     showCrosshairAt(time: number | null): void;
+    /**
+     * The crosshair's label on the time scale for a bar time, as the chart draws it: weekday,
+     * date and (below daily bars) time of day in the chart's time zone.
+     */
+    formatCrosshairTime(time: number, context?: LabelContext): string;
     /** The chart as an image, without the crosshair. */
     screenshot(): HTMLCanvasElement;
     /** The loaded bars as table columns: time in the chart's time zone, prices and volume. */
@@ -67,6 +74,7 @@ export declare class TradeChartCore {
         header: string[];
         rows: (string | number)[][];
     };
+    /** Takes the chart off the container; a second call does nothing. */
     destroy(): void;
     private setUp;
     private priceLook;
@@ -91,6 +99,8 @@ export declare class TradeChartCore {
     /** The high/low lines and the bar countdown, by the display and the features. */
     private applyExtras;
     private applyTexts;
+    /** What the crosshair's time label depends on. */
+    private labelContext;
     /** New formatter functions make the time scale redraw its labels. */
     private applyLocalization;
     private renderWatermark;

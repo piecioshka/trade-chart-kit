@@ -52,6 +52,11 @@ export declare function priceData(type: ChartType, candles: readonly Candle[], c
 })[];
 /** A new series on the main pane that draws the price as `type`. */
 export declare function createPriceSeries(chart: IChartApi, type: ChartType, colors: PriceColors, candles: readonly Candle[]): ISeriesApi<SeriesType>;
+/**
+ * New colors on an existing price series of `type`; the series stays, so extensions keep it.
+ * Columns color each bar, so their data goes again too.
+ */
+export declare function recolorPriceSeries(series: ISeriesApi<SeriesType>, type: ChartType, colors: PriceColors, candles: readonly Candle[]): void;
 /** The last closed Heikin Ashi bar, so a live update needs only one more. */
 export declare class HeikinAshiTail {
     private bars;

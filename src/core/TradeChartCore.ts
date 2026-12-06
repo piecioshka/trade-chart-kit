@@ -36,6 +36,7 @@ import {
   SCALE_MODES,
   crosshairLabel,
   displayOptions,
+  type LabelContext,
   paletteOptions,
 } from './chartOptions';
 import {
@@ -47,7 +48,7 @@ import {
   type Veto,
 } from './coreChart';
 import { listenDom } from './domEvents';
-import { HandlerList } from './extensions';
+import { HandlerList, once } from './extensions';
 import { PriceLayer, type PriceLook } from './priceLayer';
 import {
   DEFAULT_FEATURES,
@@ -102,6 +103,7 @@ export class TradeChartCore {
   private readonly crosshairHandlers = new HandlerList<[MouseEventParams]>();
   private readonly seriesHandlers = new HandlerList<[ISeriesApi<SeriesType>]>();
   private stopListening: () => void = () => undefined;
+  private destroyed = false;
 
   constructor(
     private readonly container: HTMLElement,
@@ -280,6 +282,17 @@ export class TradeChartCore {
     );
   }
 
+  /**
+   * The crosshair's label on the time scale for a bar time, as the chart draws it: weekday,
+   * date and (below daily bars) time of day in the chart's time zone.
+   */
+  formatCrosshairTime(
+    time: number,
+    context: LabelContext = this.labelContext(),
+  ): string {
+    return crosshairLabel(time, context);
+  }
+
   /** The chart as an image, without the crosshair. */
   screenshot(): HTMLCanvasElement {
     return this.chart.takeScreenshot(true, false);
@@ -300,12 +313,17 @@ export class TradeChartCore {
     };
   }
 
+  /** Takes the chart off the container; a second call does nothing. */
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.stopListening();
     this.wheel?.detach();
     this.wheel = null;
     this.layer.detach();
     this.core.detach();
+    this.markers.detach();
+    this.watermark.detach();
     [
       ...Object.values(this.pointerHandlers),
       this.keyHandlers,
@@ -325,6 +343,8 @@ export class TradeChartCore {
     this.layer.sync();
     this.applyPalette();
     this.applyDisplay();
+    // The series of a chart type other than candles, built once here; themes only recolor it.
+    this.layer.rebuild();
     this.applyTexts();
     this.setTimeframe(this.timeframeSeconds);
     this.setTimeZone(this.timeZone);
@@ -417,7 +437,10 @@ export class TradeChartCore {
     this.core.addGrid(this.chart);
     return {
       index: pane.paneIndex(),
-      remove: () => this.chart.removePane(pane.paneIndex()),
+      // A second call, or one after `destroy()`, does nothing.
+      remove: once(() => {
+        if (!this.destroyed) this.chart.removePane(pane.paneIndex());
+      }),
     };
   }
 
@@ -477,9 +500,8 @@ export class TradeChartCore {
     const p = this.palette;
     this.chart.applyOptions(paletteOptions(p));
     this.core.applyPalette(p, this.layer.colors(), this.display);
-    this.layer.repaintVolume();
+    this.layer.repaint();
     this.renderWatermark();
-    this.layer.rebuild();
   }
 
   /** Everything of the display that is not a color of the theme. */
@@ -518,17 +540,22 @@ export class TradeChartCore {
     this.applyLocalization();
   }
 
-  /** New formatter functions make the time scale redraw its labels. */
-  private applyLocalization(): void {
-    const context = {
+  /** What the crosshair's time label depends on. */
+  private labelContext(): LabelContext {
+    return {
       weekdays: this.texts.weekdays,
       timeZone: this.timeZone,
       timeframeSeconds: this.timeframeSeconds,
     };
+  }
+
+  /** New formatter functions make the time scale redraw its labels. */
+  private applyLocalization(): void {
+    const context = this.labelContext();
     this.chart.applyOptions({
       localization: {
         timeFormatter: (time: Time) =>
-          crosshairLabel(timeToSeconds(time) ?? 0, context),
+          this.formatCrosshairTime(timeToSeconds(time) ?? 0, context),
       },
     });
   }
@@ -611,8 +638,7 @@ export class TradeChartCore {
     this.core.setFuturePoint({
       last: last.time,
       bars,
-      text:
-        this.chart.options().localization.timeFormatter?.(toTime(time)) ?? '',
+      text: this.formatCrosshairTime(time),
     });
   }
 

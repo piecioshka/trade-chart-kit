@@ -96,23 +96,103 @@ test('the dark theme paints the dark background', async ({ page }) => {
   expect(pixel).toEqual(expected);
 });
 
+/** Moves the real pointer onto the bar that opens at `time`. */
+async function pointAtBar(page: Page, time: number) {
+  await nextFrames(page);
+  const point = await page.evaluate((at) => {
+    const chart = window.__kit?.extensions.chart;
+    if (!chart) return null;
+    const element = chart.chartElement().getBoundingClientRect();
+    // The page has plain seconds where the library types its branded time.
+    const scale = chart.timeScale();
+    const x: unknown = Reflect.apply(scale.timeToCoordinate, scale, [at]);
+    return typeof x === 'number'
+      ? { x: element.left + x, y: element.top + element.height / 3 }
+      : null;
+  }, time);
+  if (point === null) throw new Error('the bar is not in view');
+  await page.mouse.move(point.x, point.y);
+}
+
+/** The time the crosshair reported and the label the chart draws for it. */
+const crosshairLabel = (page: Page) =>
+  page.evaluate(() => {
+    const time = window.__crosshair?.time ?? null;
+    const label =
+      time === null ? '' : (window.__kit?.formatCrosshairTime(time) ?? '');
+    return { time, label };
+  });
+
 test('the crosshair label follows the time zone', async ({ page }) => {
   await openDemo(page);
   const time = Date.UTC(2026, 11, 6, 9, 0) / 1000;
-  const label = () =>
-    page.evaluate((at) => {
-      const kit = window.__kit;
-      if (!kit) return '';
-      kit.showCrosshairAt(at);
-      const format = kit.extensions.chart.options().localization.timeFormatter;
-      // The page has plain seconds where the library types its branded time.
-      return format ? String(Reflect.apply(format, undefined, [at])) : '';
-    }, time);
-
   await page.getByLabel('Time zone').selectOption('Europe/Warsaw');
-  expect(await label()).toContain('2026-12-06 10:00');
+  await pointAtBar(page, time);
+  // The label is drawn on the canvas, so it is read through the formatter the chart draws it with.
+  expect(await crosshairLabel(page)).toEqual({
+    time,
+    label: 'Sun 2026-12-06 10:00',
+  });
+
   await page.getByLabel('Time zone').selectOption('UTC');
-  expect(await label()).toContain('2026-12-06 09:00');
+  await pointAtBar(page, time + 300);
+  await pointAtBar(page, time);
+  expect(await crosshairLabel(page)).toEqual({
+    time,
+    label: 'Sun 2026-12-06 09:00',
+  });
+});
+
+test('a theme change keeps the price series and what extensions put on it', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) return;
+    kit.setChartType('line');
+    const series = kit.extensions.priceSeries();
+    series.createPriceLine({ price: 80, color: '#ff00ff', id: 'raw' });
+    let changes = 0;
+    kit.extensions.onPriceSeriesChange(() => {
+      changes += 1;
+    });
+    Reflect.set(window, '__probe', { series, changes: () => changes });
+  });
+  await page.getByRole('button', { name: 'Dark' }).click();
+  const state = await page.evaluate(() => {
+    const probe: unknown = Reflect.get(window, '__probe');
+    const series = window.__kit?.extensions.priceSeries();
+    if (!series || typeof probe !== 'object' || probe === null) return null;
+    return {
+      same: Reflect.get(probe, 'series') === series,
+      changes: Number(Reflect.apply(Reflect.get(probe, 'changes'), null, [])),
+      raw: series.priceLines().filter((line) => line.options().id === 'raw')
+        .length,
+    };
+  });
+  expect(state).toEqual({ same: true, changes: 0, raw: 1 });
+});
+
+test('panes and the core come off twice without errors', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openDemo(page);
+  const panes = await page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) return [];
+    const pane = kit.extensions.addPane(1);
+    const count = () => kit.extensions.chart.panes().length;
+    const added = count();
+    pane.remove();
+    pane.remove();
+    const removed = count();
+    kit.destroy();
+    kit.destroy();
+    pane.remove();
+    return [added, removed];
+  });
+  expect(panes).toEqual([2, 1]);
+  expect(errors).toEqual([]);
 });
 
 test('draws markers and price lines', async ({ page }) => {

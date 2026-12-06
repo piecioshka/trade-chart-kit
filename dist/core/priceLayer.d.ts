@@ -47,6 +47,8 @@ export declare class PriceLayer {
     /** The volume series and the round prices, added or removed as the features say. */
     sync(): void;
     applyVolumeMargins(): void;
+    /** New theme or candle colors on the series that are there: none is rebuilt. */
+    repaint(): void;
     /** Volume bars again, in the colors of a new palette. */
     repaintVolume(): void;
     /** Detaches every primitive; `chart.remove()` does not call `detached()` on its own. */

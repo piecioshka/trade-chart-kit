@@ -5,6 +5,7 @@ import {
   TradeChartCore,
   VERSION,
   type Candle,
+  type CrosshairInfo,
 } from '../src/index';
 import { LAST_TIME, STEP, candleAt, generateCandles, tick } from './data';
 import './demo.css';
@@ -13,6 +14,8 @@ declare global {
   interface Window {
     /** The mounted core, for the e2e specs (demo only, not in the library). */
     __kit?: TradeChartCore;
+    /** The latest `onCrosshair` info, for the e2e specs. */
+    __crosshair?: CrosshairInfo;
   }
 }
 
@@ -32,13 +35,21 @@ function Demo() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
-    const core = new TradeChartCore(container, {
-      palette: CHART_PALETTES.light,
-      timeZone: 'UTC',
-      timeframeSeconds: STEP,
-      precision: 2,
-      features: { watermark: 'DEMO' },
-    });
+    const core = new TradeChartCore(
+      container,
+      {
+        palette: CHART_PALETTES.light,
+        timeZone: 'UTC',
+        timeframeSeconds: STEP,
+        precision: 2,
+        features: { watermark: 'DEMO' },
+      },
+      {
+        onCrosshair: (info) => {
+          window.__crosshair = info;
+        },
+      },
+    );
     candlesRef.current = generateCandles(initialCount());
     core.setCandles(candlesRef.current);
     coreRef.current = core;

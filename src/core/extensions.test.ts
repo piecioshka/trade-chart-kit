@@ -1,0 +1,71 @@
+import type { ISeriesPrimitive, Time } from 'lightweight-charts';
+import { describe, expect, it, vi } from 'vitest';
+import { HandlerList, PrimitiveRegistry, once } from './extensions';
+
+const newPrimitive = (): ISeriesPrimitive<Time> => ({});
+
+const host = () => ({
+  attachPrimitive: vi.fn<(item: ISeriesPrimitive<Time>) => void>(),
+  detachPrimitive: vi.fn<(item: ISeriesPrimitive<Time>) => void>(),
+});
+
+describe('HandlerList', () => {
+  it('removes only its own entry when one function is added twice', () => {
+    const list = new HandlerList<[number]>();
+    const handler = vi.fn();
+    const removeFirst = list.add(handler);
+    list.add(handler);
+    removeFirst();
+    removeFirst();
+    list.emit(1);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(list.count()).toBe(1);
+  });
+
+  it('stops at the first handler that handled the event', () => {
+    const list = new HandlerList<[], boolean | void>();
+    const later = vi.fn();
+    list.add(() => undefined);
+    list.add(() => true);
+    list.add(later);
+    expect(list.handled()).toBe(true);
+    expect(later).not.toHaveBeenCalled();
+  });
+});
+
+describe('PrimitiveRegistry', () => {
+  it('attaches a primitive once and its remover still detaches it', () => {
+    const registry = new PrimitiveRegistry();
+    const series = host();
+    registry.moveTo(series);
+    const item = newPrimitive();
+    registry.attach(item);
+    const remove = registry.attach(item);
+    expect(series.attachPrimitive).toHaveBeenCalledTimes(1);
+    remove();
+    remove();
+    expect(series.detachPrimitive).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves the primitives to a new series', () => {
+    const registry = new PrimitiveRegistry();
+    const first = host();
+    const second = host();
+    const item = newPrimitive();
+    registry.moveTo(first);
+    registry.attach(item);
+    registry.moveTo(second);
+    expect(first.detachPrimitive).toHaveBeenCalledWith(item);
+    expect(second.attachPrimitive).toHaveBeenCalledWith(item);
+  });
+});
+
+describe('once', () => {
+  it('runs the action on the first call only', () => {
+    const action = vi.fn();
+    const run = once(action);
+    run();
+    run();
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+});
