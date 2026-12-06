@@ -37,7 +37,14 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 
 ## Consumers
 
-Consuming repos fetch this private repository with a read-only token.
+Consumers depend on a tag: `"trade-chart-kit": "github:piecioshka/trade-chart-kit#vX.Y.Z"`. The lockfile stores the SSH address of the tagged commit, so a local `npm install` needs SSH access to this repository.
+
+In CI each consumer reads this private repository with a fine-grained token (repository access: `trade-chart-kit` only, permission Contents: Read), kept in its repository secret `TRADE_CHART_KIT_TOKEN`. A step before `npm ci` rewrites the SSH address to HTTPS with the token:
+
+```yaml
+- run: >-
+    git config --global url."https://x-access-token:${{ secrets.TRADE_CHART_KIT_TOKEN }}@github.com/piecioshka/trade-chart-kit".insteadOf "ssh://git@github.com/piecioshka/trade-chart-kit"
+```
 
 ## Props
 
