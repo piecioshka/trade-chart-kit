@@ -1,5 +1,3 @@
-import './styles.css';
-
 export const VERSION: string = __KIT_VERSION__;
 
 export { CHART_PALETTES, colorWithOpacity, contrastText, mix } from './palette';

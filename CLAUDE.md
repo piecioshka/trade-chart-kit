@@ -8,7 +8,7 @@ The core candlestick chart as a React 19 component on top of `lightweight-charts
 
 ## Layout
 
-- `src/index.ts` is the only entry point, `src/*.test.ts(x)` sits next to the code it tests
+- `src/index.ts` is the public entry (types), `src/build-entry.ts` adds the CSS for the Vite bundle, `src/*.test.ts(x)` sits next to the code it tests
 - `demo/` is the page served by `npm run dev` and driven by `e2e/`
 - `scripts/check-dist.mjs` guards the committed `dist/`
 - `tmp/` takes logs, screenshots and throwaway scripts, and is ignored by git

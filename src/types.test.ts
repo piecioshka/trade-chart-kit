@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FEATURES } from './core/types';
 import { DEFAULT_DISPLAY, DEFAULT_TEXTS } from './types';
 
 describe('defaults', () => {
@@ -11,5 +12,16 @@ describe('defaults', () => {
   it('shows the grid and the crosshair by default', () => {
     expect(DEFAULT_DISPLAY.gridHorizontal).toBe(true);
     expect(DEFAULT_DISPLAY.crosshairDash).toBe('dashed');
+  });
+
+  it('turns every feature on by default except the watermark', () => {
+    expect(DEFAULT_FEATURES).toMatchObject({
+      volume: true,
+      wheelZoom: true,
+      highLow: true,
+      barCountdown: true,
+      roundPrices: true,
+      watermark: null,
+    });
   });
 });

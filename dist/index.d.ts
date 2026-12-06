@@ -1,4 +1,3 @@
-import './styles.css';
 export declare const VERSION: string;
 export { CHART_PALETTES, colorWithOpacity, contrastText, mix } from './palette';
 export type { ChartPalette } from './palette';

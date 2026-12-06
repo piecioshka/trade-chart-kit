@@ -21,8 +21,11 @@ export interface CoreFeatures {
   volume: boolean;
   /** TradingView wheel zoom; false leaves the library's own wheel. Default true. */
   wheelZoom: boolean;
+  /** Lines at the highest high and the lowest low; default true. */
   highLow: boolean;
+  /** Time left to the bar close on the price axis; default true. */
   barCountdown: boolean;
+  /** Labels at round price levels on the price axis; default true. */
   roundPrices: boolean;
   /** Text behind the candles, or null for none; default null. */
   watermark: string | null;
@@ -135,6 +138,8 @@ export interface ChartExtensions {
   /**
    * Ends a press taken by an `onPointer('down')` handler early: pan and zoom work again before
    * the next `pointerup`. A `pointercancel` and the window losing the focus do the same.
+   * Extensions get no `up` pointer event on such a release, so an extension that tracks a drag
+   * must end it itself.
    */
   releaseInput(): void;
 }

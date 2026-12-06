@@ -11,6 +11,13 @@ if (firstLine !== '"use client";') {
   );
 }
 
+// TypeScript consumers without `skipLibCheck` fail on a CSS import in a declaration (TS2882).
+const declarations = readFileSync('dist/index.d.ts', 'utf8');
+
+if (/^import\s+['"][^'"]+\.css['"]/m.test(declarations)) {
+  failures.push('dist/index.d.ts must not import a .css file');
+}
+
 // `ci` rebuilds before this check, so any change or untracked file in dist/
 // means the committed copy is stale.
 const status = execFileSync('git', ['status', '--porcelain', '--', 'dist'], {
@@ -29,4 +36,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('check:dist: dist/ is current and starts with "use client";');
+console.log(
+  'check:dist: dist/ is current, starts with "use client"; and its types import no CSS',
+);

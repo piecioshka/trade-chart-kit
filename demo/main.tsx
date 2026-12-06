@@ -7,6 +7,8 @@ import {
   type Candle,
   type CrosshairInfo,
 } from '../src/index';
+// The demo stands in for a consumer, which imports the stylesheet itself.
+import '../src/styles.css';
 import { LAST_TIME, STEP, candleAt, generateCandles, tick } from './data';
 import './demo.css';
 
