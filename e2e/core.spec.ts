@@ -249,3 +249,16 @@ test('an extension that handles the wheel stops the core zoom', async ({
   const after = await visibleRange(page);
   expect(after.to - after.from).toBeCloseTo(before.to - before.from, 3);
 });
+
+test('the separator row below the main pane has no price', async ({ page }) => {
+  await openDemo(page);
+  await nextFrames(page);
+  const prices = await page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) throw new Error('the core is not exposed');
+    const height = kit.extensions.chart.panes()[0]?.getHeight() ?? 0;
+    return [height - 1, height].map((y) => kit.extensions.priceAt(10, y));
+  });
+  expect(prices[0]).not.toBeNull();
+  expect(prices[1]).toBeNull();
+});

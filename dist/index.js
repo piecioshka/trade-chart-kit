@@ -2068,7 +2068,7 @@ var Xn = 30, Zn = 3, Qn = 56, $n = "trade-chart", er = class {
 	}
 	priceAt(e, t) {
 		let n = this.chart.timeScale(), r = this.chart.panes()[0]?.getHeight() ?? 0;
-		return e < 0 || t < 0 || e > n.width() || t > r ? null : this.layer.candleSeries.coordinateToPrice(t);
+		return e < 0 || t < 0 || e > n.width() || t >= r ? null : this.layer.candleSeries.coordinateToPrice(t);
 	}
 	timeAt(e) {
 		let t = this.chart.timeScale();

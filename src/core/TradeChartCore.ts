@@ -508,7 +508,8 @@ export class TradeChartCore {
   private priceAt(x: number, y: number): number | null {
     const timeScale = this.chart.timeScale();
     const paneHeight = this.chart.panes()[0]?.getHeight() ?? 0;
-    if (x < 0 || y < 0 || x > timeScale.width() || y > paneHeight) return null;
+    // The row at `paneHeight` is the separator (or the time scale), outside the main pane.
+    if (x < 0 || y < 0 || x > timeScale.width() || y >= paneHeight) return null;
     return this.layer.candleSeries.coordinateToPrice(y);
   }
 
