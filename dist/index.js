@@ -1,6 +1,6 @@
 "use client";
 import { AreaSeries as e, BarSeries as t, BaselineSeries as n, CandlestickSeries as r, CrosshairMode as i, HistogramSeries as a, LineSeries as o, LineStyle as s, LineType as c, PriceScaleMode as l, createChart as u, createSeriesMarkers as d, createTextWatermark as f } from "lightweight-charts";
-import { i as p, n as m, r as h, t as g } from "./colors-BxaSyUIG.js";
+import { i as p, n as m, r as h, t as g } from "./colors-Bs8PP5JJ.js";
 import { Fragment as ee, jsx as _, jsxs as v } from "react/jsx-runtime";
 import { useEffect as y, useRef as te, useState as ne } from "react";
 // src/palette.ts

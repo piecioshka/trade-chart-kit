@@ -2,6 +2,7 @@
 import { fromPartial } from '@total-typescript/shoehorn';
 import type {
   IChartApi,
+  IPaneApi,
   ISeriesApi,
   SeriesAttachedParameter,
   SeriesType,
@@ -20,6 +21,7 @@ import {
   centreLabelInlinePadding,
   removeButtonWidth,
 } from './plugin/constants';
+import { UserAlertPricePaneView } from './plugin/pane-view';
 import { UserPriceAlerts } from './plugin/user-price-alerts';
 
 const LINE_Y = 100;
@@ -30,6 +32,8 @@ const PANE_HEIGHT = 380;
 interface Layout {
   paneHeight: number;
   lineY: number;
+  /** Panes on the chart, the main one included; one by default. */
+  panes?: number;
 }
 
 const DEFAULT_LAYOUT: Layout = { paneHeight: PANE_HEIGHT, lineY: LINE_Y };
@@ -50,6 +54,10 @@ function fakeChart(element: HTMLElement, layout: Layout) {
     },
     timeScale: () => ({ height: () => 20, width: () => 800 }),
     paneSize: () => ({ width: 800, height: layout.paneHeight }),
+    panes: () =>
+      Array.from({ length: layout.panes ?? 1 }, () =>
+        fromPartial<IPaneApi<Time>>({}),
+      ),
   });
   const series = fromPartial<ISeriesApi<SeriesType>>({
     priceScale: () => ({ width: () => 50 }),
@@ -536,7 +544,7 @@ describe('a press with a modifier key', () => {
 describe('outside the main pane', () => {
   // An indicator pane from y 250 to 380 under the main pane, the time scale below it.
   const MAIN = 250;
-  const offRange = { paneHeight: MAIN, lineY: 300 };
+  const offRange = { paneHeight: MAIN, lineY: 300, panes: 2 };
 
   it('a press, drag and click on an off-range alert in an indicator pane reach the host', () => {
     const {
@@ -562,6 +570,8 @@ describe('outside the main pane', () => {
     expect(calls(app, appUp, appClick)).toEqual([1, 1, 1]);
     expect(events.onAlertMove).not.toHaveBeenCalled();
     expect(events.onAlertSelect).not.toHaveBeenCalledWith('a');
+    // A click away from the lines clears the selection, in any pane.
+    expect(events.onAlertSelect).toHaveBeenCalledWith(null);
     expect(feature.alertIdAt(300)).toBeNull();
   });
 
@@ -577,7 +587,10 @@ describe('outside the main pane', () => {
   });
 
   it('a press on the separator does not grab a line just below it', () => {
-    const { app, press, feature } = setup({}, { paneHeight: MAIN, lineY: 252 });
+    const { app, press, feature } = setup(
+      {},
+      { paneHeight: MAIN, lineY: 252, panes: 2 },
+    );
     press(10, 0, MAIN);
     press(10, 0, MAIN - 2);
     expect(app).toHaveBeenCalledTimes(2);
@@ -614,12 +627,41 @@ describe('outside the main pane', () => {
   it('a press on a line inside the main pane still grabs it', () => {
     const { app, events, press, release, feature } = setup(
       {},
-      { paneHeight: MAIN, lineY: LINE_Y },
+      { paneHeight: MAIN, lineY: LINE_Y, panes: 2 },
     );
     press(10);
     release();
     expect(app).not.toHaveBeenCalled();
     expect(events.onAlertSelect).toHaveBeenCalledWith('a');
     expect(feature.alertIdAt(LINE_Y)).toBe('a');
+  });
+
+  it('a press on the resize handle of the separator reaches the host, not a line above it', () => {
+    const { options, app, press, feature } = setup(
+      {},
+      { paneHeight: MAIN, lineY: MAIN - 1, panes: 2 },
+    );
+    press(10, 0, MAIN - 3);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    expect(app).toHaveBeenCalledTimes(1);
+    expect(feature.alertIdAt(MAIN - 3)).toBeNull();
+  });
+
+  it('a drag from the main pane into the indicator pane stops at the bottom of the main pane', () => {
+    const update = vi.spyOn(UserAlertPricePaneView.prototype, 'update');
+    const layout = { paneHeight: MAIN, lineY: LINE_Y, panes: 2 };
+    const { events, press, hover, release, app } = setup({}, layout);
+    press(10);
+    hover(10, 300);
+    const drawn = update.mock.lastCall?.[0]?.alerts[0]?.y;
+    expect(drawn).toBe(MAIN - 1);
+    release(10, 300);
+    expect(events.onAlertMove).toHaveBeenCalledWith('a', MAIN - 1);
+    // The host stores the new price; the line is drawn there and can be grabbed again.
+    layout.lineY = MAIN - 1;
+    press(10, 0, MAIN - 5);
+    expect(app).not.toHaveBeenCalled();
+    release(10, MAIN - 5);
+    expect(events.onAlertSelect).toHaveBeenLastCalledWith('a');
   });
 });

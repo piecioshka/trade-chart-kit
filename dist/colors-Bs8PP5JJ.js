@@ -289,7 +289,7 @@ var m = class extends l {
 	marker: "#131722",
 	button: "#131722",
 	buttonHover: "#50535E"
-}, _ = 5, v = 2, y = class {
+}, _ = 5, v = 2, y = 4, b = class {
 	_chart = void 0;
 	_series = void 0;
 	_mouseHandlers;
@@ -332,11 +332,14 @@ var m = class extends l {
 		this._chart = e, this._series = t, this._requestUpdate = n, this._paneViews = [new h(!1)], this._pricePaneViews = [new h(!0)], this._mouseHandlers.attached(e, t), this._mouseHandlers.mouseMoved().subscribe((e) => {
 			this._lastMouseUpdate = e, n();
 		}, this), this._mouseHandlers.pressed().subscribe((e) => this._startDrag(e), this), this._mouseHandlers.pointerMoved().subscribe((e) => {
-			this._drag && (Math.abs(e.y - this._drag.startY) > v && (this._drag.moved = !0), this._lastMouseUpdate = e, n());
+			this._drag && (Math.abs(e.y - this._drag.startY) > v && (this._drag.moved = !0), this._lastMouseUpdate = {
+				...e,
+				y: this._clampToMainPane(e.y)
+			}, n());
 		}, this), this._mouseHandlers.released().subscribe((e) => this._endDrag(e), this), this._mouseHandlers.clicked().subscribe((e) => {
 			if (this._suppressClick) this._suppressClick = !1;
 			else if (this._inputEnabled && this._pressOwned && e && this._series) {
-				if (this._isHovering(e) && this._inMainPane(e.y)) {
+				if (this._isHovering(e) && this._pointerInMainPane(e.y)) {
 					let t = this._series.coordinateToPrice(e.y);
 					t && this._options.onAdd(t, {
 						x: e.x,
@@ -371,7 +374,7 @@ var m = class extends l {
 		let n = this._drag;
 		if (!n || t.pointerId !== n.pointerId) return;
 		this._drag = null, this._releaseDrag(n);
-		let r = n.moved ? this._series?.coordinateToPrice(e.y) ?? null : null;
+		let r = n.moved ? this._series?.coordinateToPrice(this._clampToMainPane(e.y)) ?? null : null;
 		n.moved || this._options.onSelect(n.id), t.type === "pointerup" && r !== null && this._options.onMove(n.id, r);
 	}
 	_releaseDrag(e) {
@@ -397,7 +400,7 @@ var m = class extends l {
 			overPriceScale: !1,
 			overTimeScale: t > n.clientHeight - this._chart.timeScale().height()
 		};
-		return i.overPriceScale = i.xPositionRelativeToPriceScale < 0, this._inMainPane(t) ? this._isHovering(i) || this._onRemoveButton(i) : !1;
+		return i.overPriceScale = i.xPositionRelativeToPriceScale < 0, this._pointerInMainPane(t) ? this._isHovering(i) || this._onRemoveButton(i) : !1;
 	}
 	_onRemoveButton(e) {
 		let t = this._series, n = this._alerts.find(({ id: e }) => e === this._labelID);
@@ -412,9 +415,19 @@ var m = class extends l {
 		let t = this._chart;
 		return t ? e >= 0 && e < t.paneSize(0).height : !1;
 	}
+	_pointerInMainPane(e) {
+		let t = this._chart;
+		if (!t) return !1;
+		let n = t.panes().length > 1 ? y : 0;
+		return e >= 0 && e < t.paneSize(0).height - n;
+	}
+	_clampToMainPane(e) {
+		let t = this._chart?.paneSize(0).height ?? 0;
+		return Math.min(Math.max(e, 0), Math.max(t - 1, 0));
+	}
 	_alertIdAt(e) {
 		let t = this._series;
-		if (!t || !this._inMainPane(e)) return null;
+		if (!t || !this._pointerInMainPane(e)) return null;
 		let n = null;
 		for (let r of this._alerts) {
 			let i = t.priceToCoordinate(r.price);
@@ -462,9 +475,9 @@ var m = class extends l {
 	_calculateRendererData(e, t) {
 		let n = this._series;
 		if (!n) return null;
-		let i = n.priceFormatter(), a = t && !t.overTimeScale && !t.overPriceScale && this._inMainPane(t.y), o = a && this._inputEnabled, s = t && n.coordinateToPrice(t.y), c = i.format(s ?? -100), l = 1e400, u = -1, d = e.map((e, r) => {
-			let i = this._drag?.id === e.id && this._drag.moved && t ? t.y : n.priceToCoordinate(e.price) ?? -100;
-			if (t?.y && this._inMainPane(i) && this._inMainPane(t.y)) {
+		let i = n.priceFormatter(), a = t && !t.overTimeScale && !t.overPriceScale && this._pointerInMainPane(t.y), o = a && this._inputEnabled, s = t && n.coordinateToPrice(t.y), c = i.format(s ?? -100), l = 1e400, u = -1, d = e.map((e, r) => {
+			let i = this._drag?.id === e.id && this._drag.moved && t ? this._clampToMainPane(t.y) : n.priceToCoordinate(e.price) ?? -100;
+			if (t?.y && this._inMainPane(i) && this._pointerInMainPane(t.y)) {
 				let e = Math.abs(t.y - i);
 				e < l && (u = r, l = e);
 			}
@@ -504,7 +517,7 @@ var m = class extends l {
 			} : null
 		};
 	}
-}, b = {
+}, x = {
 	main: "#636976",
 	hover: "#7d8390",
 	onMain: "#ffffff",
@@ -516,4 +529,4 @@ var m = class extends l {
 	button: "#636976",
 	buttonHover: "#7d8390"
 };
-export { s as i, g as n, y as r, b as t };
+export { s as i, g as n, b as r, x as t };

@@ -88,6 +88,11 @@ export const LIGHT_ALERT_COLORS: UserPriceAlertsColors = {
 const DRAG_TOLERANCE = 5;
 /** Changed: a press that moves less than this is a click, not a drag. */
 const DRAG_THRESHOLD = 2;
+/**
+ * Changed: how far the resize handle of the separator under the main pane reaches into it, in
+ * pixels (lightweight-charts draws it 9 px tall, 4 px above the separator row and 4 px below).
+ */
+const SEPARATOR_HANDLE = 4;
 
 interface AlertDrag {
   id: string;
@@ -192,7 +197,11 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       if (Math.abs(position.y - this._drag.startY) > DRAG_THRESHOLD) {
         this._drag.moved = true;
       }
-      this._lastMouseUpdate = position;
+      // Changed: a dragged line stays inside the main pane.
+      this._lastMouseUpdate = {
+        ...position,
+        y: this._clampToMainPane(position.y),
+      };
       requestUpdate();
     }, this);
     this._mouseHandlers
@@ -209,7 +218,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         // Changed: the "+" counts only inside the main pane.
         if (
           this._isHovering(mousePosition) &&
-          this._inMainPane(mousePosition.y)
+          this._pointerInMainPane(mousePosition.y)
         ) {
           const price = this._series.coordinateToPrice(mousePosition.y);
           if (price) {
@@ -268,7 +277,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     this._releaseDrag(drag);
 
     const price = drag.moved
-      ? (this._series?.coordinateToPrice(position.y) ?? null)
+      ? (this._series?.coordinateToPrice(this._clampToMainPane(position.y)) ??
+        null)
       : null;
     // Changed: a press on a line that does not move it selects the alert.
     if (!drag.moved) this._options.onSelect(drag.id);
@@ -332,7 +342,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     position.overPriceScale = position.xPositionRelativeToPriceScale < 0;
     // Changed: outside the main pane (an indicator pane, a separator, the time scale) no
     // control is hit.
-    if (!this._inMainPane(y)) return false;
+    if (!this._pointerInMainPane(y)) return false;
     return this._isHovering(position) || this._onRemoveButton(position);
   }
 
@@ -361,16 +371,36 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
    * above the separator to the next pane and above the time scale. The upstream example maps
    * any y to a price, so an alert off the main pane's range could be hit from another pane.
    */
+  // Changed: the alert series lives in pane 0, as the core assumes (it attaches the price series
+  // there and reads the main pane's height from `panes()[0]`), so pane 0 is where lines are.
   private _inMainPane(y: number): boolean {
     const chart = this._chart;
     if (!chart) return false;
     return y >= 0 && y < chart.paneSize(0).height;
   }
 
+  /**
+   * Changed: added; whether the pointer at y is in the main pane and, with a pane below it, not
+   * on the resize handle of the separator, which reaches into the main pane: a press there is
+   * the separator's.
+   */
+  private _pointerInMainPane(y: number): boolean {
+    const chart = this._chart;
+    if (!chart) return false;
+    const handle = chart.panes().length > 1 ? SEPARATOR_HANDLE : 0;
+    return y >= 0 && y < chart.paneSize(0).height - handle;
+  }
+
+  /** Changed: added; y moved into the main pane, for a dragged line. */
+  private _clampToMainPane(y: number): number {
+    const height = this._chart?.paneSize(0).height ?? 0;
+    return Math.min(Math.max(y, 0), Math.max(height - 1, 0));
+  }
+
   // Changed: only a pointer inside the main pane hits a line, and only a line drawn inside it.
   private _alertIdAt(y: number): string | null {
     const series = this._series;
-    if (!series || !this._inMainPane(y)) return null;
+    if (!series || !this._pointerInMainPane(y)) return null;
     let closest: { id: string; distance: number } | null = null;
     for (const alert of this._alerts) {
       const alertY = series.priceToCoordinate(alert.price);
@@ -493,7 +523,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       mousePosition &&
       !mousePosition.overTimeScale &&
       !mousePosition.overPriceScale &&
-      this._inMainPane(mousePosition.y);
+      this._pointerInMainPane(mousePosition.y);
     // Changed: no "+" with input off.
     const showButton = showCrosshair && this._inputEnabled;
     const crosshairPrice =
@@ -508,15 +538,16 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         // Changed: a dragged line follows the pointer.
         const dragged =
           this._drag?.id === alertInfo.id && this._drag.moved && mousePosition;
+        // Changed: clamped, as `mousemove` sets the position as well as `pointermove`.
         const y = dragged
-          ? mousePosition.y
+          ? this._clampToMainPane(mousePosition.y)
           : (series.priceToCoordinate(alertInfo.price) ?? -100);
         // Changed: a hover label (with its remove button) only for a line inside the main
         // pane, under a pointer inside it.
         if (
           mousePosition?.y &&
           this._inMainPane(y) &&
-          this._inMainPane(mousePosition.y)
+          this._pointerInMainPane(mousePosition.y)
         ) {
           const distance = Math.abs(mousePosition.y - y);
           if (distance < closestDistance) {

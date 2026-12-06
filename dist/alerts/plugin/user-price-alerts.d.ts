@@ -96,6 +96,14 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
      * any y to a price, so an alert off the main pane's range could be hit from another pane.
      */
     private _inMainPane;
+    /**
+     * Changed: added; whether the pointer at y is in the main pane and, with a pane below it, not
+     * on the resize handle of the separator, which reaches into the main pane: a press there is
+     * the separator's.
+     */
+    private _pointerInMainPane;
+    /** Changed: added; y moved into the main pane, for a dragged line. */
+    private _clampToMainPane;
     private _alertIdAt;
     detached(): void;
     paneViews(): readonly IPrimitivePaneView[];
