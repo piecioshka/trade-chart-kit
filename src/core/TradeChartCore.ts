@@ -28,7 +28,8 @@ import { timeAfter } from '../time/barTime';
 import { formatDateTime } from '../time/timeZone';
 import { toTime } from '../time/time';
 import { candlesKind } from './candleUpdates';
-import { CorePrimitives } from './corePrimitives';
+import { CorePrimitives, skipsWeekends } from './corePrimitives';
+import { seriesMarkers } from './markers';
 import { LINE_STYLES } from './priceSeries';
 import {
   BAR_SPACING,
@@ -102,7 +103,11 @@ export class TradeChartCore {
   >();
   private readonly crosshairHandlers = new HandlerList<[MouseEventParams]>();
   private readonly seriesHandlers = new HandlerList<[ISeriesApi<SeriesType>]>();
-  private stopListening: () => void = () => undefined;
+  private priceVisible = true;
+  private input: { stop(): void; release(): void } = {
+    stop: () => undefined,
+    release: () => undefined,
+  };
   private destroyed = false;
 
   constructor(
@@ -157,6 +162,8 @@ export class TradeChartCore {
 
   setDisplay(display: Partial<ChartDisplay>): void {
     this.display = { ...this.display, ...display };
+    // Hidden weekends move the labels and the breaks, and drop the shading.
+    if ('offSessionBars' in display) this.setClock();
     this.applyDisplay();
     if ('upColor' in display || 'downColor' in display) this.applyPalette();
   }
@@ -201,11 +208,19 @@ export class TradeChartCore {
   }
 
   setMarkers(markers: readonly ChartMarker[]): void {
-    this.markers.setMarkers(
-      [...markers]
-        .sort((a, b) => a.time - b.time)
-        .map((marker) => ({ ...marker, time: toTime(marker.time) })),
-    );
+    this.markers.setMarkers(seriesMarkers(markers));
+  }
+
+  /**
+   * Shows or hides the price, as the legend's eye button does: the candles go see-through
+   * (they stay on the scale, with the primitives and markers on them), the series of another
+   * chart type goes off, and the last price, the high/low lines and the countdown go too.
+   */
+  setPriceVisible(visible: boolean): void {
+    if (visible === this.priceVisible) return;
+    this.priceVisible = visible;
+    this.layer.applyLook();
+    this.applyExtras();
   }
 
   setPriceLines(lines: readonly ChartPriceLine[]): void {
@@ -317,7 +332,7 @@ export class TradeChartCore {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.stopListening();
+    this.input.stop();
     this.wheel?.detach();
     this.wheel = null;
     this.layer.detach();
@@ -338,7 +353,7 @@ export class TradeChartCore {
 
   private setUp(): void {
     this.container.classList.add(CONTAINER_CLASS);
-    this.stopListening = this.listen();
+    this.input = this.listen();
     this.core.attach(this.chart);
     this.layer.sync();
     this.applyPalette();
@@ -360,6 +375,7 @@ export class TradeChartCore {
       display: this.display,
       palette: this.palette,
       precision: this.precision,
+      priceVisible: this.priceVisible,
       roundPrices: this.features.roundPrices,
       volume: this.features.volume,
     };
@@ -394,10 +410,11 @@ export class TradeChartCore {
       onPriceSeriesChange: (handler) => this.seriesHandlers.add(handler),
       priceAt: (x, y) => this.priceAt(x, y),
       timeAt: (x) => this.timeAt(x),
+      releaseInput: () => this.input.release(),
     };
   }
 
-  private listen(): () => void {
+  private listen(): { stop(): void; release(): void } {
     return listenDom({
       container: this.container,
       pointer: this.pointerHandlers,
@@ -459,6 +476,7 @@ export class TradeChartCore {
         this.candles,
         timeScale.coordinateToLogical(x) ?? undefined,
         this.timeframeSeconds,
+        this.skipsWeekends(),
       )
     );
   }
@@ -493,7 +511,13 @@ export class TradeChartCore {
       candles: this.candles,
       timeframeSeconds: this.timeframeSeconds,
       timeZone: this.timeZone,
+      skipWeekends: this.skipsWeekends(),
     });
+  }
+
+  /** Whether the host hides the weekend bars on this timeframe. */
+  private skipsWeekends(): boolean {
+    return skipsWeekends(this.display.offSessionBars, this.timeframeSeconds);
   }
 
   private applyPalette(): void {
@@ -532,7 +556,7 @@ export class TradeChartCore {
 
   /** The high/low lines and the bar countdown, by the display and the features. */
   private applyExtras(): void {
-    this.core.applyExtras(this.display, this.features);
+    this.core.applyExtras(this.display, this.features, this.priceVisible);
   }
 
   private applyTexts(): void {
@@ -634,7 +658,12 @@ export class TradeChartCore {
       this.core.setFuturePoint(null);
       return;
     }
-    const time = timeAfter(last.time, bars, this.timeframeSeconds, false);
+    const time = timeAfter(
+      last.time,
+      bars,
+      this.timeframeSeconds,
+      this.skipsWeekends(),
+    );
     this.core.setFuturePoint({
       last: last.time,
       bars,

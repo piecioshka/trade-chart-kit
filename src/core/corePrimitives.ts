@@ -15,6 +15,7 @@ import {
 } from '../primitives/futureTimeLabel';
 import { HighLowLines } from '../primitives/highLow';
 import { TimeLabels } from '../primitives/timeLabels';
+import { hidesWeekends } from '../time/barTime';
 import { SessionBreaksPrimitive } from '../time/sessionBreaks';
 import { WeekendsPrimitive } from '../time/weekends';
 import type { Candle, ChartDisplay, ChartTexts } from '../types';
@@ -26,6 +27,26 @@ export interface BarClock {
   candles: readonly Candle[];
   timeframeSeconds: number;
   timeZone: string;
+  /** The host hides the weekend bars: labels, breaks and times skip them, nothing is shaded. */
+  skipWeekends: boolean;
+}
+
+/** Whether a chart hides its weekend bars; weekly and longer bars always stay. */
+export const skipsWeekends = (
+  offSessionBars: boolean,
+  timeframeSeconds: number,
+): boolean => !offSessionBars && hidesWeekends(timeframeSeconds);
+
+/** What the time labels, the session breaks and the weekend shading get from a clock. */
+export function clockParts({
+  candles,
+  timeframeSeconds,
+  timeZone,
+  skipWeekends,
+}: BarClock) {
+  const times = candles.map((candle) => candle.time);
+  const at = { times, barSeconds: timeframeSeconds, timeZone, skipWeekends };
+  return { labels: at, breaks: at, shaded: skipWeekends ? [] : times };
 }
 
 /**
@@ -67,12 +88,17 @@ export class CorePrimitives {
   }
 
   /** Bar times, bar length and time zone of the labels, breaks and shading. */
-  setClock({ candles, timeframeSeconds, timeZone }: BarClock): void {
-    const times = candles.map((candle) => candle.time);
-    this.timeLabels.update({ times, barSeconds: timeframeSeconds, timeZone });
-    this.countdown.update({ barSeconds: timeframeSeconds });
-    this.sessionBreaks.setBreaks(times, timeframeSeconds, timeZone, false);
-    this.weekends.setTimes(times, timeframeSeconds, timeZone);
+  setClock(clock: BarClock): void {
+    const { labels, breaks, shaded } = clockParts(clock);
+    this.timeLabels.update(labels);
+    this.countdown.update({ barSeconds: clock.timeframeSeconds });
+    this.sessionBreaks.setBreaks(
+      breaks.times,
+      breaks.barSeconds,
+      breaks.timeZone,
+      breaks.skipWeekends,
+    );
+    this.weekends.setTimes(shaded, clock.timeframeSeconds, clock.timeZone);
   }
 
   setRange(range: LogicalRange | null): void {
@@ -118,12 +144,21 @@ export class CorePrimitives {
     });
   }
 
-  /** The high/low lines and the bar countdown, by the display and the features. */
-  applyExtras(display: ChartDisplay, features: CoreFeatures): void {
-    this.highLow.setVisible(display.highLow && features.highLow);
+  /** The high/low lines and the bar countdown, by the display and the features; both go with the price. */
+  applyExtras(
+    display: ChartDisplay,
+    features: CoreFeatures,
+    priceVisible = true,
+  ): void {
+    this.highLow.setVisible(
+      display.highLow && features.highLow && priceVisible,
+    );
     this.countdown.update({
       visible:
-        display.barCountdown && display.lastPriceLabel && features.barCountdown,
+        display.barCountdown &&
+        display.lastPriceLabel &&
+        features.barCountdown &&
+        priceVisible,
     });
   }
 

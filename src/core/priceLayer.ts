@@ -35,6 +35,8 @@ export interface PriceLook {
   display: ChartDisplay;
   palette: ChartPalette;
   precision: number;
+  /** False hides the price: see-through candles, no last price, type series off. */
+  priceVisible: boolean;
   roundPrices: boolean;
   volume: boolean;
 }
@@ -131,17 +133,22 @@ export class PriceLayer {
 
   /** Candle colors and the last price line on whichever series shows the price. */
   applyLook(): void {
-    const { chartType, display, palette } = this.look();
+    const { chartType, display, palette, priceVisible } = this.look();
+    // See-through, the candle series stays on the scale and keeps its primitives and markers.
     this.candleSeries.applyOptions(
-      candleLook(chartType, display, this.colors()),
+      candleLook(chartType, display, this.colors(), priceVisible),
     );
     const priceLine = lastPriceLook(display, palette.lastPriceLine);
     this.candleSeries.applyOptions(
-      this.typeSeries
+      this.typeSeries || !priceVisible
         ? { priceLineVisible: false, lastValueVisible: false }
         : priceLine,
     );
-    this.typeSeries?.applyOptions({ ...priceLine, ...lineLook(chartType) });
+    this.typeSeries?.applyOptions({
+      ...priceLine,
+      ...lineLook(chartType, display),
+      visible: priceVisible,
+    });
   }
 
   /** The volume series and the round prices, added or removed as the features say. */

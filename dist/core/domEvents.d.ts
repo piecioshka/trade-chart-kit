@@ -19,7 +19,10 @@ export interface DomEventsOptions {
 /**
  * Listens to the DOM for the core. Every listener first runs the extensions' handlers in
  * registration order; one that returns `true` handled the event, and the core skips its default.
- * Returns the function that stops listening.
+ * Returns `stop`, which stops listening, and `release`, which ends a held press early.
  */
-export declare function listenDom(options: DomEventsOptions): () => void;
+export declare function listenDom(options: DomEventsOptions): {
+    stop(): void;
+    release(): void;
+};
 export {};

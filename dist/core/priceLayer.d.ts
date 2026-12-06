@@ -9,6 +9,8 @@ export interface PriceLook {
     display: ChartDisplay;
     palette: ChartPalette;
     precision: number;
+    /** False hides the price: see-through candles, no last price, type series off. */
+    priceVisible: boolean;
     roundPrices: boolean;
     volume: boolean;
 }

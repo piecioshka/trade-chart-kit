@@ -70,6 +70,15 @@ export interface ChartDisplay {
   barCountdown: boolean;
   highLow: boolean;
   highLowColor: string | null;
+  /** Bars outside the session; `false` hides the weekend bars (the host drops them). */
+  offSessionBars: boolean;
+  /** The crosshair snaps to the close of the bar under the pointer. */
+  crosshairMagnet: boolean;
+  lastPriceLineWidth: number;
+  lastPriceLineDash: LineDash;
+  /** Width and style of the line chart types (line, step, area, baseline). */
+  lineChartWidth: number;
+  lineChartDash: LineDash;
 }
 
 export const DEFAULT_DISPLAY: ChartDisplay = {
@@ -103,6 +112,12 @@ export const DEFAULT_DISPLAY: ChartDisplay = {
   barCountdown: true,
   highLow: true,
   highLowColor: null,
+  offSessionBars: true,
+  crosshairMagnet: false,
+  lastPriceLineWidth: 1,
+  lastPriceLineDash: 'dashed',
+  lineChartWidth: 2,
+  lineChartDash: 'solid',
 };
 
 /** Words the chart writes itself; the host passes its own language. */

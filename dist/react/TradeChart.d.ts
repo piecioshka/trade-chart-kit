@@ -16,6 +16,8 @@ export interface TradeChartProps extends TradeChartEvents {
     features?: Partial<CoreFeatures>;
     markers?: readonly ChartMarker[];
     priceLines?: readonly ChartPriceLine[];
+    /** False hides the price, as the legend's eye button does; default true. */
+    priceVisible?: boolean;
     /** Default shows OHLC, change and volume; `false` hides the legend. */
     legend?: {
         title?: string;

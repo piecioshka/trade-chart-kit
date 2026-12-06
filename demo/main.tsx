@@ -22,6 +22,9 @@ declare global {
   }
 }
 
+/** Module level, so it never re-applies its setter. */
+const FEATURES = { watermark: 'DEMO' };
+
 const TIME_ZONES = ['UTC', 'Europe/Warsaw', 'America/New_York', 'Asia/Tokyo'];
 
 function initialCount(): number {
@@ -37,6 +40,7 @@ function Demo() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [timeZone, setTimeZone] = useState('UTC');
   const [mounted, setMounted] = useState(true);
+  const [priceVisible, setPriceVisible] = useState(true);
   const candlesRef = useRef<Candle[]>(candles);
   candlesRef.current = candles;
   const layers = useMemo(
@@ -50,7 +54,6 @@ function Demo() {
     ],
     [],
   );
-  const features = useMemo(() => ({ watermark: 'DEMO' }), []);
   const onCrosshair = useCallback((info: CrosshairInfo) => {
     window.__crosshair = info;
   }, []);
@@ -112,6 +115,9 @@ function Demo() {
         >
           {mounted ? 'Unmount' : 'Mount'}
         </button>
+        <button type="button" onClick={() => setPriceVisible(!priceVisible)}>
+          {priceVisible ? 'Hide price' : 'Show price'}
+        </button>
         <label>
           Time zone{' '}
           <select
@@ -134,7 +140,8 @@ function Demo() {
           precision={2}
           theme={theme}
           timeZone={timeZone}
-          features={features}
+          features={FEATURES}
+          priceVisible={priceVisible}
           legend={{ title: 'DEMO', instrument: 'Synthetic' }}
           layers={layers}
           onCrosshair={onCrosshair}

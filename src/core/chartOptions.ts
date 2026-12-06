@@ -44,7 +44,13 @@ export function displayOptions(
         style: LINE_STYLES[display.gridDash],
       },
     },
-    crosshair: { mode: CrosshairMode.Normal, vertLine: line, horzLine: line },
+    crosshair: {
+      mode: display.crosshairMagnet
+        ? CrosshairMode.Magnet
+        : CrosshairMode.Normal,
+      vertLine: line,
+      horzLine: line,
+    },
   };
 }
 

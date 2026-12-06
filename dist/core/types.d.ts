@@ -47,6 +47,8 @@ export interface ChartMarker {
     shape: 'arrowUp' | 'arrowDown' | 'circle' | 'square';
     color: string;
     text?: string;
+    /** Shape size; 0 leaves a text alone as a label. Default the library's, 1. */
+    size?: number;
 }
 export interface ChartPriceLine {
     id: string;
@@ -95,4 +97,9 @@ export interface ChartExtensions {
     priceAt(x: number, y: number): number | null;
     /** Bar time at a container x, also right of the newest bar. */
     timeAt(x: number): number | null;
+    /**
+     * Ends a press taken by an `onPointer('down')` handler early: pan and zoom work again before
+     * the next `pointerup`. A `pointercancel` and the window losing the focus do the same.
+     */
+    releaseInput(): void;
 }

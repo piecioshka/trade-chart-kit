@@ -230,15 +230,16 @@ export function updatePriceSeries(
 }
 
 /**
- * Options of the candle series: see-through when another type draws the price, hollow up
- * candles for `hollow`, every body empty with the display's `hollow`.
+ * Options of the candle series: see-through when another type draws the price or the price is
+ * hidden, hollow up candles for `hollow`, every body empty with the display's `hollow`.
  */
 export function candleLook(
   type: ChartType,
   display: Pick<ChartDisplay, 'hollow' | 'borders' | 'wicks'>,
   colors: PriceColors,
+  priceVisible = true,
 ) {
-  const hidden = !candlesShown(type);
+  const hidden = !candlesShown(type) || !priceVisible;
   const hollow = type === 'hollow' || display.hollow;
   const color = (value: string) => (hidden ? 'transparent' : value);
   return {
@@ -255,20 +256,32 @@ export function candleLook(
 
 /** The last price line and label, on whichever series draws the price. */
 export function lastPriceLook(
-  display: Pick<ChartDisplay, 'lastPriceLine' | 'lastPriceLabel'>,
+  display: Pick<
+    ChartDisplay,
+    | 'lastPriceLine'
+    | 'lastPriceLabel'
+    | 'lastPriceLineWidth'
+    | 'lastPriceLineDash'
+  >,
   color: string,
 ) {
   return {
     priceLineVisible: display.lastPriceLine,
-    priceLineWidth: toLineWidth(1),
-    priceLineStyle: LineStyle.Dashed,
+    priceLineWidth: toLineWidth(display.lastPriceLineWidth),
+    priceLineStyle: LINE_STYLES[display.lastPriceLineDash],
     lastValueVisible: display.lastPriceLabel,
     priceLineColor: color,
   };
 }
 
 /** Line width and style of the line chart types. */
-export const lineLook = (type: ChartType) =>
-  LINE_CHART_TYPES.has(type)
-    ? { lineWidth: toLineWidth(2), lineStyle: LineStyle.Solid }
-    : {};
+export function lineLook(
+  type: ChartType,
+  display: Pick<ChartDisplay, 'lineChartWidth' | 'lineChartDash'>,
+) {
+  if (!LINE_CHART_TYPES.has(type)) return {};
+  return {
+    lineWidth: toLineWidth(display.lineChartWidth),
+    lineStyle: LINE_STYLES[display.lineChartDash],
+  };
+}

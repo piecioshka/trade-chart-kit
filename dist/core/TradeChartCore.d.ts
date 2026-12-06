@@ -35,7 +35,8 @@ export declare class TradeChartCore {
     private readonly candleHandlers;
     private readonly crosshairHandlers;
     private readonly seriesHandlers;
-    private stopListening;
+    private priceVisible;
+    private input;
     private destroyed;
     constructor(container: HTMLElement, options: TradeChartOptions, events?: TradeChartEvents);
     setCandles(next: readonly Candle[]): void;
@@ -48,6 +49,12 @@ export declare class TradeChartCore {
     setChartType(type: ChartType): void;
     setFeatures(features: Partial<CoreFeatures>): void;
     setMarkers(markers: readonly ChartMarker[]): void;
+    /**
+     * Shows or hides the price, as the legend's eye button does: the candles go see-through
+     * (they stay on the scale, with the primitives and markers on them), the series of another
+     * chart type goes off, and the last price, the high/low lines and the countdown go too.
+     */
+    setPriceVisible(visible: boolean): void;
     setPriceLines(lines: readonly ChartPriceLine[]): void;
     setAutoScale(autoScale: boolean): void;
     /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
@@ -92,6 +99,8 @@ export declare class TradeChartCore {
     /** Other bars: everything is sent again, and older history keeps the view on the same bars. */
     private replaceData;
     private setClock;
+    /** Whether the host hides the weekend bars on this timeframe. */
+    private skipsWeekends;
     private applyPalette;
     /** Everything of the display that is not a color of the theme. */
     private applyDisplay;

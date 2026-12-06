@@ -97,5 +97,9 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
     () => core?.setPriceLines(props.priceLines ?? []),
     [core, props.priceLines],
   );
+  useEffect(
+    () => core?.setPriceVisible(props.priceVisible ?? true),
+    [core, props.priceVisible],
+  );
   useEffect(() => core?.setCandles(props.candles), [core, props.candles]);
 }

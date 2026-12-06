@@ -33,6 +33,6 @@ export type { CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFea
 export { candlesKind } from './core/candleUpdates';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
-export { ChartLegend } from './react/ChartLegend';
-export type { ChartLegendProps } from './react/ChartLegend';
+export { ChartLegend, LegendValues } from './react/ChartLegend';
+export type { ChartLegendProps, LegendParts, LegendValuesProps, } from './react/ChartLegend';
 export { useTradeChart } from './react/useTradeChart';

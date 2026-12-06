@@ -22,13 +22,25 @@ export interface DomEventsOptions {
 /**
  * Listens to the DOM for the core. Every listener first runs the extensions' handlers in
  * registration order; one that returns `true` handled the event, and the core skips its default.
- * Returns the function that stops listening.
+ * Returns `stop`, which stops listening, and `release`, which ends a held press early.
  */
-export function listenDom(options: DomEventsOptions): () => void {
+export function listenDom(options: DomEventsOptions): {
+  stop(): void;
+  release(): void;
+} {
   const { container, pointer } = options;
   const doc = container.ownerDocument;
+  const win = doc.defaultView;
   let pressed = false;
   let locked = false;
+
+  // A cancelled press, a lost focus or the extension itself: no `pointerup` may ever come.
+  const release = (): void => {
+    pressed = false;
+    if (!locked) return;
+    locked = false;
+    options.lockInput(false);
+  };
 
   const handled = (kind: PointerKind, event: MouseEvent): boolean =>
     pointer[kind].count() > 0 && pointer[kind].handled(options.hit(event));
@@ -63,6 +75,8 @@ export function listenDom(options: DomEventsOptions): () => void {
     // Capture runs before the chart's own handlers, so a press can stop the panning in time.
     on(container, 'pointerdown', onDown, true),
     onDocument(doc, 'pointerup', onUp),
+    onDocument(doc, 'pointercancel', release),
+    ...(win ? [onWindow(win, 'blur', release)] : []),
     on(container, 'pointermove', (event) => handled('move', event)),
     on(container, 'pointerleave', () => options.pointerLeft()),
     on(container, 'click', (event) => handled('click', event)),
@@ -71,7 +85,10 @@ export function listenDom(options: DomEventsOptions): () => void {
     // Capture, so the zoom runs before the chart handles the wheel; not passive, to stop the page.
     on(container, 'wheel', onWheel, { capture: true, passive: false }),
   ];
-  return () => removers.forEach((remove) => remove());
+  return {
+    stop: () => removers.forEach((remove) => remove()),
+    release,
+  };
 }
 
 function on<Type extends keyof HTMLElementEventMap>(
@@ -88,6 +105,15 @@ function onDocument<Type extends keyof DocumentEventMap>(
   target: Document,
   type: Type,
   listener: (event: DocumentEventMap[Type]) => void,
+): () => void {
+  target.addEventListener(type, listener);
+  return () => target.removeEventListener(type, listener);
+}
+
+function onWindow<Type extends keyof WindowEventMap>(
+  target: Window,
+  type: Type,
+  listener: (event: WindowEventMap[Type]) => void,
 ): () => void {
   target.addEventListener(type, listener);
   return () => target.removeEventListener(type, listener);

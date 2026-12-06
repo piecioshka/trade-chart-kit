@@ -67,10 +67,10 @@ export declare class HeikinAshiTail {
 /** The newest point of a price series after a live update. */
 export declare function updatePriceSeries(series: ISeriesApi<SeriesType>, type: ChartType, candles: readonly Candle[], colors: PriceColors, tail: HeikinAshiTail): void;
 /**
- * Options of the candle series: see-through when another type draws the price, hollow up
- * candles for `hollow`, every body empty with the display's `hollow`.
+ * Options of the candle series: see-through when another type draws the price or the price is
+ * hidden, hollow up candles for `hollow`, every body empty with the display's `hollow`.
  */
-export declare function candleLook(type: ChartType, display: Pick<ChartDisplay, 'hollow' | 'borders' | 'wicks'>, colors: PriceColors): {
+export declare function candleLook(type: ChartType, display: Pick<ChartDisplay, 'hollow' | 'borders' | 'wicks'>, colors: PriceColors, priceVisible?: boolean): {
     upColor: string;
     downColor: string;
     borderUpColor: string;
@@ -81,7 +81,7 @@ export declare function candleLook(type: ChartType, display: Pick<ChartDisplay, 
     wickVisible: boolean;
 };
 /** The last price line and label, on whichever series draws the price. */
-export declare function lastPriceLook(display: Pick<ChartDisplay, 'lastPriceLine' | 'lastPriceLabel'>, color: string): {
+export declare function lastPriceLook(display: Pick<ChartDisplay, 'lastPriceLine' | 'lastPriceLabel' | 'lastPriceLineWidth' | 'lastPriceLineDash'>, color: string): {
     priceLineVisible: boolean;
     priceLineWidth: import("lightweight-charts").LineWidth;
     priceLineStyle: LineStyle;
@@ -89,10 +89,10 @@ export declare function lastPriceLook(display: Pick<ChartDisplay, 'lastPriceLine
     priceLineColor: string;
 };
 /** Line width and style of the line chart types. */
-export declare const lineLook: (type: ChartType) => {
-    lineWidth: import("lightweight-charts").LineWidth;
-    lineStyle: LineStyle;
-} | {
+export declare function lineLook(type: ChartType, display: Pick<ChartDisplay, 'lineChartWidth' | 'lineChartDash'>): {
     lineWidth?: undefined;
     lineStyle?: undefined;
+} | {
+    lineWidth: import("lightweight-charts").LineWidth;
+    lineStyle: LineStyle;
 };
