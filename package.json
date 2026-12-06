@@ -15,6 +15,7 @@
     "dev": "vite --config vite.config.ts --host 127.0.0.1 --port $(FORCE_COLOR=0 detect-port 4400) --strictPort",
     "build": "vite build && tsc -p tsconfig.build.json",
     "check:dist": "node scripts/check-dist.mjs",
+    "release": "node scripts/release.mjs",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "test": "vitest run",

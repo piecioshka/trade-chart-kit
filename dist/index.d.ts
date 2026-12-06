@@ -14,7 +14,8 @@ export { BarCountdownPrimitive, formatCountdown, labelTextColor, } from './primi
 export { RoundPricesPrimitive, roundPrices } from './primitives/roundPrices';
 export { PriceZoom } from './math/priceZoom';
 export { CHART_TYPES, CHART_TYPE_GROUPS, heikinAshi, isChartType, } from './math/chartTypes';
-export * from './math/chartControllerMath';
+export { averageClose, candleUpdateKind, closedBarsOf, extrapolateTime, nextHeikinAshi, padPrice, sameClosedBars, scaleFormat, timeToSeconds, toLineWidth, zoomPriceRange, } from './math/chartControllerMath';
+export type { ClosedBars, PriceRange } from './math/chartControllerMath';
 export { logicalToX, xToLogical } from './math/logicalPosition';
 export { createCrosshairBus } from './math/crosshairBus';
 export type { CrosshairBus } from './math/crosshairBus';

@@ -28,8 +28,14 @@ npm run dev          # demo page on the first free port from 4400
 
 ## Release flow
 
-TODO (added with the release task): bump the version, run `npm run ci`, commit `dist/`, tag `vX.Y.Z`.
+1. Start from a clean `main`.
+2. Run `npm run release -- patch` (or `minor`, `major`). The script refuses a dirty tree, runs `npm run ci`, bumps the version, rebuilds `dist/`, commits `package.json`, `package-lock.json` and `dist/` as `chore(release): vX.Y.Z` and creates the local tag `vX.Y.Z`.
+3. A human pushes `main` with the tags: `git push origin main --follow-tags`. The script never pushes.
 
-## Consumer CI token
+## Consumers
 
-TODO (added with the consumer integration task): how consuming repos get read access to this private repository in CI.
+Consuming repos fetch this private repository with a read-only token.
+
+## Props
+
+Object props (`display`, `texts`, `features`) should be memoized or module-level constants, because each new object re-applies its setter on the chart.
