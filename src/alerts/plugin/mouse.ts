@@ -7,10 +7,21 @@
  */
 
 import type { IChartApi, ISeriesApi, SeriesType } from 'lightweight-charts';
-import {
-  Delegate,
-  type ISubscription,
-} from '@tradingview/lwc-toolkit/delegate';
+import { Delegate } from '@tradingview/lwc-toolkit/delegate';
+
+// Changed: declared here instead of imported, so the shipped declarations
+// do not reference the toolkit, which is bundled and not a dependency.
+type Callback<T> = (param1: T) => void;
+
+interface ISubscription<T = void> {
+  subscribe(
+    callback: Callback<T>,
+    linkedObject?: unknown,
+    singleshot?: boolean,
+  ): void;
+  unsubscribe(callback: Callback<T>): void;
+  unsubscribeAll(linkedObject: unknown): void;
+}
 
 export interface MousePosition {
   x: number;

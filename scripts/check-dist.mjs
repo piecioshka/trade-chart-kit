@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const failures = [];
 
@@ -16,6 +16,28 @@ const declarations = readFileSync('dist/index.d.ts', 'utf8');
 
 if (/^import\s+['"][^'"]+\.css['"]/m.test(declarations)) {
   failures.push('dist/index.d.ts must not import a .css file');
+}
+
+// Declarations may import only relative paths, peer dependencies and node: builtins,
+// because consumers install the package without its devDependencies.
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const allowed = new Set(Object.keys(pkg.peerDependencies ?? {}));
+const importPattern = /(?:from|import)\s+['"]([^'"]+)['"]/g;
+
+for (const entry of readdirSync('dist', { recursive: true })) {
+  if (!entry.endsWith('.d.ts')) continue;
+  const text = readFileSync(`dist/${entry}`, 'utf8');
+  for (const [, specifier] of text.matchAll(importPattern)) {
+    if (specifier.startsWith('.') || specifier.startsWith('node:')) continue;
+    const name = specifier.startsWith('@')
+      ? specifier.split('/').slice(0, 2).join('/')
+      : specifier.split('/')[0];
+    if (!allowed.has(name)) {
+      failures.push(
+        `dist/${entry} imports "${specifier}", not a peer dependency`,
+      );
+    }
+  }
 }
 
 // `ci` rebuilds before this check, so any change or untracked file in dist/

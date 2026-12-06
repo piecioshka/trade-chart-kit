@@ -6,11 +6,11 @@
  * LICENSE in this directory). Changes are marked with "Changed:" comments.
  */
 
-import type {
-  BitmapCoordinatesRenderingScope,
-  CanvasRenderingTarget2D,
-} from 'fancy-canvas';
-import { PaneRendererBase } from './renderer-base';
+import {
+  PaneRendererBase,
+  type BitmapCoordinatesRenderingScope,
+  type CanvasRenderingTarget2D,
+} from './renderer-base';
 
 export class PriceScalePaneRenderer extends PaneRendererBase {
   draw(target: CanvasRenderingTarget2D): void {

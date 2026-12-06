@@ -1,5 +1,10 @@
 import type { IChartApi, ISeriesApi, SeriesType } from 'lightweight-charts';
-import { type ISubscription } from '@tradingview/lwc-toolkit/delegate';
+type Callback<T> = (param1: T) => void;
+interface ISubscription<T = void> {
+    subscribe(callback: Callback<T>, linkedObject?: unknown, singleshot?: boolean): void;
+    unsubscribe(callback: Callback<T>): void;
+    unsubscribeAll(linkedObject: unknown): void;
+}
 export interface MousePosition {
     x: number;
     y: number;
