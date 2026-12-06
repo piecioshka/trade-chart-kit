@@ -51,5 +51,5 @@ test('a layer is detached once on unmount', async ({ page }) => {
 test('the legend shows the newest bar', async ({ page }) => {
   await openDemo(page);
   await expect(page.locator('.legend__ohlc')).toContainText('Vol');
-  await expect(page.locator('.legend__instrument')).toHaveText('Synthetic');
+  await expect(page.locator('.legend__instrument')).toHaveText('· Synthetic');
 });
