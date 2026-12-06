@@ -37,6 +37,14 @@ export interface PointerPress {
   event: PointerEvent;
 }
 
+/**
+ * Changed: added; a press or click with Shift, Alt, Ctrl or Meta belongs to the host's own
+ * gestures (a measurement, a drawing point), never to the alerts.
+ */
+export function hasModifier(event: MouseEvent): boolean {
+  return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
+}
+
 type UnSubscriber = () => void;
 
 /**
@@ -154,6 +162,8 @@ export class MouseHandlers {
     this._mouseMoved.fire(this._determineMousePosition(event));
   }
   _mouseClick(event: MouseEvent) {
+    // Changed: a click with a modifier key is the host's.
+    if (hasModifier(event)) return;
     this._clicked.fire(this._determineMousePosition(event));
   }
 

@@ -32,6 +32,7 @@ describe('alert defaults', () => {
       alertLines: true,
       alertLineWidth: 1,
       alertLineDash: 'dashed',
+      alertInput: true,
     });
     expect(DEFAULT_FEATURES.priceAlerts).toBe(false);
   });

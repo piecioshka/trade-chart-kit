@@ -31,7 +31,12 @@ import type {
   AlertRendererData,
   IRendererData,
 } from './irenderer-data';
-import { MouseHandlers, type MousePosition, type PointerPress } from './mouse';
+import {
+  MouseHandlers,
+  hasModifier,
+  type MousePosition,
+  type PointerPress,
+} from './mouse';
 import { UserAlertPricePaneView } from './pane-view';
 
 // Changed: the alerts live in the page's own store, so the state class with
@@ -113,6 +118,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   // on a line, which must not add an alert or remove one.
   private _drag: AlertDrag | null = null;
   private _suppressClick = false;
+  // Changed: whether the lines take the pointer at all.
+  private _inputEnabled = true;
 
   constructor(options: UserPriceAlertsOptions) {
     this._options = options;
@@ -138,6 +145,23 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   setLineStyle(lineWidth: number, dash: number[]): void {
     this._lineWidth = lineWidth;
     this._dash = dash;
+    this._requestUpdate?.();
+  }
+
+  /**
+   * Changed: added; with input off the lines are only drawn: no drag, no selection, no "+",
+   * no remove button, and every press and click is left to the page. Turning it off ends a
+   * drag in progress without moving the line.
+   */
+  setInputEnabled(enabled: boolean): void {
+    if (enabled === this._inputEnabled) return;
+    this._inputEnabled = enabled;
+    this._suppressClick = false;
+    const drag = this._drag;
+    if (!enabled && drag) {
+      this._drag = null;
+      this._releaseDrag(drag);
+    }
     this._requestUpdate?.();
   }
 
@@ -176,6 +200,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         this._suppressClick = false;
         return;
       }
+      // Changed: with input off a click is the page's.
+      if (!this._inputEnabled) return;
       if (mousePosition && this._series) {
         if (this._isHovering(mousePosition)) {
           const price = this._series.coordinateToPrice(mousePosition.y);
@@ -196,9 +222,13 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     }, this);
   }
 
-  /** Changed: a press on an alert line starts dragging it. */
+  /**
+   * Changed: a press on an alert line starts dragging it; not with input off or with a
+   * modifier key.
+   */
   private _startDrag({ position, event }: PointerPress): void {
     this._suppressClick = false;
+    if (!this._inputEnabled || hasModifier(event)) return;
     if (event.button !== 0 || !this._chart || this._hoveringID) return;
     const id = this._alertIdAt(position.y);
     if (!id) return;
@@ -227,7 +257,20 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     const drag = this._drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     this._drag = null;
+    this._releaseDrag(drag);
 
+    const price = drag.moved
+      ? (this._series?.coordinateToPrice(position.y) ?? null)
+      : null;
+    // Changed: a press on a line that does not move it selects the alert.
+    if (!drag.moved) this._options.onSelect(drag.id);
+    if (event.type === 'pointerup' && price !== null) {
+      this._options.onMove(drag.id, price);
+    }
+  }
+
+  /** Changed: added; gives the pointer and the chart's scrolling back after a drag. */
+  private _releaseDrag(drag: AlertDrag): void {
     const element = this._chart?.chartElement();
     if (element?.hasPointerCapture(drag.pointerId)) {
       element.releasePointerCapture(drag.pointerId);
@@ -239,15 +282,6 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     const current = this._chart?.options();
     if (current?.handleScroll === false && current.handleScale === false) {
       this._chart?.applyOptions(drag.restore);
-    }
-
-    const price = drag.moved
-      ? (this._series?.coordinateToPrice(position.y) ?? null)
-      : null;
-    // Changed: a press on a line that does not move it selects the alert.
-    if (!drag.moved) this._options.onSelect(drag.id);
-    if (event.type === 'pointerup' && price !== null) {
-      this._options.onMove(drag.id, price);
     }
     this._requestUpdate?.();
   }
@@ -265,6 +299,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
    * is on the hover label's remove button.
    */
   grabbableAt(y: number): string | null {
+    if (!this._inputEnabled) return null;
     return this._hoveringID ? null : this._alertIdAt(y);
   }
 
@@ -275,7 +310,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   hitsControl(x: number, y: number): boolean {
     const element = this._chart?.chartElement();
     const series = this._series;
-    if (!element || !series || !this._chart) return false;
+    if (!this._inputEnabled || !element || !series || !this._chart)
+      return false;
     const position: MousePosition = {
       x,
       y,
@@ -355,8 +391,11 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     const hoverRemove = rendererData?.alerts.some(
       (alert) => alert.showHover && alert.hoverRemove,
     );
-    // Changed: a grabbable alert line shows a vertical resize cursor.
-    if (
+    // Changed: a grabbable alert line shows a vertical resize cursor; with
+    // input off the lines show no cursor of their own.
+    if (!this._inputEnabled) {
+      this._currentCursor = null;
+    } else if (
       this._drag ||
       (!hoverRemove &&
         mouse &&
@@ -430,7 +469,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       mousePosition &&
       !mousePosition.overTimeScale &&
       !mousePosition.overPriceScale;
-    const showButton = showCrosshair;
+    // Changed: no "+" with input off.
+    const showButton = showCrosshair && this._inputEnabled;
     const crosshairPrice =
       mousePosition && series.coordinateToPrice(mousePosition.y);
     const crosshairPriceText = priceFormatter.format(crosshairPrice ?? -100);
@@ -470,7 +510,9 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       a !== undefined &&
       a.id === this._labelID &&
       closestDistance <= centreLabelHeight / 2;
+    // Changed: no hover label with its remove button with input off.
     const showLabel =
+      this._inputEnabled &&
       !this._drag &&
       a !== undefined &&
       (closestDistance < showCentreLabelDistance || onLabel);

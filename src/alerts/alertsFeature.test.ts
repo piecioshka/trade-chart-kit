@@ -61,11 +61,12 @@ function setup(candles: { time: number }[] = [], timeAt = -1) {
   const detach = vi.fn();
   const extensions: Pick<
     ChartExtensions,
-    'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'
+    'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles' | 'releaseInput'
   > = {
     attachPrimitive: attach,
     onPointer: (type, handler) => pointer[type].add(handler),
     timeAt: () => (timeAt < 0 ? null : timeAt),
+    releaseInput: vi.fn(),
     candles: () =>
       candles.map((c) => ({
         ...c,
@@ -84,6 +85,7 @@ function setup(candles: { time: number }[] = [], timeAt = -1) {
     alertIdAt: vi.fn<(y: number) => string | null>(() => 'a'),
     grabbableAt: vi.fn<(y: number) => string | null>(() => 'a'),
     hitsControl: vi.fn<(x: number, y: number) => boolean>(() => false),
+    setInputEnabled: vi.fn(),
   } satisfies AlertsPlugin;
   const events: TradeChartEvents = {
     onAlertEdit: vi.fn(),

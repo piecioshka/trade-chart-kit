@@ -133,7 +133,8 @@ var le = ["visible", "all"], ue = {
 	lineChartDash: "solid",
 	alertLines: !0,
 	alertLineWidth: 1,
-	alertLineDash: "dashed"
+	alertLineDash: "dashed",
+	alertInput: !0
 }, de = {
 	weekdays: [
 		"Sun",
@@ -195,15 +196,15 @@ function b(e, t) {
 	let { year: n, month: r, day: i, hour: a, minute: o } = pe(e, t);
 	return Date.UTC(n, r - 1, i, a, o) / 1e3;
 }
-function me(e, t) {
+function x(e, t) {
 	let n = Math.floor(e / 60) * 60;
 	return b(n, t) - n;
 }
-function he(e, t) {
+function me(e, t) {
 	let n = b(e, t), r = Math.floor(n / v) * v;
-	return r - me(r - me(e, t), t);
+	return r - x(r - x(e, t), t);
 }
-function ge(e) {
+function he(e) {
 	let t = /* @__PURE__ */ new Map(), n = (t) => b(t, e) - t;
 	return (r) => {
 		let i = Math.floor(r / v) * v, a = t.get(i);
@@ -214,61 +215,61 @@ function ge(e) {
 		return a === null ? b(r, e) : r + a;
 	};
 }
-function _e(e, t) {
+function ge(e, t) {
 	let { year: n, month: r, day: i } = pe(e, t);
 	return `${n}-${y(r)}-${y(i)}`;
 }
-function x(e, t) {
+function S(e, t) {
 	let { hour: n, minute: r } = pe(e, t);
-	return `${_e(e, t)} ${y(n)}:${y(r)}`;
+	return `${ge(e, t)} ${y(n)}:${y(r)}`;
 }
 // src/render/dash.ts
-function ve(e, t) {
+function _e(e, t) {
 	return e === "dashed" ? [t * 4, t * 3] : e === "dotted" ? [.01, t * 2.5] : [];
 }
 // src/time/time.ts
-var S = (e) => e, C = 2629746, w = 86400, T = 7 * w, E = 4 * w, D = 5 * w;
+var C = (e) => e, w = 2629746, T = 86400, E = 7 * T, ve = 4 * T, D = 5 * T;
 function ye(e) {
-	let t = e - E, n = Math.floor(t / T);
-	return n * D + Math.min(t - n * T, D);
+	let t = e - ve, n = Math.floor(t / E);
+	return n * D + Math.min(t - n * E, D);
 }
-var O = (e) => e >= 2629746 && e % 2629746 == 0, k = (e) => e <= w;
-function A(e) {
+var O = (e) => e >= 2629746 && e % 2629746 == 0, k = (e) => e <= T;
+function be(e) {
 	let t = /* @__PURE__ */ new Date(e * 1e3);
 	return t.getUTCFullYear() * 12 - 23640 + t.getUTCMonth();
 }
-function j(e) {
+function A(e) {
 	return Date.UTC(1970, e, 1) / 1e3;
 }
-function be(e) {
-	let t = A(e), n = j(t);
-	return t + (e - n) / (j(t + 1) - n);
+function xe(e) {
+	let t = be(e), n = A(t);
+	return t + (e - n) / (A(t + 1) - n);
 }
-function M(e, t, n, r) {
+function j(e, t, n, r) {
 	if (O(n)) {
-		let r = be(e) + t * n / C, i = Math.floor(r), a = j(i);
-		return a + (r - i) * (j(i + 1) - a);
+		let r = xe(e) + t * n / w, i = Math.floor(r), a = A(i);
+		return a + (r - i) * (A(i + 1) - a);
 	}
 	if (!r) return e + t * n;
 	let i = ye(e) + t * n, a = Math.floor(i / D);
-	return E + a * T + (i - a * D);
+	return ve + a * E + (i - a * D);
 }
-function xe(e, t, n, r) {
-	return O(n) ? (be(t) - be(e)) * C / n : (r ? ye(t) - ye(e) : t - e) / n;
-}
-function Se(e, t) {
-	if (O(t)) {
-		let n = t / C;
-		return j(Math.floor(A(e) / n) * n);
-	}
-	let n = t % T === 0 ? E : 0;
-	return Math.floor((e - n) / t) * t + n;
+function Se(e, t, n, r) {
+	return O(n) ? (xe(t) - xe(e)) * w / n : (r ? ye(t) - ye(e) : t - e) / n;
 }
 function Ce(e, t) {
-	return O(t) ? j(A(e) + t / C) : e + t;
+	if (O(t)) {
+		let n = t / w;
+		return A(Math.floor(be(e) / n) * n);
+	}
+	let n = t % E === 0 ? ve : 0;
+	return Math.floor((e - n) / t) * t + n;
+}
+function we(e, t) {
+	return O(t) ? A(be(e) + t / w) : e + t;
 }
 // src/time/timeTicks.ts
-var we = 60, Te = 3600, N = 24 * Te, P = 30 * N, Ee = 12 * P, De = 12, Oe = [
+var Te = 60, Ee = 3600, M = 24 * Ee, N = 30 * M, De = 12 * N, Oe = 12, ke = [
 	...[
 		1,
 		2,
@@ -276,7 +277,7 @@ var we = 60, Te = 3600, N = 24 * Te, P = 30 * N, Ee = 12 * P, De = 12, Oe = [
 		10,
 		15,
 		30
-	].map((e) => e * we),
+	].map((e) => e * Te),
 	...[
 		1,
 		2,
@@ -284,62 +285,62 @@ var we = 60, Te = 3600, N = 24 * Te, P = 30 * N, Ee = 12 * P, De = 12, Oe = [
 		4,
 		6,
 		12
-	].map((e) => e * Te),
+	].map((e) => e * Ee),
 	...[
 		1,
 		2,
 		5,
 		7,
 		14
-	].map((e) => e * N),
+	].map((e) => e * M),
 	...[
 		1,
 		2,
 		4,
 		6
-	].map((e) => e * P),
+	].map((e) => e * N),
 	...[
 		1,
 		2,
 		5,
 		10
-	].map((e) => e * Ee)
-], F = {
+	].map((e) => e * De)
+], P = {
 	time: 0,
 	day: 1,
 	month: 2,
 	year: 3
 };
-function ke(e) {
+function Ae(e) {
 	let t = (t) => Math.abs(Math.log(t / e));
-	return Oe.reduce((e, n) => t(n) < t(e) ? n : e);
+	return ke.reduce((e, n) => t(n) < t(e) ? n : e);
 }
-function Ae(e, t, n) {
+function je(e, t, n) {
 	let r = [];
 	for (let i = Math.ceil(e / n) * n; i <= t; i += n) r.push(i);
 	return r;
 }
-function je(e, t, n, r) {
+function Me(e, t, n, r) {
 	let i = new Date(Date.UTC(n, t + 1, 0)).getUTCDate(), a = [];
-	for (let t = 0; t < i - r / 2; t += r) a.push(e + t * N);
+	for (let t = 0; t < i - r / 2; t += r) a.push(e + t * M);
 	return a;
 }
-function Me(e, t, n) {
-	if (n < N) return Ae(e, t, n);
+function Ne(e, t, n) {
+	if (n < M) return je(e, t, n);
 	let r = [], i = /* @__PURE__ */ new Date(e * 1e3), a = i.getUTCFullYear();
 	for (let e = i.getUTCMonth();; e += 1) {
 		let i = Date.UTC(a, e, 1) / 1e3;
 		if (i > t) return r;
-		n < P ? r.push(...je(i, e, a, n / N)) : (a * 12 + e) % (n / P) === 0 && r.push(i);
+		n < N ? r.push(...Me(i, e, a, n / M)) : (a * 12 + e) % (n / N) === 0 && r.push(i);
 	}
 }
-function Ne(e) {
+function Pe(e) {
 	let t = /* @__PURE__ */ new Date(e * 1e3);
-	return e % N === 0 ? t.getUTCDate() === 1 ? t.getUTCMonth() === 0 ? F.year : F.month : F.day : F.time;
+	return e % M === 0 ? t.getUTCDate() === 1 ? t.getUTCMonth() === 0 ? P.year : P.month : P.day : P.time;
 }
-function Pe({ times: e, barSeconds: t, skipWeekends: n }, r) {
+function Fe({ times: e, barSeconds: t, skipWeekends: n }, r) {
 	let i = e.length - 1, a = e[i] ?? 0;
-	if (r > a) return i + Math.ceil(xe(a, r, t, n));
+	if (r > a) return i + Math.ceil(Se(a, r, t, n));
 	let o = 0, s = i;
 	for (; o < s;) {
 		let t = Math.floor((o + s) / 2);
@@ -347,15 +348,15 @@ function Pe({ times: e, barSeconds: t, skipWeekends: n }, r) {
 	}
 	return o;
 }
-function Fe(e) {
+function Ie(e) {
 	let { times: t, barSeconds: n, skipWeekends: r, months: i, timeZone: a } = e, o = t.length - 1, s = t[o], c = Math.max(0, Math.ceil(e.from)), l = Math.floor(e.to);
 	if (s === void 0 || l < c) return [];
-	let u = (e) => t[e] ?? M(s, e - o, n, r), d = (e.to - e.from) * n * (r ? 1.4 : 1), f = ke(Math.max(n, d / Math.max(1, Math.min(De, e.fits)))), p = b(u(c), a), m = b(u(l), a), h = p - u(c), g = /* @__PURE__ */ new Map();
-	return Me(p, m, f).forEach((t) => {
+	let u = (e) => t[e] ?? j(s, e - o, n, r), d = (e.to - e.from) * n * (r ? 1.4 : 1), f = Ae(Math.max(n, d / Math.max(1, Math.min(Oe, e.fits)))), p = b(u(c), a), m = b(u(l), a), h = p - u(c), g = /* @__PURE__ */ new Map();
+	return Ne(p, m, f).forEach((t) => {
 		if (t < p || t > m) return;
-		let n = t - h, r = Pe(e, t - (b(n, a) - n)), o = Ne(t), s = g.get(r);
+		let n = t - h, r = Fe(e, t - (b(n, a) - n)), o = Pe(t), s = g.get(r);
 		if (r > l || s && s.rank >= o) return;
-		let c = x(u(r), a), d = /* @__PURE__ */ new Date(t * 1e3), f = [
+		let c = S(u(r), a), d = /* @__PURE__ */ new Date(t * 1e3), f = [
 			c.slice(11, 16),
 			String(Number(c.slice(8, 10))),
 			i[d.getUTCMonth()] ?? c.slice(0, 7),
@@ -368,7 +369,7 @@ function Fe(e) {
 		});
 	}), [...g.values()].sort((e, t) => e.logical - t.logical);
 }
-var Ie = (e) => [
+var Le = (e) => [
 	e.timeZone,
 	e.times.length,
 	e.times[0],
@@ -380,7 +381,7 @@ var Ie = (e) => [
 	e.skipWeekends,
 	e.months[0],
 	e.fits
-].join(), Le = 60, Re = 8, ze = 6, Be = class {
+].join(), Re = 60, ze = 8, Be = 6, Ve = class {
 	params = null;
 	state = {
 		times: [],
@@ -432,10 +433,10 @@ var Ie = (e) => [
 			...this.state,
 			from: n.from,
 			to: n.to,
-			fits: Math.floor(e / Le)
-		}, i = Ie(r);
-		i !== this.key && (this.key = i, this.ticks = Fe(r));
-		let a = this.state.times.length - 1, o = t.timeToCoordinate(S(this.state.times[a] ?? 0));
+			fits: Math.floor(e / Re)
+		}, i = Le(r);
+		i !== this.key && (this.key = i, this.ticks = Ie(r));
+		let a = this.state.times.length - 1, o = t.timeToCoordinate(C(this.state.times[a] ?? 0));
 		if (o === null) return [];
 		let { barSpacing: s } = t.options();
 		return this.ticks.map((e) => ({
@@ -452,28 +453,28 @@ var Ie = (e) => [
 		[...o].sort((e, t) => t.tick.rank - e.tick.rank).forEach(({ x: n, tick: a }) => {
 			e.font = `${a.rank === s ? "bold " : ""}${r}px ${i}`;
 			let o = e.measureText(a.text).width / 2, l = n - o, u = n + o;
-			l < 0 || u > t || c.some((e) => l < e.right + Re && u > e.left - Re) || (c.push({
+			l < 0 || u > t || c.some((e) => l < e.right + ze && u > e.left - ze) || (c.push({
 				left: l,
 				right: u
-			}), e.fillText(a.text, n, ze + r / 4 + r / 2));
+			}), e.fillText(a.text, n, Be + r / 4 + r / 2));
 		});
 	}
 	drawGrid(e, t, n) {
 		let { grid: r, gridColor: i } = this.state;
-		r.visible && (e.strokeStyle = i, e.lineWidth = 1, e.setLineDash(ve(r.dash, 1)), e.beginPath(), this.visible(t).forEach(({ x: t }) => {
+		r.visible && (e.strokeStyle = i, e.lineWidth = 1, e.setLineDash(_e(r.dash, 1)), e.beginPath(), this.visible(t).forEach(({ x: t }) => {
 			e.moveTo(Math.round(t) + .5, 0), e.lineTo(Math.round(t) + .5, n);
 		}), e.stroke(), e.setLineDash([]));
 	}
-}, Ve = " ", He = (e, t) => ` ${e.toFixed(t)} `;
-function Ue(e) {
+}, He = " ", F = (e, t) => ` ${e.toFixed(t)} `;
+function I(e) {
 	return {
 		type: "custom",
 		minMove: 10 ** -e,
-		formatter: (t) => He(t, e)
+		formatter: (t) => F(t, e)
 	};
 }
-var We = 1e4;
-function Ge({ from: e, to: t }, n, r) {
+var Ue = 1e4;
+function We({ from: e, to: t }, n, r) {
 	if (!r) {
 		let r = (e + t) / 2, i = (t - e) / 2 * n;
 		return {
@@ -481,21 +482,21 @@ function Ge({ from: e, to: t }, n, r) {
 			to: r + i
 		};
 	}
-	let i = Math.max(e, t / We), a = Math.sqrt(i * t), o = Math.min(Math.sqrt(t / i) ** n, Math.sqrt(We));
+	let i = Math.max(e, t / Ue), a = Math.sqrt(i * t), o = Math.min(Math.sqrt(t / i) ** n, Math.sqrt(Ue));
 	return {
 		from: a / o,
 		to: a * o
 	};
 }
-function I(e) {
+function L(e) {
 	return e <= 1 ? 1 : e === 2 ? 2 : e === 3 ? 3 : 4;
 }
-var Ke = (e) => ({
+var Ge = (e) => ({
 	length: e.length,
 	first: e.length > 1 ? e[0] : void 0,
 	last: e.at(-2)
-}), qe = (e, t) => e.length === t.length && e.first === t.first && e.last === t.last;
-function Je(e, t) {
+}), Ke = (e, t) => e.length === t.length && e.first === t.first && e.last === t.last;
+function qe(e, t) {
 	let n = (t.open + t.high + t.low + t.close) / 4, r = e ? (e.open + e.close) / 2 : (t.open + t.close) / 2;
 	return {
 		...t,
@@ -505,15 +506,15 @@ function Je(e, t) {
 		low: Math.min(t.low, r, n)
 	};
 }
-var L = (e) => typeof e == "number" ? e : null;
-function Ye(e) {
+var R = (e) => typeof e == "number" ? e : null;
+function Je(e) {
 	return e.length === 0 ? 0 : e.reduce((e, t) => e + t.close, 0) / e.length;
 }
-function Xe(e, t, n, r = !1) {
+function Ye(e, t, n, r = !1) {
 	let i = e.at(-1), a = e[0];
-	return t === void 0 || !i || !a ? null : t < 0 ? a.time : M(i.time, Math.round(t - (e.length - 1)), n, r);
+	return t === void 0 || !i || !a ? null : t < 0 ? a.time : j(i.time, Math.round(t - (e.length - 1)), n, r);
 }
-function Ze(e, t) {
+function Xe(e, t) {
 	let n = e[0];
 	return {
 		tail: n !== void 0 && t[0]?.time === n.time && (t.length === e.length || t.length === e.length + 1),
@@ -521,12 +522,12 @@ function Ze(e, t) {
 	};
 }
 // src/primitives/barCountdown.ts
-var Qe = 60, R = 3600, $e = 24 * R, et = 5, tt = (e) => e.replace(/\d/g, "0"), z = (e) => String(e).padStart(2, "0");
-function B(e) {
+var Ze = 60, z = 3600, Qe = 24 * z, $e = 5, et = (e) => e.replace(/\d/g, "0"), B = (e) => String(e).padStart(2, "0");
+function tt(e) {
 	let t = Math.max(0, Math.floor(e));
-	if (t >= $e) return `${Math.floor(t / $e)}d ${z(Math.floor(t % $e / R))}h`;
-	let n = Math.floor(t / R), r = `${z(Math.floor(t % R / Qe))}:${z(t % Qe)}`;
-	return n > 0 ? `${z(n)}:${r}` : r;
+	if (t >= Qe) return `${Math.floor(t / Qe)}d ${B(Math.floor(t % Qe / z))}h`;
+	let n = Math.floor(t / z), r = `${B(Math.floor(t % z / Ze))}:${B(t % Ze)}`;
+	return n > 0 ? `${B(n)}:${r}` : r;
 }
 function nt(e) {
 	let t = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(e), n = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(e), [r, i, a] = t ? t.slice(1, 4).map((e) => Number.parseInt(e, 16)) : n?.slice(1, 4).map(Number) ?? [
@@ -555,7 +556,7 @@ var rt = class {
 		coordinate: () => 0,
 		text: () => {
 			let e = this.secondsLeft();
-			return e === null ? "" : " " + tt(B(e));
+			return e === null ? "" : " " + et(tt(e));
 		},
 		textColor: () => "transparent",
 		backColor: () => "transparent",
@@ -585,7 +586,7 @@ var rt = class {
 	secondsLeft() {
 		let { visible: e, last: t, barSeconds: n } = this.state;
 		if (!e || !t) return null;
-		let r = Ce(t.time, n) - Date.now() / 1e3;
+		let r = we(t.time, n) - Date.now() / 1e3;
 		return r < -60 ? null : r;
 	}
 	draw(e) {
@@ -593,7 +594,7 @@ var rt = class {
 		if (!t || !n || r === null) return;
 		let { series: i, chart: a } = n, o = i.priceToCoordinate(t.close);
 		if (o === null) return;
-		let s = this.state.fixed || (t.close >= t.open ? this.state.up : this.state.down), { fontSize: c, fontFamily: l } = a.options().layout, u = c / 12 * 5, d = c + 2 * (c / 12 * 2.5), f = i.priceFormatter().format(t.close), p = B(r);
+		let s = this.state.fixed || (t.close >= t.open ? this.state.up : this.state.down), { fontSize: c, fontFamily: l } = a.options().layout, u = c / 12 * 5, d = c + 2 * (c / 12 * 2.5), f = i.priceFormatter().format(t.close), p = tt(r);
 		e.useBitmapCoordinateSpace((e) => {
 			let { context: t } = e;
 			t.font = `${c}px ${l}`;
@@ -608,7 +609,7 @@ var rt = class {
 		});
 	}
 	measureBox({ context: e, horizontalPixelRatio: t, verticalPixelRatio: n }, r) {
-		let { y: i, text: a, padding: o, labelHeight: s } = r, c = Math.ceil(e.measureText(r.priceText.replace(/[2-9]/g, "0")).width), l = Math.ceil(e.measureText(tt(a)).width), u = e.measureText(" ").width, d = (e) => Math.round((1 + o * 2 + e + et) * t), f = d(c), p = Math.max(1, Math.floor(n)), m = Math.round(s * n);
+		let { y: i, text: a, padding: o, labelHeight: s } = r, c = Math.ceil(e.measureText(r.priceText.replace(/[2-9]/g, "0")).width), l = Math.ceil(e.measureText(et(a)).width), u = e.measureText(" ").width, d = (e) => Math.round((1 + o * 2 + e + $e) * t), f = d(c), p = Math.max(1, Math.floor(n)), m = Math.round(s * n);
 		m % 2 != p % 2 && (m += 1);
 		let h = Math.round(i * n) - Math.floor(n * .5);
 		return {
@@ -636,7 +637,7 @@ var rt = class {
 	paintText({ context: e, horizontalPixelRatio: t, verticalPixelRatio: n }, { height: r, indent: i, top: a }, o, s, c, l, u) {
 		e.font = `${l * n}px ${u}`, e.fillStyle = nt(c), e.globalAlpha = .75, e.textAlign = "left", e.textBaseline = "middle";
 		let d = e.measureText(o), f = ((d.actualBoundingBoxAscent || 0) - (d.actualBoundingBoxDescent || 0)) / 2;
-		e.fillText(o, (et + s + i) * t, a + r / 2 + f);
+		e.fillText(o, ($e + s + i) * t, a + r / 2 + f);
 	}
 }, it = class {
 	params = null;
@@ -668,7 +669,7 @@ var rt = class {
 	coordinate() {
 		let e = this.params?.chart.timeScale();
 		if (!e || !this.point) return null;
-		let t = e.timeToCoordinate(S(this.point.last));
+		let t = e.timeToCoordinate(C(this.point.last));
 		return t === null ? null : t + this.point.bars * e.options().barSpacing;
 	}
 };
@@ -808,11 +809,11 @@ var ut = class {
 	}
 	format(e) {
 		return this.precision = e, {
-			...Ue(e),
+			...I(e),
 			tickmarksFormatter: (t) => {
 				this.prices = this.showsPrices() ? lt(t) : [];
 				let n = new Set(this.prices);
-				return t.map((t) => n.has(t) ? "" : He(t, e));
+				return t.map((t) => n.has(t) ? "" : F(t, e));
 			}
 		};
 	}
@@ -853,8 +854,8 @@ var mt = class {
 	last = null;
 	zoom(e, t) {
 		let { mode: n } = e.options(), r = e.getVisibleRange();
-		if (!r || (n === l.Normal && e.setVisibleRange(Ge(r, t, !1)), n !== l.Logarithmic)) return;
-		let i = Ge(this.last?.reported.from === r.from && this.last.reported.to === r.to && this.last ? this.last.exact : r, t, !0);
+		if (!r || (n === l.Normal && e.setVisibleRange(We(r, t, !1)), n !== l.Logarithmic)) return;
+		let i = We(this.last?.reported.from === r.from && this.last.reported.to === r.to && this.last ? this.last.exact : r, t, !0);
 		pt(e, i);
 		let a = e.getVisibleRange();
 		this.last = a && {
@@ -969,7 +970,7 @@ function H(e) {
 }
 function Vt(e, t, n) {
 	if (!k(t)) return [];
-	let r = t < zt ? ge(n) : (e) => e, i = [];
+	let r = t < zt ? he(n) : (e) => e, i = [];
 	return e.forEach((e, t) => {
 		if (!H(r(e))) return;
 		let n = i.at(-1);
@@ -1016,7 +1017,7 @@ var Wt = class {
 	draw(e, t) {
 		let n = this.params?.chart.timeScale();
 		if (!n) return;
-		let r = n.options().barSpacing / 2, i = (e) => e === void 0 ? null : n.timeToCoordinate(S(e));
+		let r = n.options().barSpacing / 2, i = (e) => e === void 0 ? null : n.timeToCoordinate(C(e));
 		e.fillStyle = this.color, this.spans.forEach((n) => {
 			let a = i(n.first), o = i(n.last);
 			if (a === null || o === null) return;
@@ -1030,7 +1031,7 @@ function Kt(e) {
 }
 function qt(e, t, n, r = !1) {
 	if (!Kt(t)) return [];
-	let i = ge(n), a = e.map(i), o = (e) => Math.floor(e / Gt);
+	let i = he(n), a = e.map(i), o = (e) => Math.floor(e / Gt);
 	return a.flatMap((e, t) => {
 		let n = a[t - 1];
 		return n !== void 0 && o(n) !== o(e) && !(r && H(e)) ? [t] : [];
@@ -1067,8 +1068,8 @@ var Jt = class {
 	}
 	draw(e, t) {
 		let n = this.params?.chart.timeScale();
-		n && (e.strokeStyle = this.color, e.lineWidth = this.width, e.setLineDash(ve(this.dash, this.width)), e.lineCap = "round", this.pairs.forEach(([r, i]) => {
-			let a = n.timeToCoordinate(S(r)), o = n.timeToCoordinate(S(i));
+		n && (e.strokeStyle = this.color, e.lineWidth = this.width, e.setLineDash(_e(this.dash, this.width)), e.lineCap = "round", this.pairs.forEach(([r, i]) => {
+			let a = n.timeToCoordinate(C(r)), o = n.timeToCoordinate(C(i));
 			if (a === null || o === null) return;
 			let s = (a + o) / 2;
 			e.beginPath(), e.moveTo(Math.round(s) + .5, 0), e.lineTo(Math.round(s) + .5, t), e.stroke();
@@ -1124,7 +1125,12 @@ var U = class {
 	destroy() {
 		this._listeners = [];
 	}
-}, nn = class {
+};
+// src/alerts/plugin/mouse.ts
+function nn(e) {
+	return e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
+}
+var rn = class {
 	_chart = void 0;
 	_series = void 0;
 	_unSubscribers = [];
@@ -1192,7 +1198,7 @@ var U = class {
 		this._mouseMoved.fire(this._determineMousePosition(e));
 	}
 	_mouseClick(e) {
-		this._clicked.fire(this._determineMousePosition(e));
+		nn(e) || this._clicked.fire(this._determineMousePosition(e));
 	}
 	_determineMousePosition(e) {
 		if (!this._chart || !this._series) return null;
@@ -1205,25 +1211,25 @@ var U = class {
 			overTimeScale: s
 		};
 	}
-}, rn = class {
+}, an = class {
 	_data = null;
 	update(e) {
 		this._data = e;
 	}
 };
 // node_modules/@tradingview/lwc-toolkit/dist/dimensions/positions.js
-function an(e) {
+function on(e) {
 	return Math.floor(e * .5);
 }
 function W(e, t, n = 1, r) {
 	let i = Math.round(t * e), a = r ? n : Math.round(n * t);
 	return {
-		position: i - an(a),
+		position: i - on(a),
 		length: a
 	};
 }
 // src/alerts/plugin/pane-renderer.ts
-var on = class extends rn {
+var sn = class extends an {
 	draw(e) {
 		e.useBitmapCoordinateSpace((e) => {
 			this._data && (this._drawAlertLines(e), this._data.alerts.some((e) => e.showHover && e.hoverRemove) || this._drawCrosshairLabelButton(e), this._drawAlertLabel(e));
@@ -1303,7 +1309,7 @@ var on = class extends rn {
 		try {
 			n.save(), n.beginPath();
 			let r = W(t.y, e.verticalPixelRatio, t.labelHeight), i = (t.width - 22) * e.horizontalPixelRatio;
-			n.roundRect(i, r.position, 21 * e.horizontalPixelRatio, r.length, sn(t.roundedCorners, e.horizontalPixelRatio)), n.fillStyle = t.color, n.fill(), n.beginPath(), n.translate(i + t.padding.left * e.horizontalPixelRatio, r.position + t.padding.top * e.verticalPixelRatio), n.scale(t.iconScaling * e.horizontalPixelRatio, t.iconScaling * e.verticalPixelRatio), n.fillStyle = this._data?.colors.onMain ?? "#FFFFFF", t.icon.forEach((e) => {
+			n.roundRect(i, r.position, 21 * e.horizontalPixelRatio, r.length, cn(t.roundedCorners, e.horizontalPixelRatio)), n.fillStyle = t.color, n.fill(), n.beginPath(), n.translate(i + t.padding.left * e.horizontalPixelRatio, r.position + t.padding.top * e.verticalPixelRatio), n.scale(t.iconScaling * e.horizontalPixelRatio, t.iconScaling * e.verticalPixelRatio), n.fillStyle = this._data?.colors.onMain ?? "#FFFFFF", t.icon.forEach((e) => {
 				n.beginPath(), n.fill(e, "evenodd");
 			});
 		} finally {
@@ -1311,11 +1317,11 @@ var on = class extends rn {
 		}
 	}
 };
-function sn(e, t) {
+function cn(e, t) {
 	return typeof e == "number" ? e * t : e.map((e) => e * t);
 }
 // src/alerts/plugin/price-scale-pane-renderer.ts
-var cn = class extends rn {
+var ln = class extends an {
 	draw(e) {
 		e.useBitmapCoordinateSpace((e) => {
 			this._data && this._drawAlertMarkers(e);
@@ -1333,10 +1339,10 @@ var cn = class extends rn {
 			t.restore();
 		}
 	}
-}, ln = class {
+}, un = class {
 	_renderer;
 	constructor(e) {
-		this._isPriceScale = e, this._renderer = e ? new cn() : new on();
+		this._isPriceScale = e, this._renderer = e ? new ln() : new sn();
 	}
 	_isPriceScale;
 	zOrder() {
@@ -1348,7 +1354,7 @@ var cn = class extends rn {
 	update(e) {
 		this._renderer.update(e);
 	}
-}, un = {
+}, dn = {
 	main: "#131722",
 	hover: "#50535E",
 	onMain: "#FFFFFF",
@@ -1359,7 +1365,7 @@ var cn = class extends rn {
 	marker: "#131722",
 	button: "#131722",
 	buttonHover: "#50535E"
-}, dn = 5, fn = 2, pn = class {
+}, fn = 5, pn = 2, mn = class {
 	_chart = void 0;
 	_series = void 0;
 	_mouseHandlers;
@@ -1369,12 +1375,13 @@ var cn = class extends rn {
 	_currentCursor = null;
 	_alerts = [];
 	_options;
-	_colors = un;
+	_colors = dn;
 	_requestUpdate = null;
 	_drag = null;
 	_suppressClick = !1;
+	_inputEnabled = !0;
 	constructor(e) {
-		this._options = e, this._mouseHandlers = new nn();
+		this._options = e, this._mouseHandlers = new rn();
 	}
 	setAlerts(e) {
 		this._alerts = [...e].sort((e, t) => t.price - e.price), this._requestUpdate?.();
@@ -1387,17 +1394,23 @@ var cn = class extends rn {
 	setLineStyle(e, t) {
 		this._lineWidth = e, this._dash = t, this._requestUpdate?.();
 	}
+	setInputEnabled(e) {
+		if (e === this._inputEnabled) return;
+		this._inputEnabled = e, this._suppressClick = !1;
+		let t = this._drag;
+		!e && t && (this._drag = null, this._releaseDrag(t)), this._requestUpdate?.();
+	}
 	alerts() {
 		return this._alerts;
 	}
 	attached({ chart: e, series: t, requestUpdate: n }) {
-		this._chart = e, this._series = t, this._requestUpdate = n, this._paneViews = [new ln(!1)], this._pricePaneViews = [new ln(!0)], this._mouseHandlers.attached(e, t), this._mouseHandlers.mouseMoved().subscribe((e) => {
+		this._chart = e, this._series = t, this._requestUpdate = n, this._paneViews = [new un(!1)], this._pricePaneViews = [new un(!0)], this._mouseHandlers.attached(e, t), this._mouseHandlers.mouseMoved().subscribe((e) => {
 			this._lastMouseUpdate = e, n();
 		}, this), this._mouseHandlers.pressed().subscribe((e) => this._startDrag(e), this), this._mouseHandlers.pointerMoved().subscribe((e) => {
-			this._drag && (Math.abs(e.y - this._drag.startY) > fn && (this._drag.moved = !0), this._lastMouseUpdate = e, n());
+			this._drag && (Math.abs(e.y - this._drag.startY) > pn && (this._drag.moved = !0), this._lastMouseUpdate = e, n());
 		}, this), this._mouseHandlers.released().subscribe((e) => this._endDrag(e), this), this._mouseHandlers.clicked().subscribe((e) => {
 			if (this._suppressClick) this._suppressClick = !1;
-			else if (e && this._series) {
+			else if (this._inputEnabled && e && this._series) {
 				if (this._isHovering(e)) {
 					let t = this._series.coordinateToPrice(e.y);
 					t && this._options.onAdd(t, {
@@ -1410,7 +1423,7 @@ var cn = class extends rn {
 		}, this);
 	}
 	_startDrag({ position: e, event: t }) {
-		if (this._suppressClick = !1, t.button !== 0 || !this._chart || this._hoveringID) return;
+		if (this._suppressClick = !1, !this._inputEnabled || nn(t) || t.button !== 0 || !this._chart || this._hoveringID) return;
 		let n = this._alertIdAt(e.y);
 		if (!n) return;
 		t.stopPropagation(), t.preventDefault();
@@ -1432,24 +1445,26 @@ var cn = class extends rn {
 	_endDrag({ position: e, event: t }) {
 		let n = this._drag;
 		if (!n || t.pointerId !== n.pointerId) return;
-		this._drag = null;
-		let r = this._chart?.chartElement();
-		r?.hasPointerCapture(n.pointerId) && r.releasePointerCapture(n.pointerId);
-		let i = this._chart?.options();
-		i?.handleScroll === !1 && i.handleScale === !1 && this._chart?.applyOptions(n.restore);
-		let a = n.moved ? this._series?.coordinateToPrice(e.y) ?? null : null;
-		n.moved || this._options.onSelect(n.id), t.type === "pointerup" && a !== null && this._options.onMove(n.id, a), this._requestUpdate?.();
+		this._drag = null, this._releaseDrag(n);
+		let r = n.moved ? this._series?.coordinateToPrice(e.y) ?? null : null;
+		n.moved || this._options.onSelect(n.id), t.type === "pointerup" && r !== null && this._options.onMove(n.id, r);
+	}
+	_releaseDrag(e) {
+		let t = this._chart?.chartElement();
+		t?.hasPointerCapture(e.pointerId) && t.releasePointerCapture(e.pointerId);
+		let n = this._chart?.options();
+		n?.handleScroll === !1 && n.handleScale === !1 && this._chart?.applyOptions(e.restore), this._requestUpdate?.();
 	}
 	setSelected(e) {
 		this._selectedId = e, this._requestUpdate?.();
 	}
 	_selectedId = null;
 	grabbableAt(e) {
-		return this._hoveringID ? null : this._alertIdAt(e);
+		return this._inputEnabled ? this._hoveringID ? null : this._alertIdAt(e) : null;
 	}
 	hitsControl(e, t) {
 		let n = this._chart?.chartElement(), r = this._series;
-		if (!n || !r || !this._chart) return !1;
+		if (!this._inputEnabled || !n || !r || !this._chart) return !1;
 		let i = {
 			x: e,
 			y: t,
@@ -1476,7 +1491,7 @@ var cn = class extends rn {
 			let i = t.priceToCoordinate(r.price);
 			if (i === null) continue;
 			let a = Math.abs(i - e);
-			a > dn || (!n || a < n.distance) && (n = {
+			a > fn || (!n || a < n.distance) && (n = {
 				id: r.id,
 				distance: a
 			});
@@ -1496,7 +1511,7 @@ var cn = class extends rn {
 		let e = this.alerts(), t = this._calculateRendererData(e, this._lastMouseUpdate);
 		this._currentCursor = null;
 		let n = this._lastMouseUpdate, r = t?.alerts.some((e) => e.showHover && e.hoverRemove);
-		this._drag || !r && n && !n.overPriceScale && this._alertIdAt(n.y) !== null ? this._currentCursor = "ns-resize" : (t?.button?.hovering || r) && (this._currentCursor = "pointer"), this._paneViews.forEach((e) => e.update(t)), this._pricePaneViews.forEach((e) => e.update(t));
+		this._inputEnabled ? this._drag || !r && n && !n.overPriceScale && this._alertIdAt(n.y) !== null ? this._currentCursor = "ns-resize" : (t?.button?.hovering || r) && (this._currentCursor = "pointer") : this._currentCursor = null, this._paneViews.forEach((e) => e.update(t)), this._pricePaneViews.forEach((e) => e.update(t));
 	}
 	hitTest() {
 		return this._currentCursor ? {
@@ -1518,7 +1533,7 @@ var cn = class extends rn {
 	_calculateRendererData(e, t) {
 		let n = this._series;
 		if (!n) return null;
-		let r = n.priceFormatter(), i = t && !t.overTimeScale && !t.overPriceScale, a = i, o = t && n.coordinateToPrice(t.y), s = r.format(o ?? -100), c = 1e400, l = -1, u = e.map((e, r) => {
+		let r = n.priceFormatter(), i = t && !t.overTimeScale && !t.overPriceScale, a = i && this._inputEnabled, o = t && n.coordinateToPrice(t.y), s = r.format(o ?? -100), c = 1e400, l = -1, u = e.map((e, r) => {
 			let i = this._drag?.id === e.id && this._drag.moved && t ? t.y : n.priceToCoordinate(e.price) ?? -100;
 			if (t?.y && i >= 0) {
 				let e = Math.abs(t.y - i);
@@ -1533,7 +1548,7 @@ var cn = class extends rn {
 			};
 		});
 		this._hoveringID = "";
-		let d = l >= 0 ? u[l] : void 0, f = d !== void 0 && d.id === this._labelID && c <= 10, p = !this._drag && d !== void 0 && (c < 5 || f);
+		let d = l >= 0 ? u[l] : void 0, f = d !== void 0 && d.id === this._labelID && c <= 10, p = this._inputEnabled && !this._drag && d !== void 0 && (c < 5 || f);
 		if (this._labelID = p && d ? d.id : "", p && d !== void 0) {
 			let e = this._chart?.timeScale().width() ?? 0, n = this._options.labelText(d), r = this._isHoveringRemoveButton(t, e, d.y, n.length);
 			u[l] = {
@@ -1562,7 +1577,7 @@ var cn = class extends rn {
 	}
 };
 // src/alerts/alertsFeature.ts
-function mn(e) {
+function hn(e) {
 	return {
 		main: e.alert,
 		hover: e.alert,
@@ -1576,13 +1591,13 @@ function mn(e) {
 		buttonHover: ie(e.crosshairLabel, .15)
 	};
 }
-function hn(e, t) {
+function gn(e, t) {
 	return t.alertLines ? e.map(({ id: e, price: t }) => ({
 		id: e,
 		price: t
 	})) : [];
 }
-var gn = class {
+var _n = class {
 	options;
 	plugin = null;
 	detach = null;
@@ -1594,6 +1609,7 @@ var gn = class {
 		this.options = e;
 		let { onPointer: t } = e.extensions;
 		t("down", (e) => (this.held = this.grabs(e), this.clickPending = !1, this.held)), t("up", () => this.held ? (this.held = !1, this.clickPending = !0, !0) : !1), t("move", () => (this.clickPending = !1, !1)), t("click", () => this.clickPending ? (this.clickPending = !1, !0) : !1), t("dblclick", (e) => {
+			if (!this.inputEnabled()) return !1;
 			let t = this.onLine(e);
 			return t !== null && (this.options.events().onAlertEdit?.(t), !0);
 		});
@@ -1604,7 +1620,7 @@ var gn = class {
 			this.detach?.(), this.detach = null, this.plugin = null;
 			return;
 		}
-		let t = (this.options.createPlugin ?? _n)(this.pluginOptions());
+		let t = (this.options.createPlugin ?? vn)(this.pluginOptions());
 		this.plugin = t, this.detach = this.options.extensions.attachPrimitive(t), this.refresh(), t.setSelected(this.selected);
 	}
 	setAlerts(e) {
@@ -1617,7 +1633,7 @@ var gn = class {
 		let e = this.plugin;
 		if (!e) return;
 		let { palette: t, display: n } = this.options.state();
-		e.setColors(mn(t)), e.setLineStyle(n.alertLineWidth, ve(n.alertLineDash, n.alertLineWidth)), e.setAlerts(hn(this.alerts, n));
+		e.setInputEnabled(n.alertInput), !n.alertInput && this.held && this.options.extensions.releaseInput(), e.setColors(hn(t)), e.setLineStyle(n.alertLineWidth, _e(n.alertLineDash, n.alertLineWidth)), e.setAlerts(gn(this.alerts, n));
 	}
 	alertIdAt(e) {
 		return !this.plugin || e < 0 || e > this.options.state().paneHeight ? null : this.plugin.alertIdAt(e);
@@ -1626,7 +1642,10 @@ var gn = class {
 		return this.inPlot(e) ? this.alertIdAt(t) : null;
 	}
 	grabs({ x: e, y: t, event: n }) {
-		return n.button !== 0 || !this.inPlot(e) || !this.plugin ? !1 : this.plugin.hitsControl(e, t) ? !0 : this.alertIdAt(t) !== null && this.plugin.grabbableAt(t) !== null;
+		return !this.inputEnabled() || nn(n) || n.button !== 0 || !this.inPlot(e) || !this.plugin ? !1 : this.plugin.hitsControl(e, t) ? !0 : this.alertIdAt(t) !== null && this.plugin.grabbableAt(t) !== null;
+	}
+	inputEnabled() {
+		return this.options.state().display.alertInput;
 	}
 	inPlot(e) {
 		return e >= 0 && e <= this.options.state().paneWidth;
@@ -1651,10 +1670,10 @@ var gn = class {
 			}
 		};
 	}
-}, _n = (e) => new pn(e);
+}, vn = (e) => new mn(e);
 // src/core/candleUpdates.ts
-function vn(e, t) {
-	let { tail: n, prepend: r } = Ze(e, t);
+function yn(e, t) {
+	let { tail: n, prepend: r } = Xe(e, t);
 	return n ? t.length === e.length ? "tick" : "append" : r ? "prepend" : "reset";
 }
 // src/core/priceSeries.ts
@@ -1662,26 +1681,26 @@ var G = {
 	solid: s.Solid,
 	dashed: s.Dashed,
 	dotted: s.Dotted
-}, yn = /* @__PURE__ */ new Set([
+}, bn = /* @__PURE__ */ new Set([
 	"line",
 	"step",
 	"lineMarkers",
 	"area",
 	"baseline"
-]), bn = (e) => e === "candles" || e === "hollow" || e === "footprint", K = (e) => ({
-	time: S(e.time),
+]), xn = (e) => e === "candles" || e === "hollow" || e === "footprint", K = (e) => ({
+	time: C(e.time),
 	open: e.open,
 	high: e.high,
 	low: e.low,
 	close: e.close
 }), q = (e, t) => ({
-	time: S(e.time),
+	time: C(e.time),
 	value: e.volume,
 	color: e.close >= e.open ? t.volumeUp : t.volumeDown
 });
-function xn(e, t, n) {
+function Sn(e, t, n) {
 	let r = {
-		time: S(e.time),
+		time: C(e.time),
 		value: e.close
 	};
 	if (t !== "columns") return r;
@@ -1691,85 +1710,85 @@ function xn(e, t, n) {
 		color: _(i, 60)
 	};
 }
-function J(e, t, n) {
-	return e === "heikinAshi" ? vt(t).map(K) : e === "bars" ? t.map(K) : t.map((t) => xn(t, e, n));
+function Cn(e, t, n) {
+	return e === "heikinAshi" ? vt(t).map(K) : e === "bars" ? t.map(K) : t.map((t) => Sn(t, e, n));
 }
-var Sn = ({ up: e, down: t }) => ({
+var wn = ({ up: e, down: t }) => ({
 	upColor: e,
 	downColor: t,
 	borderUpColor: e,
 	borderDownColor: t,
 	wickUpColor: e,
 	wickDownColor: t
-}), Cn = ({ up: e, down: t }) => ({
+}), Tn = ({ up: e, down: t }) => ({
 	topLineColor: e,
 	topFillColor1: _(e, 28),
 	topFillColor2: _(e, 4),
 	bottomLineColor: t,
 	bottomFillColor1: _(t, 4),
 	bottomFillColor2: _(t, 28)
-}), wn = ({ up: e, down: t }) => ({
+}), En = ({ up: e, down: t }) => ({
 	upColor: e,
 	downColor: t
-}), Tn = ({ line: e }) => ({
+}), Dn = ({ line: e }) => ({
 	lineColor: e,
 	topColor: _(e, 28),
 	bottomColor: _(e, 2)
-}), En = ({ line: e }) => ({ color: e });
-function Y(e, t) {
+}), On = ({ line: e }) => ({ color: e });
+function J(e, t) {
 	return (n, r) => n.addSeries(o, {
-		...En(r),
+		...On(r),
 		lineType: e,
 		pointMarkersVisible: t
 	}, 0);
 }
-var Dn = {
+var kn = {
 	bars: (e, n) => e.addSeries(t, {
-		...wn(n),
+		...En(n),
 		thinBars: !1
 	}, 0),
-	heikinAshi: (e, t) => e.addSeries(r, Sn(t), 0),
-	area: (t, n) => t.addSeries(e, Tn(n), 0),
+	heikinAshi: (e, t) => e.addSeries(r, wn(t), 0),
+	area: (t, n) => t.addSeries(e, Dn(n), 0),
 	baseline: (e, t, r) => e.addSeries(n, {
 		baseValue: {
 			type: "price",
-			price: Ye(r)
+			price: Je(r)
 		},
-		...Cn(t)
+		...Tn(t)
 	}, 0),
 	columns: (e) => e.addSeries(a, {}, 0),
-	line: Y(c.Simple, !1),
-	lineMarkers: Y(c.Simple, !0),
-	step: Y(c.WithSteps, !1)
-};
-function On(e, t, n, r) {
-	return (Dn[t] ?? Y(c.Simple, !1))(e, n, r);
-}
-var kn = {
-	bars: wn,
-	heikinAshi: Sn,
-	area: Tn,
-	baseline: Cn,
-	columns: () => ({})
+	line: J(c.Simple, !1),
+	lineMarkers: J(c.Simple, !0),
+	step: J(c.WithSteps, !1)
 };
 function An(e, t, n, r) {
-	let i = (kn[t] ?? En)(n);
-	e.applyOptions(i), t === "columns" && e.setData(J(t, r, n));
+	return (kn[t] ?? J(c.Simple, !1))(e, n, r);
 }
-var jn = class {
-	bars = Ke([]);
+var jn = {
+	bars: En,
+	heikinAshi: wn,
+	area: Dn,
+	baseline: Tn,
+	columns: () => ({})
+};
+function Mn(e, t, n, r) {
+	let i = (jn[t] ?? On)(n);
+	e.applyOptions(i), t === "columns" && e.setData(Cn(t, r, n));
+}
+var Nn = class {
+	bars = Ge([]);
 	previous;
 	next(e, t) {
-		let n = Ke(e);
-		return qe(n, this.bars) || (this.bars = n, this.previous = vt(e.slice(0, -1)).at(-1)), Je(this.previous, t);
+		let n = Ge(e);
+		return Ke(n, this.bars) || (this.bars = n, this.previous = vt(e.slice(0, -1)).at(-1)), qe(this.previous, t);
 	}
 };
-function Mn(e, t, n, r, i) {
+function Pn(e, t, n, r, i) {
 	let a = n.at(-1);
-	a && (t === "heikinAshi" ? e.update(K(i.next(n, a))) : t === "bars" ? e.update(K(a)) : e.update(xn(a, t, r)));
+	a && (t === "heikinAshi" ? e.update(K(i.next(n, a))) : t === "bars" ? e.update(K(a)) : e.update(Sn(a, t, r)));
 }
-function Nn(e, t, n, r = !0) {
-	let i = !bn(e) || !r, a = e === "hollow" || t.hollow, o = (e) => i ? "transparent" : e;
+function Fn(e, t, n, r = !0) {
+	let i = !xn(e) || !r, a = e === "hollow" || t.hollow, o = (e) => i ? "transparent" : e;
 	return {
 		upColor: a ? "transparent" : o(n.up),
 		downColor: t.hollow ? "transparent" : o(n.down),
@@ -1781,24 +1800,24 @@ function Nn(e, t, n, r = !0) {
 		wickVisible: t.wicks
 	};
 }
-function Pn(e, t) {
+function In(e, t) {
 	return {
 		priceLineVisible: e.lastPriceLine,
-		priceLineWidth: I(e.lastPriceLineWidth),
+		priceLineWidth: L(e.lastPriceLineWidth),
 		priceLineStyle: G[e.lastPriceLineDash],
 		lastValueVisible: e.lastPriceLabel,
 		priceLineColor: t
 	};
 }
-function Fn(e, t) {
-	return yn.has(e) ? {
-		lineWidth: I(t.lineChartWidth),
+function Ln(e, t) {
+	return bn.has(e) ? {
+		lineWidth: L(t.lineChartWidth),
 		lineStyle: G[t.lineChartDash]
 	} : {};
 }
 // src/core/corePrimitives.ts
-var In = (e, t) => _(e.weekend, t.weekendOpacity), Ln = (e, t) => !e && k(t);
-function Rn({ candles: e, timeframeSeconds: t, timeZone: n, skipWeekends: r }) {
+var Rn = (e, t) => _(e.weekend, t.weekendOpacity), zn = (e, t) => !e && k(t);
+function Bn({ candles: e, timeframeSeconds: t, timeZone: n, skipWeekends: r }) {
 	let i = e.map((e) => e.time), a = {
 		times: i,
 		barSeconds: t,
@@ -1811,11 +1830,11 @@ function Rn({ candles: e, timeframeSeconds: t, timeZone: n, skipWeekends: r }) {
 		shaded: r ? [] : i
 	};
 }
-var zn = class {
+var Vn = class {
 	series;
 	weekends = new Wt();
 	sessionBreaks = new Jt();
-	timeLabels = new Be();
+	timeLabels = new Ve();
 	futureTime = new it();
 	highLow;
 	countdown = new rt();
@@ -1835,7 +1854,7 @@ var zn = class {
 		this.highLow.update(e), this.countdown.update({ last: e.at(-1) ?? null });
 	}
 	setClock(e) {
-		let { labels: t, breaks: n, shaded: r } = Rn(e);
+		let { labels: t, breaks: n, shaded: r } = Bn(e);
 		this.timeLabels.update(t), this.countdown.update({ barSeconds: e.timeframeSeconds }), this.sessionBreaks.setBreaks(n.times, n.barSeconds, n.timeZone, n.skipWeekends), this.weekends.setTimes(r, e.timeframeSeconds, e.timeZone);
 	}
 	setRange(e) {
@@ -1845,16 +1864,16 @@ var zn = class {
 		this.futureTime.setPoint(e);
 	}
 	applyPalette(e, t, n) {
-		this.sessionBreaks.update({ color: e.sessionBreak }), this.futureTime.setBackground(e.crosshairLabel), this.timeLabels.update({ gridColor: e.grid }), this.weekends.update({ color: In(e, n) }), this.highLow.setColor(n.highLowColor ?? e.highLow), this.countdown.update({
+		this.sessionBreaks.update({ color: e.sessionBreak }), this.futureTime.setBackground(e.crosshairLabel), this.timeLabels.update({ gridColor: e.grid }), this.weekends.update({ color: Rn(e, n) }), this.highLow.setColor(n.highLowColor ?? e.highLow), this.countdown.update({
 			up: t.up,
 			down: t.down,
 			fixed: e.lastPriceLine
 		});
 	}
 	applyDisplay(e, t) {
-		this.highLow.setMode(e.highLowRange), this.highLow.setLine(I(e.highLowWidth), G[e.highLowDash]), this.highLow.setColor(e.highLowColor ?? t.highLow), this.weekends.update({
+		this.highLow.setMode(e.highLowRange), this.highLow.setLine(L(e.highLowWidth), G[e.highLowDash]), this.highLow.setColor(e.highLowColor ?? t.highLow), this.weekends.update({
 			visible: e.weekends,
-			color: In(t, e)
+			color: Rn(t, e)
 		}), this.timeLabels.update({ grid: {
 			visible: e.gridVertical,
 			dash: e.gridDash
@@ -1882,21 +1901,21 @@ var zn = class {
 	}
 };
 // src/core/markers.ts
-function Bn(e) {
+function Hn(e) {
 	return [...e].sort((e, t) => e.time - t.time).map((e) => ({
 		...e,
-		time: S(e.time)
+		time: C(e.time)
 	}));
 }
 // src/core/chartOptions.ts
-var Vn = 86400, Hn = {
+var Un = 86400, Wn = {
 	normal: l.Normal,
 	log: l.Logarithmic,
 	percent: l.Percentage
-}, X = 1.5;
-function Un(e) {
+}, Y = 1.5;
+function Gn(e) {
 	let t = {
-		width: I(e.crosshairWidth),
+		width: L(e.crosshairWidth),
 		style: G[e.crosshairDash],
 		visible: e.crosshair,
 		labelVisible: e.crosshair
@@ -1917,7 +1936,7 @@ function Un(e) {
 		}
 	};
 }
-function Wn(e) {
+function Kn(e) {
 	let t = {
 		color: e.crosshair,
 		labelBackgroundColor: e.crosshairLabel
@@ -1937,13 +1956,13 @@ function Wn(e) {
 		timeScale: { borderColor: e.border }
 	};
 }
-var Gn = (e, t) => (/* @__PURE__ */ new Date(b(e, t) * 1e3)).getUTCDay();
-function Kn(e, t) {
+var qn = (e, t) => (/* @__PURE__ */ new Date(b(e, t) * 1e3)).getUTCDay();
+function Jn(e, t) {
 	let { weekdays: n, timeZone: r, timeframeSeconds: i } = t;
-	return `${n[Gn(e, r)] ?? ""} ${(i < Vn ? x : _e)(e, r)}`.trim();
+	return `${n[qn(e, r)] ?? ""} ${(i < Un ? S : ge)(e, r)}`.trim();
 }
 // src/core/extensions.ts
-var Z = class {
+var X = class {
 	items = [];
 	add(e) {
 		let t = { handler: e };
@@ -1963,7 +1982,7 @@ var Z = class {
 	clear() {
 		this.items = [];
 	}
-}, qn = class {
+}, Yn = class {
 	primitives = /* @__PURE__ */ new Set();
 	series = null;
 	attach(e) {
@@ -1982,21 +2001,21 @@ var Z = class {
 		this.primitives.forEach((e) => this.series?.detachPrimitive(e)), this.primitives.clear(), this.series = null;
 	}
 };
-function Jn(e) {
+function Xn(e) {
 	let t = !1;
 	return () => {
 		t || (t = !0, e());
 	};
 }
 // src/core/coreChart.ts
-var Yn = () => ({
-	down: new Z(),
-	move: new Z(),
-	up: new Z(),
-	click: new Z(),
-	dblclick: new Z()
+var Zn = () => ({
+	down: new X(),
+	move: new X(),
+	up: new X(),
+	click: new X(),
+	dblclick: new X()
 });
-function Xn(e, t) {
+function Qn(e, t) {
 	let n = 0, r = e.length - 1, i = -1;
 	for (; n <= r;) {
 		let a = Math.floor((n + r) / 2);
@@ -2004,18 +2023,18 @@ function Xn(e, t) {
 	}
 	return i;
 }
-function Zn(e, t) {
-	let n = e[Xn(e, t)];
+function $n(e, t) {
+	let n = e[Qn(e, t)];
 	return n?.time === t ? n : null;
 }
-function Qn(e, t) {
+function er(e, t) {
 	return u(e, {
 		autoSize: !0,
 		crosshair: { mode: i.Normal },
 		timeScale: {
 			tickMarkFormatter: () => "",
-			barSpacing: X,
-			rightOffset: t * 6 / X,
+			barSpacing: Y,
+			rightOffset: t * 6 / Y,
 			rightBarStaysOnScroll: !0
 		},
 		rightPriceScale: { scaleMargins: {
@@ -2024,7 +2043,7 @@ function Qn(e, t) {
 		} }
 	});
 }
-function $n(e, t = {}) {
+function tr(e, t = {}) {
 	return {
 		...e,
 		...t,
@@ -2035,7 +2054,7 @@ function $n(e, t = {}) {
 	};
 }
 // src/core/domEvents.ts
-function er(e) {
+function nr(e) {
 	let { container: t, pointer: n } = e, r = t.ownerDocument, i = r.defaultView, a = !1, o = !1, s = () => {
 		a = !1, o && (o = !1, e.lockInput(!1));
 	}, c = (t, r) => n[t].count() > 0 && n[t].handled(e.hit(r)), l = (t) => {
@@ -2048,16 +2067,16 @@ function er(e) {
 	}, f = (n) => {
 		(t.contains(r.activeElement) || t.matches(":hover")) && e.key.handled(n);
 	}, p = [
-		Q(t, "pointerdown", l, !0),
-		tr(r, "pointerup", u),
-		tr(r, "pointercancel", s),
-		...i ? [nr(i, "blur", s)] : [],
-		Q(t, "pointermove", (e) => c("move", e)),
-		Q(t, "pointerleave", () => e.pointerLeft()),
-		Q(t, "click", (e) => c("click", e)),
-		Q(t, "dblclick", (e) => c("dblclick", e)),
-		tr(r, "keydown", f),
-		Q(t, "wheel", d, {
+		Z(t, "pointerdown", l, !0),
+		rr(r, "pointerup", u),
+		rr(r, "pointercancel", s),
+		...i ? [ir(i, "blur", s)] : [],
+		Z(t, "pointermove", (e) => c("move", e)),
+		Z(t, "pointerleave", () => e.pointerLeft()),
+		Z(t, "click", (e) => c("click", e)),
+		Z(t, "dblclick", (e) => c("dblclick", e)),
+		rr(r, "keydown", f),
+		Z(t, "wheel", d, {
 			capture: !0,
 			passive: !1
 		})
@@ -2067,27 +2086,27 @@ function er(e) {
 		release: s
 	};
 }
-function Q(e, t, n, r) {
+function Z(e, t, n, r) {
 	return e.addEventListener(t, n, r), () => e.removeEventListener(t, n, r);
 }
-function tr(e, t, n) {
+function rr(e, t, n) {
 	return e.addEventListener(t, n), () => e.removeEventListener(t, n);
 }
-function nr(e, t, n) {
+function ir(e, t, n) {
 	return e.addEventListener(t, n), () => e.removeEventListener(t, n);
 }
 // src/core/priceLayer.ts
-var rr = class {
+var ar = class {
 	chart;
 	look;
 	onSeriesChange;
 	candleSeries;
 	typeSeries = null;
 	volume = null;
-	primitives = new qn();
+	primitives = new Yn();
 	roundPrices = new ut();
 	roundPricesAttached = !1;
-	heikinAshiTail = new jn();
+	heikinAshiTail = new Nn();
 	constructor(e, t, n) {
 		this.chart = e, this.look = t, this.onSeriesChange = n, this.candleSeries = e.addSeries(r, {}), this.primitives.moveTo(this.candleSeries);
 	}
@@ -2110,11 +2129,11 @@ var rr = class {
 	}
 	setData() {
 		let { candles: e, chartType: t, palette: n } = this.look();
-		this.candleSeries.setData(e.map(K)), this.typeSeries?.setData(J(t, e, this.colors())), this.volume?.setData(e.map((e) => q(e, n)));
+		this.candleSeries.setData(e.map(K)), this.typeSeries?.setData(Cn(t, e, this.colors())), this.volume?.setData(e.map((e) => q(e, n)));
 	}
 	updateTail() {
 		let { candles: e, chartType: t, palette: n } = this.look(), r = e.at(-1);
-		r && (this.candleSeries.update(K(r)), this.volume?.update(q(r, n)), this.typeSeries && Mn(this.typeSeries, t, e, this.colors(), this.heikinAshiTail));
+		r && (this.candleSeries.update(K(r)), this.volume?.update(q(r, n)), this.typeSeries && Pn(this.typeSeries, t, e, this.colors(), this.heikinAshiTail));
 	}
 	applyFormat() {
 		let e = this.priceFormat();
@@ -2128,14 +2147,14 @@ var rr = class {
 	}
 	applyLook() {
 		let { chartType: e, display: t, palette: n, priceVisible: r } = this.look();
-		this.candleSeries.applyOptions(Nn(e, t, this.colors(), r));
-		let i = Pn(t, n.lastPriceLine);
+		this.candleSeries.applyOptions(Fn(e, t, this.colors(), r));
+		let i = In(t, n.lastPriceLine);
 		this.candleSeries.applyOptions(this.typeSeries || !r ? {
 			priceLineVisible: !1,
 			lastValueVisible: !1
 		} : i), this.typeSeries?.applyOptions({
 			...i,
-			...Fn(e, t),
+			...Ln(e, t),
 			visible: r
 		});
 	}
@@ -2154,7 +2173,7 @@ var rr = class {
 	}
 	repaint() {
 		let { candles: e, chartType: t } = this.look();
-		this.typeSeries && An(this.typeSeries, t, this.colors(), e), this.repaintVolume(), this.applyLook();
+		this.typeSeries && Mn(this.typeSeries, t, this.colors(), e), this.repaintVolume(), this.applyLook();
 	}
 	repaintVolume() {
 		let { candles: e, palette: t } = this.look();
@@ -2165,13 +2184,13 @@ var rr = class {
 	}
 	priceFormat() {
 		let { precision: e } = this.look();
-		return this.roundPricesAttached ? this.roundPrices.format(e) : Ue(e);
+		return this.roundPricesAttached ? this.roundPrices.format(e) : I(e);
 	}
 	createTypeSeries() {
 		let { candles: e, chartType: t } = this.look();
-		if (bn(t)) return null;
-		let n = On(this.chart, t, this.colors(), e);
-		return n.applyOptions({ priceFormat: this.priceFormat() }), n.setData(J(t, e, this.colors())), n;
+		if (xn(t)) return null;
+		let n = An(this.chart, t, this.colors(), e);
+		return n.applyOptions({ priceFormat: this.priceFormat() }), n.setData(Cn(t, e, this.colors())), n;
 	}
 	syncVolume() {
 		let { volume: e, candles: t, palette: n } = this.look();
@@ -2182,7 +2201,7 @@ var rr = class {
 			priceLineVisible: !1
 		}, 0), this.applyVolumeMargins(), this.volume.setData(t.map((e) => q(e, n)))));
 	}
-}, ir = {
+}, or = {
 	volume: !0,
 	wheelZoom: !0,
 	highLow: !0,
@@ -2190,19 +2209,19 @@ var rr = class {
 	roundPrices: !0,
 	watermark: null,
 	priceAlerts: !1
-}, ar = {
+}, sr = {
 	mouseWheel: !1,
 	pinch: !0,
 	axisPressedMouseMove: !0,
 	axisDoubleClickReset: !0
-}, or = .8, sr = (e) => ({
+}, cr = .8, lr = (e) => ({
 	from: e.from - .5,
 	to: e.to + .5
-}), cr = (e) => ({
+}), ur = (e) => ({
 	from: e.from + .5,
 	to: e.to - .5
 });
-function lr(e, { clientX: t, clientY: n }) {
+function dr(e, { clientX: t, clientY: n }) {
 	let r = e.panes().findIndex((e) => {
 		let t = e.getHTMLElement()?.getBoundingClientRect();
 		return t !== void 0 && n >= t.top && n < t.bottom;
@@ -2211,20 +2230,20 @@ function lr(e, { clientX: t, clientY: n }) {
 	let i = e.priceScale("right", r);
 	return t < e.chartElement().getBoundingClientRect().right - i.width() ? null : i;
 }
-function ur(e, t, n) {
-	let r = lr(e, n);
+function fr(e, t, n) {
+	let r = dr(e, n);
 	if (!r) return !1;
 	let i = Math.max(-100, Math.min(100, n.deltaY));
 	return i !== 0 && t.zoom(r, Math.exp(i * wt)), !0;
 }
-function dr(e, t) {
+function pr(e, t) {
 	let n = e.chartElement(), r = e.timeScale(), i = new mt();
 	e.applyOptions({
-		handleScale: ar,
+		handleScale: sr,
 		timeScale: { fixRightEdge: !1 }
 	});
 	let a = () => Pt(t.lastIndex(), t.rightOffset()), o = null, s = () => o ?? r.getVisibleLogicalRange(), c = (e) => {
-		let t = cr(e);
+		let t = ur(e);
 		o = t, requestAnimationFrame(() => {
 			requestAnimationFrame(() => {
 				o === t && (o = null);
@@ -2239,7 +2258,7 @@ function dr(e, t) {
 		let o = e.priceScale("left").width();
 		return Rt(i, t - n.getBoundingClientRect().left - o, a);
 	}, u = (e, t) => {
-		let n = Mt(e.deltaY, e.deltaMode) * or / r.options().barSpacing;
+		let n = Mt(e.deltaY, e.deltaMode) * cr / r.options().barSpacing;
 		c(Lt({
 			from: t.from + n,
 			to: t.to + n
@@ -2249,16 +2268,16 @@ function dr(e, t) {
 		if (n === "pan" && e.deltaX !== 0) return !1;
 		let r = s(), i = t.lastIndex();
 		if (r === null || i < 0 || e.deltaY === 0) return !1;
-		let o = sr(r);
+		let o = lr(r);
 		if (n === "pan") return u(e, o), !0;
 		let d = n === "zoom-cursor" ? l(e.clientX, o) ?? i : i, f = Mt(e.deltaY, e.deltaMode);
 		return c(It(o, d, f, {
 			min: -.5,
 			maxRight: a()
 		})), !0;
-	}, f = (t) => !ur(e, i, t) && !d(t) ? !1 : (t.preventDefault(), t.stopPropagation(), !0), p = (e) => {
+	}, f = (t) => !fr(e, i, t) && !d(t) ? !1 : (t.preventDefault(), t.stopPropagation(), !0), p = (e) => {
 		if (e === null || o !== null || t.lastIndex() < 0) return;
-		let n = sr(e), r = Lt(n, a());
+		let n = lr(e), r = Lt(n, a());
 		r.to !== n.to && c(r);
 	};
 	return r.subscribeVisibleLogicalRangeChange(p), {
@@ -2269,7 +2288,7 @@ function dr(e, t) {
 	};
 }
 // src/core/TradeChartCore.ts
-var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
+var mr = 30, hr = 3, gr = 56, _r = "trade-chart", vr = class {
 	container;
 	events;
 	extensions;
@@ -2292,12 +2311,12 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	wheel = null;
 	autoScale = !0;
 	latestVisible = null;
-	pointerHandlers = Yn();
-	keyHandlers = new Z();
-	wheelHandlers = new Z();
-	candleHandlers = new Z();
-	crosshairHandlers = new Z();
-	seriesHandlers = new Z();
+	pointerHandlers = Zn();
+	keyHandlers = new X();
+	wheelHandlers = new X();
+	candleHandlers = new X();
+	crosshairHandlers = new X();
+	seriesHandlers = new X();
 	priceVisible = !0;
 	input = {
 		stop: () => void 0,
@@ -2308,13 +2327,13 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		this.container = e, this.events = n, this.palette = t.palette, this.display = {
 			...ue,
 			...t.display
-		}, this.texts = $n(de, t.texts), this.timeZone = t.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone, this.timeframeSeconds = t.timeframeSeconds, this.precision = t.precision, this.chartType = t.chartType ?? "candles", this.features = {
-			...ir,
+		}, this.texts = tr(de, t.texts), this.timeZone = t.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone, this.timeframeSeconds = t.timeframeSeconds, this.precision = t.precision, this.chartType = t.chartType ?? "candles", this.features = {
+			...or,
 			...t.features
-		}, this.chart = Qn(e, this.display.marginRight), this.layer = new rr(this.chart, () => this.priceLook(), (e) => this.seriesHandlers.emit(e)), this.core = new zn(this.layer.candleSeries), this.markers = d(this.layer.candleSeries, [], { autoScale: !1 }), this.watermark = this.createWatermark(), [this.extensions, this.alerts] = this.createWiring(), this.setUp();
+		}, this.chart = er(e, this.display.marginRight), this.layer = new ar(this.chart, () => this.priceLook(), (e) => this.seriesHandlers.emit(e)), this.core = new Vn(this.layer.candleSeries), this.markers = d(this.layer.candleSeries, [], { autoScale: !1 }), this.watermark = this.createWatermark(), [this.extensions, this.alerts] = this.createWiring(), this.setUp();
 	}
 	setCandles(e) {
-		let t = this.candles, n = vn(t, e);
+		let t = this.candles, n = yn(t, e);
 		this.candles = e, this.core.setCandles(e), n !== "tick" && this.setClock(), n === "tick" || n === "append" ? this.layer.updateTail() : this.replaceData(t.length, n), this.candleHandlers.emit(e, n), this.reportLatestVisible(this.chart.timeScale().getVisibleLogicalRange()), this.emitLatest();
 	}
 	setPalette(e) {
@@ -2327,7 +2346,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		}, "offSessionBars" in e && this.setClock(), this.applyDisplay(), this.alerts.refresh(), ("upColor" in e || "downColor" in e) && this.applyPalette();
 	}
 	setTexts(e) {
-		this.texts = $n(this.texts, e), this.applyTexts();
+		this.texts = tr(this.texts, e), this.applyTexts();
 	}
 	setTimeZone(e) {
 		this.timeZone = e, this.setClock(), this.applyLocalization();
@@ -2351,7 +2370,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		}, this.layer.sync(), this.syncWheel(), this.applyExtras(), this.renderWatermark(), this.alerts.sync(this.features.priceAlerts);
 	}
 	setMarkers(e) {
-		this.markers.setMarkers(Bn(e));
+		this.markers.setMarkers(Hn(e));
 	}
 	setPriceVisible(e) {
 		e !== this.priceVisible && (this.priceVisible = e, this.layer.applyLook(), this.applyExtras());
@@ -2365,7 +2384,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 			color: e.color,
 			title: e.title ?? "",
 			lineStyle: G[e.dash ?? "dashed"],
-			lineWidth: I(e.width ?? 1),
+			lineWidth: L(e.width ?? 1),
 			axisLabelVisible: !0
 		}));
 	}
@@ -2391,7 +2410,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 			this.scrollToLatest();
 			return;
 		}
-		let n = Math.max(0, Xn(this.candles, e)), r = this.chart.timeScale().getVisibleLogicalRange(), i = r ? (r.to - r.from) / 2 : 50;
+		let n = Math.max(0, Qn(this.candles, e)), r = this.chart.timeScale().getVisibleLogicalRange(), i = r ? (r.to - r.from) / 2 : 50;
 		this.chart.timeScale().setVisibleLogicalRange({
 			from: n - i,
 			to: n + i
@@ -2399,14 +2418,14 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	}
 	resetView() {
 		let e = this.chart.timeScale();
-		e.resetTimeScale(), e.applyOptions({ barSpacing: X }), e.scrollToPosition(this.marginBars(X), !1), this.setAutoScale(!0);
+		e.resetTimeScale(), e.applyOptions({ barSpacing: Y }), e.scrollToPosition(this.marginBars(Y), !1), this.setAutoScale(!0);
 	}
 	showCrosshairAt(e) {
-		let t = e === null ? void 0 : this.candles[Xn(this.candles, e)];
-		t ? this.chart.setCrosshairPosition(t.close, S(t.time), this.layer.candleSeries) : this.chart.clearCrosshairPosition();
+		let t = e === null ? void 0 : this.candles[Qn(this.candles, e)];
+		t ? this.chart.setCrosshairPosition(t.close, C(t.time), this.layer.candleSeries) : this.chart.clearCrosshairPosition();
 	}
 	formatCrosshairTime(e, t = this.labelContext()) {
-		return Kn(e, t);
+		return Jn(e, t);
 	}
 	screenshot() {
 		return this.chart.takeScreenshot(!0, !1);
@@ -2422,7 +2441,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 				"Volume"
 			],
 			rows: this.candles.map((e) => [
-				x(e.time, this.timeZone),
+				S(e.time, this.timeZone),
 				e.open,
 				e.high,
 				e.low,
@@ -2439,10 +2458,10 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 			this.candleHandlers,
 			this.crosshairHandlers,
 			this.seriesHandlers
-		].forEach((e) => e.clear()), this.chart.remove(), this.container.classList.remove(hr));
+		].forEach((e) => e.clear()), this.chart.remove(), this.container.classList.remove(_r));
 	}
 	setUp() {
-		this.container.classList.add(hr), this.input = this.listen(), this.core.attach(this.chart), this.layer.sync(), this.applyPalette(), this.applyDisplay(), this.alerts.sync(this.features.priceAlerts), this.layer.rebuild(), this.applyTexts(), this.setTimeframe(this.timeframeSeconds), this.setTimeZone(this.timeZone), this.syncWheel(), this.chart.subscribeCrosshairMove(this.onCrosshairMove), this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
+		this.container.classList.add(_r), this.input = this.listen(), this.core.attach(this.chart), this.layer.sync(), this.applyPalette(), this.applyDisplay(), this.alerts.sync(this.features.priceAlerts), this.layer.rebuild(), this.applyTexts(), this.setTimeframe(this.timeframeSeconds), this.setTimeZone(this.timeZone), this.syncWheel(), this.chart.subscribeCrosshairMove(this.onCrosshairMove), this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
 	}
 	priceLook() {
 		return {
@@ -2492,7 +2511,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		return [e, this.createAlerts(e)];
 	}
 	createAlerts(e) {
-		return new gn({
+		return new _n({
 			extensions: e,
 			events: () => this.events,
 			state: () => ({
@@ -2505,7 +2524,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		});
 	}
 	listen() {
-		return er({
+		return nr({
 			container: this.container,
 			pointer: this.pointerHandlers,
 			key: this.keyHandlers,
@@ -2520,7 +2539,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		});
 	}
 	lockInput(e) {
-		let t = !this.wheel || ar;
+		let t = !this.wheel || sr;
 		this.chart.applyOptions({
 			handleScroll: !e,
 			handleScale: !e && t
@@ -2538,9 +2557,9 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	}
 	addPane(e = 1) {
 		let t = this.chart.addPane(!0);
-		return t.setStretchFactor(e), this.chart.panes()[0]?.setStretchFactor(pr), this.core.addGrid(this.chart), {
+		return t.setStretchFactor(e), this.chart.panes()[0]?.setStretchFactor(hr), this.core.addGrid(this.chart), {
 			index: t.paneIndex(),
-			remove: Jn(() => {
+			remove: Xn(() => {
 				this.destroyed || this.chart.removePane(t.paneIndex());
 			})
 		};
@@ -2551,7 +2570,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	}
 	timeAt(e) {
 		let t = this.chart.timeScale();
-		return L(t.coordinateToTime(e) ?? void 0) ?? Xe(this.candles, t.coordinateToLogical(e) ?? void 0, this.timeframeSeconds, this.skipsWeekends());
+		return R(t.coordinateToTime(e) ?? void 0) ?? Ye(this.candles, t.coordinateToLogical(e) ?? void 0, this.timeframeSeconds, this.skipsWeekends());
 	}
 	marginBars(e = this.chart.timeScale().options().barSpacing) {
 		return this.display.marginRight * 6 / e;
@@ -2577,18 +2596,18 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		});
 	}
 	skipsWeekends() {
-		return Ln(this.display.offSessionBars, this.timeframeSeconds);
+		return zn(this.display.offSessionBars, this.timeframeSeconds);
 	}
 	applyPalette() {
 		let e = this.palette;
-		this.chart.applyOptions(Wn(e)), this.core.applyPalette(e, this.layer.colors(), this.display), this.layer.repaint(), this.renderWatermark();
+		this.chart.applyOptions(Kn(e)), this.core.applyPalette(e, this.layer.colors(), this.display), this.layer.repaint(), this.renderWatermark();
 	}
 	applyDisplay() {
 		let e = this.display;
-		this.chart.applyOptions(Un(e)), this.core.applyDisplay(e, this.palette), this.applyScales(e), this.applyExtras(), this.layer.applyLook(), this.renderWatermark();
+		this.chart.applyOptions(Gn(e)), this.core.applyDisplay(e, this.palette), this.applyScales(e), this.applyExtras(), this.layer.applyLook(), this.renderWatermark();
 	}
 	applyScales(e) {
-		let t = this.chart.priceScale("right"), n = Hn[e.scaleMode];
+		let t = this.chart.priceScale("right"), n = Wn[e.scaleMode];
 		n !== t.options().mode && (t.applyOptions({ mode: n }), this.setAutoScale(!0)), t.applyOptions({ scaleMargins: {
 			top: e.marginTop / 100,
 			bottom: e.marginBottom / 100
@@ -2609,7 +2628,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	}
 	applyLocalization() {
 		let e = this.labelContext();
-		this.chart.applyOptions({ localization: { timeFormatter: (t) => this.formatCrosshairTime(L(t) ?? 0, e) } });
+		this.chart.applyOptions({ localization: { timeFormatter: (t) => this.formatCrosshairTime(R(t) ?? 0, e) } });
 	}
 	renderWatermark() {
 		let e = this.features.watermark;
@@ -2618,12 +2637,12 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 			lines: [{
 				text: e ?? "",
 				color: this.palette.watermark,
-				fontSize: mr
+				fontSize: gr
 			}]
 		});
 	}
 	syncWheel() {
-		this.features.wheelZoom !== (this.wheel !== null) && (this.wheel ? (this.wheel.detach(), this.wheel = null) : this.wheel = dr(this.chart, {
+		this.features.wheelZoom !== (this.wheel !== null) && (this.wheel ? (this.wheel.detach(), this.wheel = null) : this.wheel = pr(this.chart, {
 			lastIndex: () => this.candles.length - 1,
 			rightOffset: () => this.marginBars()
 		}));
@@ -2637,13 +2656,13 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 		t !== this.latestVisible && (this.latestVisible = t, this.events.onLatestVisible?.(t));
 	}
 	onRange = (e) => {
-		e && e.from < fr && this.candles.length > 0 && this.events.onNeedMore?.(), this.reportLatestVisible(e), this.core.setRange(e);
+		e && e.from < mr && this.candles.length > 0 && this.events.onNeedMore?.(), this.reportLatestVisible(e), this.core.setRange(e);
 	};
 	onCrosshairMove = (e) => {
 		this.crosshairHandlers.emit(e), this.showFutureTime(e);
-		let t = L(e.time);
+		let t = R(e.time);
 		e.sourceEvent && t !== null && this.events.onCrosshairTime?.(t), t === null || !e.point ? this.emitLatest() : this.events.onCrosshair?.({
-			candle: Zn(this.candles, t),
+			candle: $n(this.candles, t),
 			time: t
 		});
 	};
@@ -2653,7 +2672,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 			this.core.setFuturePoint(null);
 			return;
 		}
-		let i = M(n.time, r, this.timeframeSeconds, this.skipsWeekends());
+		let i = j(n.time, r, this.timeframeSeconds, this.skipsWeekends());
 		this.core.setFuturePoint({
 			last: n.time,
 			bars: r,
@@ -2668,7 +2687,7 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 	}
 };
 // src/react/format.ts
-function _r(e) {
+function yr(e) {
 	for (let [t, n] of [
 		[1e9, "B"],
 		[1e6, "M"],
@@ -2676,20 +2695,20 @@ function _r(e) {
 	]) if (Math.abs(e) >= t) return `${(e / t).toFixed(2)}${n}`;
 	return e.toFixed(2);
 }
-function vr(e) {
+function br(e) {
 	return `${e >= 0 ? "+" : ""}${e.toFixed(2)}%`;
 }
 // src/react/ChartLegend.tsx
-var yr = "-";
+var Q = "-";
 function $(e) {
-	let t = e.value === void 0 ? yr : e.value.toFixed(e.digits);
+	let t = e.value === void 0 ? Q : e.value.toFixed(e.digits);
 	return /* @__PURE__ */ h("span", { children: [
 		e.label,
 		" ",
 		/* @__PURE__ */ m("b", { children: t })
 	] });
 }
-function br({ candle: e, precision: t, texts: n, parts: r }) {
+function xr({ candle: e, precision: t, texts: n, parts: r }) {
 	let i = e ? e.close - e.open : 0, a = e?.open ? i / e.open * 100 : 0;
 	return /* @__PURE__ */ h("div", {
 		className: "legend__ohlc",
@@ -2717,33 +2736,33 @@ function br({ candle: e, precision: t, texts: n, parts: r }) {
 					digits: t
 				})
 			] }),
-			r.change && /* @__PURE__ */ m("b", { children: e ? vr(a) : yr }),
+			r.change && /* @__PURE__ */ m("b", { children: e ? br(a) : Q }),
 			r.volume && /* @__PURE__ */ h("span", { children: [
 				n.volume,
 				" ",
-				/* @__PURE__ */ m("b", { children: e ? _r(e.volume) : yr })
+				/* @__PURE__ */ m("b", { children: e ? yr(e.volume) : Q })
 			] })
 		]
 	});
 }
-var xr = {
+var Sr = {
 	ohlc: !0,
 	change: !0,
 	volume: !0
 };
-function Sr(e) {
+function Cr(e) {
 	let t = {
-		...xr,
+		...Sr,
 		...e.parts
 	};
-	return !e.candle || !(t.ohlc || t.change || t.volume) ? null : /* @__PURE__ */ m(br, {
+	return !e.candle || !(t.ohlc || t.change || t.volume) ? null : /* @__PURE__ */ m(xr, {
 		candle: e.candle,
 		precision: e.precision,
 		texts: e.texts,
 		parts: t
 	});
 }
-function Cr(e) {
+function wr(e) {
 	return e.title === void 0 && e.instrument === void 0 ? null : /* @__PURE__ */ h("div", {
 		className: "legend__title",
 		children: [e.title !== void 0 && /* @__PURE__ */ m("strong", { children: e.title }), e.instrument !== void 0 && /* @__PURE__ */ h("span", {
@@ -2752,22 +2771,22 @@ function Cr(e) {
 		})]
 	});
 }
-function wr(e) {
+function Tr(e) {
 	let { collapsed: t } = e, n = t ? e.texts.expand : e.texts.collapse;
 	return /* @__PURE__ */ m("div", {
 		className: "legend",
 		children: /* @__PURE__ */ h("div", {
 			className: "legend__head",
 			children: [
-				/* @__PURE__ */ m(Cr, {
+				/* @__PURE__ */ m(wr, {
 					title: e.title,
 					instrument: e.instrument
 				}),
-				!t && /* @__PURE__ */ m(br, {
+				!t && /* @__PURE__ */ m(xr, {
 					candle: e.info.candle ?? e.last,
 					precision: e.precision,
 					texts: e.texts,
-					parts: xr
+					parts: Sr
 				}),
 				/* @__PURE__ */ m("button", {
 					type: "button",
@@ -2783,20 +2802,20 @@ function wr(e) {
 	});
 }
 // src/react/useTradeChart.ts
-var Tr = {
+var Er = {
 	candle: null,
 	time: null
 };
-function Er(e) {
+function Dr(e) {
 	return e === void 0 || e === "dark" ? oe.dark : e === "light" ? oe.light : e;
 }
-function Dr(e, t) {
-	let [n, r] = te(Tr), [i, a] = te(null), o = ee(t);
+function Or(e, t) {
+	let [n, r] = te(Er), [i, a] = te(null), o = ee(t);
 	return o.current = t, g(() => {
 		let t = e.current;
 		if (!t) return;
-		let n = o.current, i = new gr(t, {
-			palette: Er(n.theme),
+		let n = o.current, i = new vr(t, {
+			palette: Dr(n.theme),
 			display: n.display,
 			texts: n.texts,
 			timeZone: n.timeZone,
@@ -2822,10 +2841,10 @@ function Dr(e, t) {
 		return a(i), n.onReady?.(i), () => {
 			s.forEach((e) => e()), a(null), i.destroy();
 		};
-	}, [e]), Or(i, t), n;
+	}, [e]), kr(i, t), n;
 }
-function Or(e, t) {
-	g(() => e?.setPalette(Er(t.theme)), [e, t.theme]), g(() => {
+function kr(e, t) {
+	g(() => e?.setPalette(Dr(t.theme)), [e, t.theme]), g(() => {
 		t.timeZone !== void 0 && e?.setTimeZone(t.timeZone);
 	}, [e, t.timeZone]), g(() => e?.setTimeframe(t.timeframe), [e, t.timeframe]), g(() => e?.setPrecision(t.precision), [e, t.precision]), g(() => {
 		t.chartType !== void 0 && e?.setChartType(t.chartType);
@@ -2838,14 +2857,14 @@ function Or(e, t) {
 	}, [e, t.features]), g(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), g(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), g(() => e?.setAlerts(t.alerts ?? []), [e, t.alerts]), g(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]), g(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), g(() => e?.setCandles(t.candles), [e, t.candles]);
 }
 // src/react/TradeChart.tsx
-function kr(e) {
-	let t = ee(null), [n, r] = te(!1), i = Dr(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null;
+function Ar(e) {
+	let t = ee(null), [n, r] = te(!1), i = Or(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null;
 	return /* @__PURE__ */ h("div", {
 		className: ["trade-chart-host", e.className].filter(Boolean).join(" "),
 		children: [/* @__PURE__ */ m("div", {
 			ref: t,
 			className: "trade-chart-host__canvas"
-		}), o !== !1 && /* @__PURE__ */ m(wr, {
+		}), o !== !1 && /* @__PURE__ */ m(Tr, {
 			info: i,
 			last: s,
 			precision: e.precision,
@@ -2861,7 +2880,7 @@ function kr(e) {
 	});
 }
 // src/alerts/plugin/colors.ts
-var Ar = {
+var jr = {
 	main: "#636976",
 	hover: "#7d8390",
 	onMain: "#ffffff",
@@ -2872,5 +2891,5 @@ var Ar = {
 	marker: "#636976",
 	button: "#636976",
 	buttonHover: "#7d8390"
-}, jr = "0.0.5";
-export { rt as BarCountdownPrimitive, oe as CHART_PALETTES, gt as CHART_TYPES, ht as CHART_TYPE_GROUPS, wr as ChartLegend, Ar as DARK_ALERT_COLORS, ue as DEFAULT_DISPLAY, ir as DEFAULT_FEATURES, de as DEFAULT_TEXTS, Ve as FIGURE_SPACE, Dt as FUTURE_SHARE, it as FutureTimeLabel, le as HIGH_LOW_RANGES, st as HighLowLines, un as LIGHT_ALERT_COLORS, Sr as LegendValues, Tt as MAX_WHEEL_STEP, Et as MIN_VISIBLE_BARS, mt as PriceZoom, ut as RoundPricesPrimitive, Jt as SessionBreaksPrimitive, Be as TimeLabels, kr as TradeChart, gr as TradeChartCore, pn as UserPriceAlerts, jr as VERSION, wt as WHEEL_ZOOM, Ct as WHEEL_ZOOM_RATE, Wt as WeekendsPrimitive, Ye as averageClose, Ce as barEnd, Se as barStart, xe as barsAfter, at as barsInRange, Ze as candleUpdateKind, vn as candlesKind, Lt as clampRight, Ke as closedBarsOf, _ as colorWithOpacity, ce as contrastText, St as createCrosshairBus, Rt as cursorLogical, Xe as extrapolateTime, B as formatCountdown, x as formatDateTime, Pt as futureLimit, Kt as hasSessionBreaks, vt as heikinAshi, k as hidesWeekends, ot as highLow, _t as isChartType, H as isWeekend, nt as labelTextColor, he as localDayStart, bt as logicalToX, ie as mix, Je as nextHeikinAshi, He as padPrice, lt as roundPrices, qe as sameClosedBars, Ue as scaleFormat, qt as sessionBreakIndexes, Ie as ticksKey, M as timeAfter, Fe as timeTicks, L as timeToSeconds, I as toLineWidth, S as toTime, Dr as useTradeChart, Nt as wheelIntent, Mt as wheelPixels, Ht as withoutWeekends, xt as xToLogical, me as zoneOffsetSeconds, Ge as zoomPriceRange, It as zoomSpan };
+}, Mr = "0.0.6";
+export { rt as BarCountdownPrimitive, oe as CHART_PALETTES, gt as CHART_TYPES, ht as CHART_TYPE_GROUPS, Tr as ChartLegend, jr as DARK_ALERT_COLORS, ue as DEFAULT_DISPLAY, or as DEFAULT_FEATURES, de as DEFAULT_TEXTS, He as FIGURE_SPACE, Dt as FUTURE_SHARE, it as FutureTimeLabel, le as HIGH_LOW_RANGES, st as HighLowLines, dn as LIGHT_ALERT_COLORS, Cr as LegendValues, Tt as MAX_WHEEL_STEP, Et as MIN_VISIBLE_BARS, mt as PriceZoom, ut as RoundPricesPrimitive, Jt as SessionBreaksPrimitive, Ve as TimeLabels, Ar as TradeChart, vr as TradeChartCore, mn as UserPriceAlerts, Mr as VERSION, wt as WHEEL_ZOOM, Ct as WHEEL_ZOOM_RATE, Wt as WeekendsPrimitive, Je as averageClose, we as barEnd, Ce as barStart, Se as barsAfter, at as barsInRange, Xe as candleUpdateKind, yn as candlesKind, Lt as clampRight, Ge as closedBarsOf, _ as colorWithOpacity, ce as contrastText, St as createCrosshairBus, Rt as cursorLogical, Ye as extrapolateTime, tt as formatCountdown, S as formatDateTime, Pt as futureLimit, Kt as hasSessionBreaks, vt as heikinAshi, k as hidesWeekends, ot as highLow, _t as isChartType, H as isWeekend, nt as labelTextColor, me as localDayStart, bt as logicalToX, ie as mix, qe as nextHeikinAshi, F as padPrice, lt as roundPrices, Ke as sameClosedBars, I as scaleFormat, qt as sessionBreakIndexes, Le as ticksKey, j as timeAfter, Ie as timeTicks, R as timeToSeconds, L as toLineWidth, C as toTime, Or as useTradeChart, Nt as wheelIntent, Mt as wheelPixels, Ht as withoutWeekends, xt as xToLogical, x as zoneOffsetSeconds, We as zoomPriceRange, It as zoomSpan };

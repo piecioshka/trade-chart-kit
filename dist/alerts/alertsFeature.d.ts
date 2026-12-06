@@ -4,7 +4,7 @@ import type { ChartExtensions, TradeChartEvents } from '../core/types';
 import type { ChartAlert, ChartDisplay } from '../types';
 import { UserPriceAlerts, type UserPriceAlertsColors, type UserPriceAlertsOptions } from './plugin/user-price-alerts';
 /** The part of the plugin the feature drives. */
-export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt' | 'hitsControl'> & ISeriesPrimitive<Time>;
+export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt' | 'hitsControl' | 'setInputEnabled'> & ISeriesPrimitive<Time>;
 /** What the feature reads from the core at the moment it needs it. */
 export interface AlertsState {
     palette: ChartPalette;
@@ -16,7 +16,7 @@ export interface AlertsState {
     paneWidth: number;
 }
 export interface AlertsFeatureOptions {
-    extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'>;
+    extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles' | 'releaseInput'>;
     events(): TradeChartEvents;
     state(): AlertsState;
     /** Builds the plugin; replaceable in tests. */
@@ -29,7 +29,8 @@ export declare function visibleAlerts(alerts: readonly ChartAlert[], display: Pi
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line
  * is theirs alone: the chart does not pan and later handlers see neither the press, nor its
- * release, nor the click that follows.
+ * release, nor the click that follows. With `display.alertInput` off, or with a modifier key
+ * held, nothing is taken: the lines are only drawn.
  */
 export declare class AlertsFeature {
     private readonly options;
@@ -56,6 +57,7 @@ export declare class AlertsFeature {
      * controls (the "+", the remove button), which it handles on its own click.
      */
     private grabs;
+    private inputEnabled;
     private inPlot;
     private pluginOptions;
 }

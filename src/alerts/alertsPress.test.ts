@@ -13,7 +13,7 @@ import { listenDom } from '../core/domEvents';
 import { HandlerList } from '../core/extensions';
 import type { PointerHit, TradeChartEvents } from '../core/types';
 import { CHART_PALETTES } from '../palette';
-import { DEFAULT_DISPLAY } from '../types';
+import { DEFAULT_DISPLAY, type ChartDisplay } from '../types';
 import { AlertsFeature } from './alertsFeature';
 import {
   averageWidthPerCharacter,
@@ -67,10 +67,17 @@ function mount() {
   return { container, element };
 }
 
+interface FeatureHost {
+  display(): ChartDisplay;
+  /** Ends a held press early, as `ChartExtensions.releaseInput` does. */
+  releaseInput(): void;
+}
+
 function createFeature(
   pointer: ReturnType<typeof pointerLists>,
   chart: ReturnType<typeof fakeChart>,
   events: TradeChartEvents,
+  host: FeatureHost,
 ) {
   let plugin: UserPriceAlerts | null = null;
   const feature = new AlertsFeature({
@@ -89,11 +96,12 @@ function createFeature(
       onPointer: (type, handler) => pointer[type].add(handler),
       timeAt: () => null,
       candles: () => [],
+      releaseInput: () => host.releaseInput(),
     },
     events: () => events,
     state: () => ({
       palette: CHART_PALETTES.dark,
-      display: DEFAULT_DISPLAY,
+      display: host.display(),
       precision: 2,
       paneHeight: 380,
       paneWidth: 800,
@@ -106,43 +114,77 @@ function createFeature(
   feature.sync(true);
   feature.setAlerts([{ id: 'a', price: 1 }]);
   return {
+    feature,
     // Draws a frame, which is when the plugin decides what the pointer is on.
     frame: () => plugin?.updateAllViews(),
+    cursor: () => plugin?.hitTest()?.cursorStyle ?? null,
   };
 }
 
 /** Dispatches the pointer events of a mouse on the chart element. */
 function inputs(element: HTMLElement, frame: () => void) {
-  const press = (clientX: number, button = 0, clientY = LINE_Y) =>
+  const press = (
+    clientX: number,
+    button = 0,
+    clientY = LINE_Y,
+    modifiers: PointerEventInit = {},
+  ) =>
     element.dispatchEvent(
-      pointerEvent('pointerdown', { clientX, clientY, button }),
+      pointerEvent('pointerdown', { clientX, clientY, button, ...modifiers }),
     );
   const release = (clientX = 10, clientY = LINE_Y) =>
     element.dispatchEvent(pointerEvent('pointerup', { clientX, clientY }));
-  const click = (clientX = 10, clientY = LINE_Y) =>
-    element.dispatchEvent(pointerEvent('click', { clientX, clientY }));
+  const click = (
+    clientX = 10,
+    clientY = LINE_Y,
+    modifiers: PointerEventInit = {},
+  ) =>
+    element.dispatchEvent(
+      pointerEvent('click', { clientX, clientY, ...modifiers }),
+    );
+  const dblclick = (clientX = 10, clientY = LINE_Y) =>
+    element.dispatchEvent(pointerEvent('dblclick', { clientX, clientY }));
   const hover = (clientX: number, clientY: number) => {
     element.dispatchEvent(pointerEvent('pointermove', { clientX, clientY }));
     element.dispatchEvent(pointerEvent('mousemove', { clientX, clientY }));
     frame();
   };
-  return { press, release, click, hover };
+  return { press, release, click, dblclick, hover };
 }
 
-function setup() {
-  const { container, element } = mount();
-  const fake = fakeChart(element);
-  const pointer = pointerLists();
-  const app = vi.fn();
-  const appUp = vi.fn();
-  const appClick = vi.fn();
-  const events = { onAlertPlus: vi.fn(), onAlertRemove: vi.fn() };
-  const { frame } = createFeature(pointer, fake, events);
-  pointer.down.add(app);
-  pointer.up.add(appUp);
-  pointer.click.add(appClick);
-  // The core's lock, as `TradeChartCore.lockInput` sets it.
-  const stop = listenDom({
+/** The DOM listeners of every chart a test set up, stopped after it. */
+const listeners: { stop(): void }[] = [];
+
+/** Host handlers registered after the alerts, as the host app adds its own. */
+function hostHandlers(pointer: ReturnType<typeof pointerLists>) {
+  const handlers = {
+    app: vi.fn(),
+    appUp: vi.fn(),
+    appClick: vi.fn(),
+    appDblclick: vi.fn(),
+  };
+  pointer.down.add(handlers.app);
+  pointer.up.add(handlers.appUp);
+  pointer.click.add(handlers.appClick);
+  pointer.dblclick.add(handlers.appDblclick);
+  return handlers;
+}
+
+const alertEvents = () => ({
+  onAlertPlus: vi.fn(),
+  onAlertRemove: vi.fn(),
+  onAlertMove: vi.fn(),
+  onAlertSelect: vi.fn(),
+  onAlertEdit: vi.fn(),
+});
+
+/** The core's DOM listeners with its lock, as `TradeChartCore.lockInput` sets it. */
+function listenLikeCore(
+  container: HTMLElement,
+  pointer: ReturnType<typeof pointerLists>,
+  chart: IChartApi,
+) {
+  const listener = listenDom({
     container,
     pointer,
     key: new HandlerList(),
@@ -156,18 +198,40 @@ function setup() {
     }),
     coreWheel: () => undefined,
     lockInput: (locked) =>
-      fake.chart.applyOptions({ handleScroll: !locked, handleScale: !locked }),
+      chart.applyOptions({ handleScroll: !locked, handleScale: !locked }),
     pointerLeft: () => undefined,
     pointerUp: () => undefined,
   });
-  const input = inputs(element, frame);
+  listeners.push(listener);
+  return listener;
+}
+
+function setup(initial: Partial<ChartDisplay> = {}) {
+  const { container, element } = mount();
+  const fake = fakeChart(element);
+  const pointer = pointerLists();
+  const events = alertEvents();
+  let display: ChartDisplay = { ...DEFAULT_DISPLAY, ...initial };
+  let releaseInput = (): void => undefined;
+  const { feature, frame, cursor } = createFeature(pointer, fake, events, {
+    display: () => display,
+    releaseInput: () => releaseInput(),
+  });
+  const handlers = hostHandlers(pointer);
+  const stop = listenLikeCore(container, pointer, fake.chart);
+  releaseInput = stop.release;
   return {
     options: fake.options,
-    app,
-    appUp,
-    appClick,
+    ...handlers,
     events,
-    ...input,
+    feature,
+    cursor,
+    /** Changes the display the way `TradeChartCore.setDisplay` does. */
+    setDisplay: (patch: Partial<ChartDisplay>) => {
+      display = { ...display, ...patch };
+      feature.refresh();
+    },
+    ...inputs(element, frame),
     stop,
   };
 }
@@ -188,6 +252,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  listeners.splice(0).forEach((listener) => listener.stop());
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -301,5 +366,103 @@ describe('a press on the controls of the plugin', () => {
     ]);
     expect(events.onAlertRemove).toHaveBeenCalledWith('a');
     stop.stop();
+  });
+});
+
+const PLUS_X = 790;
+const calls = (...fns: { mock: { calls: unknown[] } }[]) =>
+  fns.map((f) => f.mock.calls.length);
+
+describe('with alert input off', () => {
+  it('a press, release and click on a line reach the host and change no alert', () => {
+    const { options, app, appUp, appClick, events, press, release, click } =
+      setup({ alertInput: false });
+    press(10);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    release(10, 150);
+    click(10, 150);
+    expect(calls(app, appUp, appClick)).toEqual([1, 1, 1]);
+    expect(events.onAlertMove).not.toHaveBeenCalled();
+    expect(events.onAlertSelect).not.toHaveBeenCalled();
+  });
+
+  it('a click where the "+" would be reaches the host and adds nothing', () => {
+    const { app, appClick, events, press, release, click, hover, cursor } =
+      setup({ alertInput: false });
+    hover(PLUS_X, 300);
+    expect(cursor()).toBeNull();
+    press(PLUS_X, 0, 300);
+    release(PLUS_X, 300);
+    click(PLUS_X, 300);
+    expect(calls(app, appClick)).toEqual([1, 1]);
+    expect(events.onAlertPlus).not.toHaveBeenCalled();
+  });
+
+  it('shows no resize cursor on a line, and a double-click edits nothing', () => {
+    const { appDblclick, events, hover, dblclick, cursor, feature } = setup({
+      alertInput: false,
+    });
+    hover(10, LINE_Y);
+    expect(cursor()).toBeNull();
+    dblclick();
+    expect(appDblclick).toHaveBeenCalledTimes(1);
+    expect(events.onAlertEdit).not.toHaveBeenCalled();
+    expect(feature.alertIdAt(LINE_Y)).toBe('a');
+  });
+});
+
+describe('switching alert input at runtime', () => {
+  it('works both ways', () => {
+    const { app, events, press, release, setDisplay } = setup();
+    setDisplay({ alertInput: false });
+    press(10);
+    release();
+    expect(app).toHaveBeenCalledTimes(1);
+    setDisplay({ alertInput: true });
+    press(10);
+    release();
+    expect(app).toHaveBeenCalledTimes(1);
+    expect(events.onAlertSelect).toHaveBeenCalledWith('a');
+  });
+
+  it('ends a drag in progress with pan and scale enabled again', () => {
+    const { options, events, press, hover, release, setDisplay } = setup();
+    press(10);
+    hover(10, 150);
+    expect(options).toEqual({ handleScroll: false, handleScale: false });
+    setDisplay({ alertInput: false });
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    release(10, 150);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    expect(events.onAlertMove).not.toHaveBeenCalled();
+  });
+});
+
+describe('a press with a modifier key', () => {
+  const modifiers: PointerEventInit[] = [
+    { shiftKey: true },
+    { altKey: true },
+    { ctrlKey: true },
+    { metaKey: true },
+  ];
+
+  it.each(modifiers)('on a line reaches the host (%o)', (modifier) => {
+    const { options, app, appUp, appClick, events, press, release, click } =
+      setup();
+    press(10, 0, LINE_Y, modifier);
+    expect(options).toEqual({ handleScroll: true, handleScale: true });
+    release();
+    click(10, LINE_Y, modifier);
+    expect(calls(app, appUp, appClick)).toEqual([1, 1, 1]);
+    expect(events.onAlertSelect).not.toHaveBeenCalled();
+  });
+
+  it('on the "+" reaches the host and adds nothing', () => {
+    const { app, appClick, events, press, release, click } = setup();
+    press(PLUS_X, 0, 300, { shiftKey: true });
+    release(PLUS_X, 300);
+    click(PLUS_X, 300, { shiftKey: true });
+    expect(calls(app, appClick)).toEqual([1, 1]);
+    expect(events.onAlertPlus).not.toHaveBeenCalled();
   });
 });

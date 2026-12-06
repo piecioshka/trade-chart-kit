@@ -24,7 +24,7 @@ One candlestick chart for every trading app, as a single React component.
 - ➕ Crosshair with dash, width and a magnet that snaps to the close _(magnet off by default)_
 - 🔗 Crosshair sync between several charts _(a shared bus passes the pointer time)_
 - 📍 Markers on bars _(arrows, circles, squares or plain text labels)_
-- 🔔 Price alerts _(off by default; a "+" by the price scale adds a line, drag it to move, click the × in its label to remove, double-click to edit; the host keeps the list)_
+- 🔔 Price alerts _(off by default; a "+" by the price scale adds a line, drag it to move, click the × in its label to remove, double-click to edit; the host keeps the list; `display.alertInput: false` leaves every press to the host, and a press with a modifier key always reaches it)_
 - 📏 Horizontal price lines _(color, title, width and dash; the same id replaces a line)_
 - 📐 Normal, logarithmic and percent price scales
 - 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash)_
@@ -41,7 +41,7 @@ One candlestick chart for every trading app, as a single React component.
 ## Install 📥
 
 ```bash
-npm i github:piecioshka/trade-chart-kit#v0.0.5
+npm i github:piecioshka/trade-chart-kit#v0.0.6
 ```
 
 ## Usage 🚀

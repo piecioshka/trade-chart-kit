@@ -17,6 +17,11 @@ export interface PointerPress {
     position: MousePosition;
     event: PointerEvent;
 }
+/**
+ * Changed: added; a press or click with Shift, Alt, Ctrl or Meta belongs to the host's own
+ * gestures (a measurement, a drawing point), never to the alerts.
+ */
+export declare function hasModifier(event: MouseEvent): boolean;
 type UnSubscriber = () => void;
 /**
  * We are using our own mouse listeners on the container because

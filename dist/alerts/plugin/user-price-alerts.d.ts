@@ -45,6 +45,7 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
     private _requestUpdate;
     private _drag;
     private _suppressClick;
+    private _inputEnabled;
     constructor(options: UserPriceAlertsOptions);
     /** Changed: replaces addAlert/removeAlert of the original state class. */
     setAlerts(alerts: readonly UserAlertInfo[]): void;
@@ -54,12 +55,23 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
     private _dash;
     /** Changed: added; thickness and dash pattern of the alert lines. */
     setLineStyle(lineWidth: number, dash: number[]): void;
+    /**
+     * Changed: added; with input off the lines are only drawn: no drag, no selection, no "+",
+     * no remove button, and every press and click is left to the page. Turning it off ends a
+     * drag in progress without moving the line.
+     */
+    setInputEnabled(enabled: boolean): void;
     alerts(): UserAlertInfo[];
     attached({ chart, series, requestUpdate }: SeriesAttachedParameter<Time>): void;
-    /** Changed: a press on an alert line starts dragging it. */
+    /**
+     * Changed: a press on an alert line starts dragging it; not with input off or with a
+     * modifier key.
+     */
     private _startDrag;
     /** Changed: releasing a dragged line reports its new price. */
     private _endDrag;
+    /** Changed: added; gives the pointer and the chart's scrolling back after a drag. */
+    private _releaseDrag;
     /** Changed: added; marks one alert line as selected. */
     setSelected(id: string | null): void;
     private _selectedId;

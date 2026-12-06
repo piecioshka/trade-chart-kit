@@ -53,6 +53,7 @@ export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {
   barCountdown: 'Countdown label',
   highLow: 'High and low',
   alertLines: 'Alert lines',
+  alertInput: 'Alert input',
 };
 
 interface NumberRange {

@@ -90,3 +90,36 @@ test('a double-click on a line reports an edit', async ({ page }) => {
   await page.mouse.dblclick(plot.left + 100, y);
   await expect(status(page)).toContainText('Editing alert');
 });
+
+/** Counts the presses and clicks that reach a host handler registered after the alerts. */
+async function watchHostPointer(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) throw new Error('the core is not exposed');
+    const count = (key: 'hostDowns' | 'hostClicks') => {
+      const { dataset } = document.body;
+      dataset[key] = String(Number(dataset[key] ?? 0) + 1);
+    };
+    kit.extensions.onPointer('down', () => count('hostDowns'));
+    kit.extensions.onPointer('click', () => count('hostClicks'));
+  });
+}
+
+test('with alert input off a drag on a line reaches the host and moves nothing', async ({
+  page,
+}) => {
+  const { plot, y } = await addAlert(page);
+  const before = await alertPrice(page);
+  await page.getByLabel('Alert input').uncheck();
+  await watchHostPointer(page);
+  const x = plot.left + 100;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 40, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.click(x, y);
+  const body = page.locator('body');
+  await expect(body).toHaveAttribute('data-host-downs', '2');
+  await expect(body).toHaveAttribute('data-host-clicks', '2');
+  expect(await alertPrice(page)).toBe(before);
+});

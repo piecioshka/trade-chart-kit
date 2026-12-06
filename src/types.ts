@@ -85,6 +85,11 @@ export interface ChartDisplay {
   alertLines: boolean;
   alertLineWidth: number;
   alertLineDash: LineDash;
+  /**
+   * Whether alert lines take the pointer: drag, select, the + and × controls and double-click
+   * to edit. When false the lines are drawn but every press reaches the host.
+   */
+  alertInput: boolean;
 }
 
 /** A price the host watches; the chart draws a line there. */
@@ -134,6 +139,7 @@ export const DEFAULT_DISPLAY: ChartDisplay = {
   alertLines: true,
   alertLineWidth: 1,
   alertLineDash: 'dashed',
+  alertInput: true,
 };
 
 /** Words the chart writes itself; the host passes its own language. */

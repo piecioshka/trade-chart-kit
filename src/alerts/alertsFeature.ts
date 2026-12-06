@@ -12,6 +12,7 @@ import {
   type UserPriceAlertsColors,
   type UserPriceAlertsOptions,
 } from './plugin/user-price-alerts';
+import { hasModifier } from './plugin/mouse';
 
 /** The part of the plugin the feature drives. */
 export type AlertsPlugin = Pick<
@@ -23,6 +24,7 @@ export type AlertsPlugin = Pick<
   | 'alertIdAt'
   | 'grabbableAt'
   | 'hitsControl'
+  | 'setInputEnabled'
 > &
   ISeriesPrimitive<Time>;
 
@@ -40,7 +42,7 @@ export interface AlertsState {
 export interface AlertsFeatureOptions {
   extensions: Pick<
     ChartExtensions,
-    'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'
+    'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles' | 'releaseInput'
   >;
   events(): TradeChartEvents;
   state(): AlertsState;
@@ -77,7 +79,8 @@ export function visibleAlerts(
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line
  * is theirs alone: the chart does not pan and later handlers see neither the press, nor its
- * release, nor the click that follows.
+ * release, nor the click that follows. With `display.alertInput` off, or with a modifier key
+ * held, nothing is taken: the lines are only drawn.
  */
 export class AlertsFeature {
   private plugin: AlertsPlugin | null = null;
@@ -114,6 +117,7 @@ export class AlertsFeature {
       return true;
     });
     onPointer('dblclick', (hit) => {
+      if (!this.inputEnabled()) return false;
       const id = this.onLine(hit);
       if (id === null) return false;
       this.options.events().onAlertEdit?.(id);
@@ -154,6 +158,10 @@ export class AlertsFeature {
     const plugin = this.plugin;
     if (!plugin) return;
     const { palette, display } = this.options.state();
+    plugin.setInputEnabled(display.alertInput);
+    // A press held when the input goes off: the plugin has ended its drag, the chart pans again.
+    if (!display.alertInput && this.held)
+      this.options.extensions.releaseInput();
     plugin.setColors(alertColors(palette));
     plugin.setLineStyle(
       display.alertLineWidth,
@@ -178,9 +186,14 @@ export class AlertsFeature {
    * controls (the "+", the remove button), which it handles on its own click.
    */
   private grabs({ x, y, event }: PointerHit): boolean {
+    if (!this.inputEnabled() || hasModifier(event)) return false;
     if (event.button !== 0 || !this.inPlot(x) || !this.plugin) return false;
     if (this.plugin.hitsControl(x, y)) return true;
     return this.alertIdAt(y) !== null && this.plugin.grabbableAt(y) !== null;
+  }
+
+  private inputEnabled(): boolean {
+    return this.options.state().display.alertInput;
   }
 
   private inPlot(x: number): boolean {
