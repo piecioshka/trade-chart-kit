@@ -103,7 +103,13 @@ function Demo() {
         <button type="button" onClick={prepend}>
           Prepend
         </button>
-        <button type="button" onClick={() => setMounted((value) => !value)}>
+        <button
+          type="button"
+          onClick={() => {
+            if (mounted) window.__kit = undefined;
+            setMounted(!mounted);
+          }}
+        >
           {mounted ? 'Unmount' : 'Mount'}
         </button>
         <label>

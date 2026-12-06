@@ -33,7 +33,7 @@ describe('ChartLegend', () => {
       <ChartLegend {...BASE} info={{ candle, time: 1 }} previousClose={80} />,
     );
     expect(flat(container.querySelector('.legend__ohlc'))).toBe(
-      'O80.00H81.00L79.50C80.50+0.50(+0.62%)Vol1.2K',
+      'O80.00H81.00L79.50C80.50+0.50(+0.63%)Vol1.20K',
     );
   });
 

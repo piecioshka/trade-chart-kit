@@ -68,6 +68,8 @@ export interface ChartTexts {
         close: string;
         volume: string;
         change: string;
+        collapse: string;
+        expand: string;
     };
 }
 export declare const DEFAULT_TEXTS: ChartTexts;

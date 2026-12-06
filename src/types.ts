@@ -118,6 +118,8 @@ export interface ChartTexts {
     close: string;
     volume: string;
     change: string;
+    collapse: string;
+    expand: string;
   };
 }
 
@@ -146,5 +148,7 @@ export const DEFAULT_TEXTS: ChartTexts = {
     close: 'C',
     volume: 'Vol',
     change: 'Chg',
+    collapse: 'Collapse legend',
+    expand: 'Expand legend',
   },
 };

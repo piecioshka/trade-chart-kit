@@ -84,7 +84,7 @@ function Title(props: { title?: string; instrument?: string }) {
 /** Title, OHLC, change and volume of the bar under the pointer. */
 export function ChartLegend(props: ChartLegendProps) {
   const { collapsed } = props;
-  const label = collapsed ? 'Expand legend' : 'Collapse legend';
+  const label = collapsed ? props.texts.expand : props.texts.collapse;
 
   return (
     <div className="legend">
