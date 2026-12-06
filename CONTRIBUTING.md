@@ -37,14 +37,12 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 
 ## Consumers
 
-Consumers depend on a tag: `"trade-chart-kit": "github:piecioshka/trade-chart-kit#vX.Y.Z"`. The lockfile stores the SSH address of the tagged commit, so a local `npm install` needs SSH access to this repository.
+Consumers depend on a tag: `"trade-chart-kit": "github:piecioshka/trade-chart-kit#vX.Y.Z"`. The lockfile stores the SSH address of the tagged commit, so a local `npm install` goes over SSH.
 
-In CI each consumer reads this private repository with a fine-grained token (repository access: `trade-chart-kit` only, permission Contents: Read), kept in its repository secret `TRADE_CHART_KIT_TOKEN`. A step before `npm ci` rewrites both the SSH address and the plain HTTPS address (npm tries HTTPS too) to HTTPS with the token. Both rules share one key, so the second one needs `--add`:
+A CI runner has no SSH key. The repository is public, so a step before `npm ci` only rewrites the SSH address from the lockfile to HTTPS:
 
 ```yaml
-- run: |
-    git config --global url."https://x-access-token:${{ secrets.TRADE_CHART_KIT_TOKEN }}@github.com/piecioshka/trade-chart-kit".insteadOf "ssh://git@github.com/piecioshka/trade-chart-kit"
-    git config --global --add url."https://x-access-token:${{ secrets.TRADE_CHART_KIT_TOKEN }}@github.com/piecioshka/trade-chart-kit".insteadOf "https://github.com/piecioshka/trade-chart-kit"
+- run: git config --global url."https://github.com/piecioshka/trade-chart-kit".insteadOf "ssh://git@github.com/piecioshka/trade-chart-kit"
 ```
 
 ## Props

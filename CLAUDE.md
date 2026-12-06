@@ -4,7 +4,7 @@
 
 ## What this is
 
-The core candlestick chart as a React 19 component on top of `lightweight-charts`. Private package, never published to npm: consumers install it from a git tag, so `dist/` is committed.
+The core candlestick chart as a React 19 component on top of `lightweight-charts`. Public repository, never published to npm: consumers install it from a git tag, so `dist/` is committed.
 
 ## Layout
 
