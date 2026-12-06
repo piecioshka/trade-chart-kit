@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DISPLAY, DEFAULT_TEXTS } from './types';
+
+describe('defaults', () => {
+  it('has English texts with 7 weekdays and 12 months', () => {
+    expect(DEFAULT_TEXTS.weekdays).toHaveLength(7);
+    expect(DEFAULT_TEXTS.months).toHaveLength(12);
+    expect(DEFAULT_TEXTS.high).toBe('High');
+  });
+
+  it('shows the grid and the crosshair by default', () => {
+    expect(DEFAULT_DISPLAY.gridHorizontal).toBe(true);
+    expect(DEFAULT_DISPLAY.crosshairDash).toBe('dashed');
+  });
+});
