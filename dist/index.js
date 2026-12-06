@@ -1447,6 +1447,24 @@ var cn = class extends rn {
 	grabbableAt(e) {
 		return this._hoveringID ? null : this._alertIdAt(e);
 	}
+	hitsControl(e, t) {
+		let n = this._chart?.chartElement(), r = this._series;
+		if (!n || !r || !this._chart) return !1;
+		let i = {
+			x: e,
+			y: t,
+			xPositionRelativeToPriceScale: n.clientWidth - r.priceScale().width() - e,
+			overPriceScale: !1,
+			overTimeScale: t > n.clientHeight - this._chart.timeScale().height()
+		};
+		return i.overPriceScale = i.xPositionRelativeToPriceScale < 0, this._isHovering(i) || this._onRemoveButton(i);
+	}
+	_onRemoveButton(e) {
+		let t = this._series, n = this._alerts.find(({ id: e }) => e === this._labelID);
+		if (!t || !this._chart || !n) return !1;
+		let r = t.priceToCoordinate(n.price);
+		return r !== null && this._isHoveringRemoveButton(e, this._chart.timeScale().width(), r, this._options.labelText(n).length);
+	}
 	alertIdAt(e) {
 		return this._alertIdAt(e);
 	}
@@ -1570,10 +1588,12 @@ var gn = class {
 	detach = null;
 	alerts = [];
 	selected = null;
+	held = !1;
+	clickPending = !1;
 	constructor(e) {
 		this.options = e;
 		let { onPointer: t } = e.extensions;
-		t("down", (e) => this.grabs(e)), t("dblclick", (e) => {
+		t("down", (e) => (this.held = this.grabs(e), this.clickPending = !1, this.held)), t("up", () => this.held ? (this.held = !1, this.clickPending = !0, !0) : !1), t("move", () => (this.clickPending = !1, !1)), t("click", () => this.clickPending ? (this.clickPending = !1, !0) : !1), t("dblclick", (e) => {
 			let t = this.onLine(e);
 			return t !== null && (this.options.events().onAlertEdit?.(t), !0);
 		});
@@ -1606,7 +1626,7 @@ var gn = class {
 		return this.inPlot(e) ? this.alertIdAt(t) : null;
 	}
 	grabs({ x: e, y: t, event: n }) {
-		return n.button !== 0 || !this.inPlot(e) || !this.plugin ? !1 : this.alertIdAt(t) !== null && this.plugin.grabbableAt(t) !== null;
+		return n.button !== 0 || !this.inPlot(e) || !this.plugin ? !1 : this.plugin.hitsControl(e, t) ? !0 : this.alertIdAt(t) !== null && this.plugin.grabbableAt(t) !== null;
 	}
 	inPlot(e) {
 		return e >= 0 && e <= this.options.state().paneWidth;

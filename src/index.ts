@@ -88,6 +88,7 @@ export type { TimeTick } from './time/timeTicks';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
 export type {
+  AlertPlusPoint,
   CandlesKind,
   ChartExtensions,
   ChartMarker,

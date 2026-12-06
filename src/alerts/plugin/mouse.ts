@@ -74,7 +74,11 @@ export class MouseHandlers {
       const position = this._determineMousePosition(event);
       if (position) this._pointerMoved.fire(position);
     });
-    for (const type of ['pointerup', 'pointercancel'] as const) {
+    const releaseTypes: readonly ('pointerup' | 'pointercancel')[] = [
+      'pointerup',
+      'pointercancel',
+    ];
+    for (const type of releaseTypes) {
       this._addPointerListener(container, type, (event) => {
         const position = this._determineMousePosition(event);
         if (position) this._released.fire({ position, event });

@@ -68,6 +68,13 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
      * is on the hover label's remove button.
      */
     grabbableAt(y: number): string | null;
+    /**
+     * Changed: added; whether a press at this point (chart element pixels) lands on one of the
+     * plugin's own controls: the "+" by the price scale or the remove button of the hover label.
+     */
+    hitsControl(x: number, y: number): boolean;
+    /** Changed: added; the remove button of the shown hover label, at the point itself. */
+    private _onRemoveButton;
     /** Changed: the alert whose line is within reach of a y coordinate. */
     alertIdAt(y: number): string | null;
     private _alertIdAt;

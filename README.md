@@ -65,3 +65,5 @@ export function Chart({ candles }: { candles: readonly Candle[] }) {
 ## License
 
 [The MIT License](https://piecioshka.mit-license.org) @ 2026
+
+Bundled code from TradingView's Lightweight Charts (the price alerts plugin and `@tradingview/lwc-toolkit`) is licensed under Apache-2.0, see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

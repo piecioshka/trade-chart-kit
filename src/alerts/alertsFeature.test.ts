@@ -83,6 +83,7 @@ function setup(candles: { time: number }[] = [], timeAt = -1) {
     setSelected: vi.fn(),
     alertIdAt: vi.fn<(y: number) => string | null>(() => 'a'),
     grabbableAt: vi.fn<(y: number) => string | null>(() => 'a'),
+    hitsControl: vi.fn<(x: number, y: number) => boolean>(() => false),
   } satisfies AlertsPlugin;
   const events: TradeChartEvents = {
     onAlertEdit: vi.fn(),

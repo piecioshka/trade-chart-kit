@@ -37,6 +37,13 @@ export interface CrosshairInfo {
     /** Bar time under the pointer, or null. */
     time: number | null;
 }
+/** Where the "+" by the price scale was clicked: the price and the point in container pixels. */
+export interface AlertPlusPoint {
+    time: number;
+    price: number;
+    x: number;
+    y: number;
+}
 export interface TradeChartEvents {
     onCrosshair?(info: CrosshairInfo): void;
     /** The user's own pointer time, for other charts to follow; null when it leaves. */
@@ -46,18 +53,16 @@ export interface TradeChartEvents {
     onLatestVisible?(visible: boolean): void;
     onAutoScaleChange?(autoScale: boolean): void;
     /** The "+" by the price scale was clicked; `time` is the bar under `x`, the newest when none. */
-    onAlertPlus?(at: {
-        time: number;
-        price: number;
-        x: number;
-        y: number;
-    }): void;
+    onAlertPlus?(at: AlertPlusPoint): void;
     onAlertRemove?(id: string): void;
     onAlertMove?(id: string, price: number): void;
     onAlertSelect?(id: string | null): void;
     /** Double-click on an alert line. */
     onAlertEdit?(id: string): void;
-    /** Text of the hover label; default `Alert <price>`. */
+    /**
+     * Text of the hover label; default `Alert <price>`. Read when the chart is created (React
+     * reads it once at creation), so a later change of the prop does not add or remove it.
+     */
     alertLabel?(alert: ChartAlert): string;
 }
 export interface ChartMarker {

@@ -4,7 +4,7 @@ import type { ChartExtensions, TradeChartEvents } from '../core/types';
 import type { ChartAlert, ChartDisplay } from '../types';
 import { UserPriceAlerts, type UserPriceAlertsColors, type UserPriceAlertsOptions } from './plugin/user-price-alerts';
 /** The part of the plugin the feature drives. */
-export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt'> & ISeriesPrimitive<Time>;
+export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt' | 'hitsControl'> & ISeriesPrimitive<Time>;
 /** What the feature reads from the core at the moment it needs it. */
 export interface AlertsState {
     palette: ChartPalette;
@@ -28,7 +28,8 @@ export declare function visibleAlerts(alerts: readonly ChartAlert[], display: Pi
 /**
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line
- * is theirs alone: the chart does not pan and later handlers do not see it.
+ * is theirs alone: the chart does not pan and later handlers see neither the press, nor its
+ * release, nor the click that follows.
  */
 export declare class AlertsFeature {
     private readonly options;
@@ -36,6 +37,10 @@ export declare class AlertsFeature {
     private detach;
     private alerts;
     private selected;
+    /** A press this feature took is held: its `up` and the `click` after it are ours too. */
+    private held;
+    /** The `click` that follows a taken press is still to come. */
+    private clickPending;
     constructor(options: AlertsFeatureOptions);
     /** Attaches or detaches the plugin; the same state twice does nothing. */
     sync(enabled: boolean): void;
@@ -46,7 +51,10 @@ export declare class AlertsFeature {
     /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
     alertIdAt(y: number): string | null;
     private onLine;
-    /** A left press on a line in the plot, which the plugin takes for a drag. */
+    /**
+     * A left press on a line in the plot, which the plugin takes for a drag, or on one of its
+     * controls (the "+", the remove button), which it handles on its own click.
+     */
     private grabs;
     private inPlot;
     private pluginOptions;

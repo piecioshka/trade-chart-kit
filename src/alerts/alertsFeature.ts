@@ -22,6 +22,7 @@ export type AlertsPlugin = Pick<
   | 'setSelected'
   | 'alertIdAt'
   | 'grabbableAt'
+  | 'hitsControl'
 > &
   ISeriesPrimitive<Time>;
 
@@ -75,17 +76,43 @@ export function visibleAlerts(
 /**
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line
- * is theirs alone: the chart does not pan and later handlers do not see it.
+ * is theirs alone: the chart does not pan and later handlers see neither the press, nor its
+ * release, nor the click that follows.
  */
 export class AlertsFeature {
   private plugin: AlertsPlugin | null = null;
   private detach: (() => void) | null = null;
   private alerts: readonly ChartAlert[] = [];
   private selected: string | null = null;
+  /** A press this feature took is held: its `up` and the `click` after it are ours too. */
+  private held = false;
+  /** The `click` that follows a taken press is still to come. */
+  private clickPending = false;
 
   constructor(private readonly options: AlertsFeatureOptions) {
     const { onPointer } = options.extensions;
-    onPointer('down', (hit) => this.grabs(hit));
+    onPointer('down', (hit) => {
+      // A new press ends whatever a cancelled or unfinished one left behind.
+      this.held = this.grabs(hit);
+      this.clickPending = false;
+      return this.held;
+    });
+    onPointer('up', () => {
+      if (!this.held) return false;
+      this.held = false;
+      this.clickPending = true;
+      return true;
+    });
+    // The click comes right after the `up`; a move first means none is coming.
+    onPointer('move', () => {
+      this.clickPending = false;
+      return false;
+    });
+    onPointer('click', () => {
+      if (!this.clickPending) return false;
+      this.clickPending = false;
+      return true;
+    });
     onPointer('dblclick', (hit) => {
       const id = this.onLine(hit);
       if (id === null) return false;
@@ -146,9 +173,13 @@ export class AlertsFeature {
     return this.inPlot(x) ? this.alertIdAt(y) : null;
   }
 
-  /** A left press on a line in the plot, which the plugin takes for a drag. */
+  /**
+   * A left press on a line in the plot, which the plugin takes for a drag, or on one of its
+   * controls (the "+", the remove button), which it handles on its own click.
+   */
   private grabs({ x, y, event }: PointerHit): boolean {
     if (event.button !== 0 || !this.inPlot(x) || !this.plugin) return false;
+    if (this.plugin.hitsControl(x, y)) return true;
     return this.alertIdAt(y) !== null && this.plugin.grabbableAt(y) !== null;
   }
 

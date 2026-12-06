@@ -268,6 +268,42 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     return this._hoveringID ? null : this._alertIdAt(y);
   }
 
+  /**
+   * Changed: added; whether a press at this point (chart element pixels) lands on one of the
+   * plugin's own controls: the "+" by the price scale or the remove button of the hover label.
+   */
+  hitsControl(x: number, y: number): boolean {
+    const element = this._chart?.chartElement();
+    const series = this._series;
+    if (!element || !series || !this._chart) return false;
+    const position: MousePosition = {
+      x,
+      y,
+      xPositionRelativeToPriceScale:
+        element.clientWidth - series.priceScale().width() - x,
+      overPriceScale: false,
+      overTimeScale:
+        y > element.clientHeight - this._chart.timeScale().height(),
+    };
+    position.overPriceScale = position.xPositionRelativeToPriceScale < 0;
+    return this._isHovering(position) || this._onRemoveButton(position);
+  }
+
+  /** Changed: added; the remove button of the shown hover label, at the point itself. */
+  private _onRemoveButton(position: MousePosition): boolean {
+    const series = this._series;
+    const alert = this._alerts.find(({ id }) => id === this._labelID);
+    if (!series || !this._chart || !alert) return false;
+    const alertY = series.priceToCoordinate(alert.price);
+    if (alertY === null) return false;
+    return this._isHoveringRemoveButton(
+      position,
+      this._chart.timeScale().width(),
+      alertY,
+      this._options.labelText(alert).length,
+    );
+  }
+
   /** Changed: the alert whose line is within reach of a y coordinate. */
   alertIdAt(y: number): string | null {
     return this._alertIdAt(y);

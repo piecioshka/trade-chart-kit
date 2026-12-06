@@ -28,7 +28,7 @@ export { ticksKey, timeTicks } from './time/timeTicks';
 export type { TimeTick } from './time/timeTicks';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
-export type { CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
+export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
 export { candlesKind } from './core/candleUpdates';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
