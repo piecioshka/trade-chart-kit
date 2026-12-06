@@ -9,10 +9,14 @@ of this file.
    https://github.com/tradingview/lightweight-charts
    (plugin-examples/src/plugins/user-price-alerts, commit f455d211).
    Copyright TradingView, Inc. Changes are marked with "Changed:" comments.
+   Bundled into a chunk under dist/ that both the dist/index.js and the
+   dist/alerts.js entries import.
 
 2. @tradingview/lwc-toolkit 1.1.0 (Delegate)
    https://github.com/tradingview/lightweight-charts
-   Copyright TradingView, Inc. Bundled into dist/index.js.
+   Copyright TradingView, Inc. Bundled, with the price alerts plugin, into
+   the chunk under dist/ shared by the dist/index.js and dist/alerts.js
+   entries.
    NOTICE of the package:
      TradingView Lightweight Charts(TM) - plugin toolkit
      Copyright (c) 2026 TradingView, Inc. https://www.tradingview.com/
