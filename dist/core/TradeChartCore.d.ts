@@ -1,3 +1,4 @@
+import type { ChartDrawing } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
 import { type LabelContext } from './chartOptions';
@@ -25,6 +26,7 @@ export declare class TradeChartCore {
     private readonly core;
     private readonly markers;
     private readonly alerts;
+    private readonly drawings;
     private priceLines;
     private readonly watermark;
     private wheel;
@@ -61,6 +63,12 @@ export declare class TradeChartCore {
     setSelectedAlert(id: string | null): void;
     /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
     alertIdAt(y: number): string | null;
+    /** The drawings on the main pane; nothing is drawn while `features.drawings` is off. */
+    setDrawings(drawings: readonly ChartDrawing[]): void;
+    /** The drawing that shows its handles, or null for none. */
+    setSelectedDrawing(id: string | null): void;
+    /** The drawing at a point of the main pane; null when drawings are off or nothing is there. */
+    drawingAt(x: number, y: number): string | null;
     setAutoScale(autoScale: boolean): void;
     /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
     scrollToLatest(): void;
@@ -93,11 +101,12 @@ export declare class TradeChartCore {
     private createWatermark;
     private createExtensions;
     /**
-     * The extensions, and the alerts feature on them. It registers its pointer handlers here,
-     * before any host handler: a press on an alert line is the alerts' alone.
+     * The extensions, and the alerts and drawings features on them. The alerts register their
+     * pointer handlers here, before any host handler: a press on an alert line is theirs alone.
      */
     private createWiring;
     private createAlerts;
+    private createDrawings;
     private listen;
     /** An extension holds a press: no panning or zooming until it ends. */
     private lockInput;

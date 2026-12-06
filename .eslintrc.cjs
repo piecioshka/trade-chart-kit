@@ -39,6 +39,23 @@ module.exports = {
         'no-implicit-coercion': 'off',
       },
     },
+    {
+      // Drawing code moved from a host app as it was: long switches over the kinds, formatted
+      // by Prettier. New code next to it (the feature) follows every rule.
+      files: ['src/drawings/**'],
+      excludedFiles: [
+        'src/drawings/drawingsFeature.ts',
+        'src/drawings/*.test.ts',
+      ],
+      rules: {
+        indent: 'off',
+        'max-statements': 'off',
+        'max-lines': 'off',
+        complexity: 'off',
+        'no-continue': 'off',
+        'smells/no-complex-switch-case': 'off',
+      },
+    },
   ],
 
   // https://eslint.org/docs/rules/

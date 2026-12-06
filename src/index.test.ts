@@ -17,6 +17,26 @@ describe('trade-chart-kit', () => {
     expect(kit.DARK_ALERT_COLORS.main).toBe('#636976');
   });
 
+  it('exports the drawing model and its helpers', () => {
+    expect(Object.keys(kit)).toEqual(
+      expect.arrayContaining([
+        'KIND_SPECS',
+        'DRAWING_KINDS',
+        'POSITION_BARS',
+        'PATTERN_MIN_BARS',
+        'defaultStyle',
+        'dragPoints',
+        'timeToLogical',
+        'copyBars',
+        'positionStats',
+        'measureStats',
+        'snapPrice',
+        'dashPattern',
+      ]),
+    );
+    expect(kit.DRAWING_KINDS).toHaveLength(21);
+  });
+
   it('exposes VERSION as a semver string', () => {
     expect(typeof kit.VERSION).toBe('string');
     expect(kit.VERSION).toMatch(/^\d+\.\d+\.\d+/);

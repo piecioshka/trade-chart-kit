@@ -26,6 +26,14 @@ export { barEnd, barStart, barsAfter, hidesWeekends, timeAfter, } from './time/b
 export { toTime } from './time/time';
 export { ticksKey, timeTicks } from './time/timeTicks';
 export type { TimeTick } from './time/timeTicks';
+export { BARS_MODES, BRUSH_TOLERANCE, DRAWING_KINDS, FIB_EXTENSION_LEVELS, FIB_LEVELS, FIXED_COLOR_KINDS, FONT_SIZES, KIND_SPECS, LINE_DASHES, LINE_WIDTHS, OWN_COLOR_KINDS, PATH_MIN_POINTS, TEXT_ALIGNS, TEXT_POSITIONS, defaultStyle, dragPoints, hasLineText, isDrawingKind, } from './drawings/model';
+export type { BarsMode, ChartDrawing, DragHandle, DrawingKind, DrawingPoint, DrawingStyle, KindSpec, PatternBar, TextAlign, TextPosition, } from './drawings/model';
+export { fractionalTime, logicalToTime, timeToLogical, } from './drawings/geometry';
+export { PATTERN_MIN_BARS, copyBars, flipPoints, isLineMode, mirrorPoints, moveByBars, placeBars, } from './drawings/barsPattern';
+export { POSITION_BARS, averageRange, constrainPoints, isPositionKind, positionPoints, positionStats, } from './drawings/position';
+export { formatDuration, measureStats } from './drawings/measure';
+export { snapPrice } from './drawings/magnet';
+export { dashPattern } from './render/dash';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
 export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';

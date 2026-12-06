@@ -34,6 +34,7 @@ export const FEATURE_TOGGLES: Record<FeatureToggle, string> = {
   barCountdown: 'Bar countdown',
   roundPrices: 'Round prices',
   priceAlerts: 'Price alerts',
+  drawings: 'Drawings',
 };
 
 export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {

@@ -1,0 +1,17 @@
+import type { DragHandle, DrawingKind } from './model';
+import type { Px } from './geometry';
+export type HandleCursor = 'pointer' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
+/** A spot on a drawing to grab, and what dragging it changes. */
+export interface Handle extends Px {
+    moves: DragHandle;
+    /** Squares sit on the sides and move one side only. */
+    shape: 'circle' | 'square';
+    cursor: HandleCursor;
+}
+/**
+ * The entry moves its price and the left edge, the target and the stop only
+ * their own prices, and the handle on the right edge moves the target's time.
+ */
+export declare function positionHandles(points: readonly Px[]): Handle[];
+/** Every spot a drawing can be reshaped by; `points` are its points in pixels. */
+export declare function drawingHandles(kind: DrawingKind, points: readonly Px[]): Handle[];

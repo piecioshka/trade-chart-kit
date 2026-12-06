@@ -17,6 +17,8 @@ export interface CoreFeatures {
     watermark: string | null;
     /** Price alert lines with the "+" by the price scale; default false. */
     priceAlerts: boolean;
+    /** Drawings given with `setDrawings` on the main pane; default false. */
+    drawings: boolean;
 }
 export declare const DEFAULT_FEATURES: CoreFeatures;
 export interface TradeChartOptions {

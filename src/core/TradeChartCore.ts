@@ -11,6 +11,8 @@ import {
   type Time,
 } from 'lightweight-charts';
 import { AlertsFeature } from '../alerts/alertsFeature';
+import { DrawingsFeature } from '../drawings/drawingsFeature';
+import type { ChartDrawing } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import {
   DEFAULT_DISPLAY,
@@ -93,6 +95,7 @@ export class TradeChartCore {
   private readonly core: CorePrimitives;
   private readonly markers: ISeriesMarkersPluginApi<Time>;
   private readonly alerts: AlertsFeature;
+  private readonly drawings: DrawingsFeature;
   private priceLines: IPriceLine[] = [];
   private readonly watermark: ReturnType<typeof createTextWatermark<Time>>;
   private wheel: WheelZoom | null = null;
@@ -139,7 +142,7 @@ export class TradeChartCore {
       autoScale: false,
     });
     this.watermark = this.createWatermark();
-    [this.extensions, this.alerts] = this.createWiring();
+    [this.extensions, this.alerts, this.drawings] = this.createWiring();
     this.setUp();
   }
 
@@ -170,6 +173,7 @@ export class TradeChartCore {
     if ('offSessionBars' in display) this.setClock();
     this.applyDisplay();
     this.alerts.refresh();
+    this.drawings.refresh();
     if ('upColor' in display || 'downColor' in display) this.applyPalette();
   }
 
@@ -187,6 +191,7 @@ export class TradeChartCore {
   setTimeframe(seconds: number): void {
     this.timeframeSeconds = seconds;
     this.setClock();
+    this.drawings.refresh();
     this.chart.applyOptions({
       timeScale: { timeVisible: seconds < 86_400, secondsVisible: false },
     });
@@ -211,6 +216,7 @@ export class TradeChartCore {
     this.applyExtras();
     this.renderWatermark();
     this.alerts.sync(this.features.priceAlerts);
+    this.drawings.sync(this.features.drawings);
   }
 
   setMarkers(markers: readonly ChartMarker[]): void {
@@ -259,6 +265,21 @@ export class TradeChartCore {
   /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
   alertIdAt(y: number): string | null {
     return this.alerts.alertIdAt(y);
+  }
+
+  /** The drawings on the main pane; nothing is drawn while `features.drawings` is off. */
+  setDrawings(drawings: readonly ChartDrawing[]): void {
+    this.drawings.setDrawings(drawings);
+  }
+
+  /** The drawing that shows its handles, or null for none. */
+  setSelectedDrawing(id: string | null): void {
+    this.drawings.setSelected(id);
+  }
+
+  /** The drawing at a point of the main pane; null when drawings are off or nothing is there. */
+  drawingAt(x: number, y: number): string | null {
+    return this.drawings.drawingAt(x, y);
   }
 
   setAutoScale(autoScale: boolean): void {
@@ -355,6 +376,7 @@ export class TradeChartCore {
     this.wheel?.detach();
     this.wheel = null;
     this.alerts.sync(false);
+    this.drawings.sync(false);
     this.layer.detach();
     this.core.detach();
     this.markers.detach();
@@ -379,6 +401,7 @@ export class TradeChartCore {
     this.applyPalette();
     this.applyDisplay();
     this.alerts.sync(this.features.priceAlerts);
+    this.drawings.sync(this.features.drawings);
     // The series of a chart type other than candles, built once here; themes only recolor it.
     this.layer.rebuild();
     this.applyTexts();
@@ -436,12 +459,16 @@ export class TradeChartCore {
   }
 
   /**
-   * The extensions, and the alerts feature on them. It registers its pointer handlers here,
-   * before any host handler: a press on an alert line is the alerts' alone.
+   * The extensions, and the alerts and drawings features on them. The alerts register their
+   * pointer handlers here, before any host handler: a press on an alert line is theirs alone.
    */
-  private createWiring(): [ChartExtensions, AlertsFeature] {
+  private createWiring(): [ChartExtensions, AlertsFeature, DrawingsFeature] {
     const extensions = this.createExtensions();
-    return [extensions, this.createAlerts(extensions)];
+    return [
+      extensions,
+      this.createAlerts(extensions),
+      this.createDrawings(extensions),
+    ];
   }
 
   private createAlerts(extensions: ChartExtensions): AlertsFeature {
@@ -452,6 +479,18 @@ export class TradeChartCore {
         palette: this.palette,
         display: this.display,
         precision: this.precision,
+        paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
+        paneWidth: this.chart.timeScale().width(),
+      }),
+    });
+  }
+
+  private createDrawings(extensions: ChartExtensions): DrawingsFeature {
+    return new DrawingsFeature({
+      extensions,
+      state: () => ({
+        barSeconds: this.timeframeSeconds,
+        skipWeekends: this.skipsWeekends(),
         paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
         paneWidth: this.chart.timeScale().width(),
       }),

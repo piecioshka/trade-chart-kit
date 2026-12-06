@@ -32,6 +32,8 @@ export interface CoreFeatures {
   watermark: string | null;
   /** Price alert lines with the "+" by the price scale; default false. */
   priceAlerts: boolean;
+  /** Drawings given with `setDrawings` on the main pane; default false. */
+  drawings: boolean;
 }
 
 export const DEFAULT_FEATURES: CoreFeatures = {
@@ -42,6 +44,7 @@ export const DEFAULT_FEATURES: CoreFeatures = {
   roundPrices: true,
   watermark: null,
   priceAlerts: false,
+  drawings: false,
 };
 
 export interface TradeChartOptions {

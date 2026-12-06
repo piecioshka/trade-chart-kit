@@ -35,5 +35,6 @@ describe('alert defaults', () => {
       alertInput: true,
     });
     expect(DEFAULT_FEATURES.priceAlerts).toBe(false);
+    expect(DEFAULT_FEATURES.drawings).toBe(false);
   });
 });
