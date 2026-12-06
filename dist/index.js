@@ -2162,5 +2162,5 @@ function qn(e) {
 	});
 }
 // src/index.ts
-var Jn = "0.0.0";
+var Jn = "0.0.1";
 export { Ze as BarCountdownPrimitive, ie as CHART_PALETTES, ut as CHART_TYPES, lt as CHART_TYPE_GROUPS, Hn as ChartLegend, se as DEFAULT_DISPLAY, wn as DEFAULT_FEATURES, ce as DEFAULT_TEXTS, bt as FUTURE_SHARE, Qe as FutureTimeLabel, tt as HighLowLines, vt as MAX_WHEEL_STEP, yt as MIN_VISIBLE_BARS, ct as PriceZoom, it as RoundPricesPrimitive, Bt as SessionBreaksPrimitive, Re as TimeLabels, qn as TradeChart, In as TradeChartCore, Jn as VERSION, _t as WHEEL_ZOOM, gt as WHEEL_ZOOM_RATE, It as WeekendsPrimitive, Ge as averageClose, $e as barsInRange, qe as candleUpdateKind, Vt as candlesKind, kt as clampRight, I as closedBarsOf, v as colorWithOpacity, oe as contrastText, ht as createCrosshairBus, At as cursorLogical, Ke as extrapolateTime, V as formatCountdown, C as formatDateTime, Et as futureLimit, Rt as hasSessionBreaks, U as heikinAshi, et as highLow, dt as isChartType, H as labelTextColor, de as localDayStart, pt as logicalToX, ne as mix, We as nextHeikinAshi, ze as padPrice, rt as roundPrices, Ue as sameClosedBars, Be as scaleFormat, zt as sessionBreakIndexes, L as timeToSeconds, F as toLineWidth, Gn as useTradeChart, Tt as wheelIntent, G as wheelPixels, mt as xToLogical, ue as zoneOffsetSeconds, He as zoomPriceRange, Ot as zoomSpan };
