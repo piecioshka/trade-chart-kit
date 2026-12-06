@@ -4,7 +4,8 @@ import { posix } from 'node:path';
 
 const failures = [];
 
-const firstLine = readFileSync('dist/index.js', 'utf8').split('\n')[0];
+const firstLineOf = (file) => readFileSync(file, 'utf8').split('\n')[0];
+const firstLine = firstLineOf('dist/index.js');
 
 if (firstLine !== '"use client";') {
   failures.push(
@@ -40,8 +41,15 @@ function reachable(entry) {
   return [...seen];
 }
 
+// The React-free entry needs no "use client"; a banner on it, or on a chunk it imports, means
+// the rule in vite.config.ts no longer singles out the React entry.
 for (const file of reachable('dist/alerts.js')) {
   const text = readFileSync(file, 'utf8');
+  if (/^['"]use client['"]/.test(firstLineOf(file))) {
+    failures.push(
+      `${file} is reached from dist/alerts.js and has "use client"`,
+    );
+  }
   if (/react/i.test(text)) {
     failures.push(`${file} is reached from dist/alerts.js and mentions react`);
   }
@@ -107,5 +115,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'check:dist: dist/ is current, starts with "use client";, its types import no CSS and dist/alerts.js reaches no React',
+  'check:dist: dist/ is current, only dist/index.js starts with "use client";, its types import no CSS and dist/alerts.js reaches no React',
 );

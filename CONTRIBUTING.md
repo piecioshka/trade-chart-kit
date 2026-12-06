@@ -16,8 +16,8 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 | --- | --- |
 | `npm run dev` | Serves the demo page from `demo/` |
 | `npm run build:site` | Builds the demo page into `site/` (ignored by git) for GitHub Pages, under `BASE_PATH` (default `/`) |
-| `npm run build` | Bundles `dist/index.js` and `dist/style.css`, emits `dist/index.d.ts` |
-| `npm run check:dist` | Fails if `dist/` differs from the committed copy, `dist/index.js` lacks `"use client";` or `dist/index.d.ts` imports CSS |
+| `npm run build` | Bundles `dist/index.js`, `dist/alerts.js` (with a shared chunk) and `dist/style.css`, emits the declarations |
+| `npm run check:dist` | Fails if `dist/` differs from the committed copy, `dist/index.js` lacks `"use client";`, `dist/alerts.js` or a chunk it imports has it or reaches React, or a declaration imports CSS |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint over `.js`, `.ts` and `.tsx` |
 | `npm test` | Vitest unit tests |
