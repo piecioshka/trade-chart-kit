@@ -72,7 +72,7 @@ export interface ClosedBars {
   last: Candle | undefined;
 }
 
-export const closedBarsOf = (candles: Candle[]): ClosedBars => ({
+export const closedBarsOf = (candles: readonly Candle[]): ClosedBars => ({
   length: candles.length,
   first: candles.length > 1 ? candles[0] : undefined,
   last: candles.at(-2),

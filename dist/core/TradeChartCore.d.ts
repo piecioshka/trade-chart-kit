@@ -1,0 +1,106 @@
+import type { ChartPalette } from '../palette';
+import { type Candle, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
+import { type ChartExtensions, type ChartMarker, type ChartPriceLine, type CoreFeatures, type TradeChartEvents, type TradeChartOptions } from './types';
+/**
+ * The core candlestick chart on a container element: price, volume, time
+ * scale with time zone aware labels, crosshair, wheel zoom and the primitives of the core.
+ * Everything else (indicators, drawings, alerts) plugs in through `extensions`.
+ */
+export declare class TradeChartCore {
+    private readonly container;
+    private readonly events;
+    readonly extensions: ChartExtensions;
+    private readonly chart;
+    private readonly layer;
+    private candles;
+    private palette;
+    private display;
+    private texts;
+    private timeZone;
+    private timeframeSeconds;
+    private precision;
+    private chartType;
+    private features;
+    private readonly core;
+    private readonly markers;
+    private priceLines;
+    private readonly watermark;
+    private wheel;
+    private autoScale;
+    private latestVisible;
+    private readonly pointerHandlers;
+    private readonly keyHandlers;
+    private readonly wheelHandlers;
+    private readonly candleHandlers;
+    private readonly crosshairHandlers;
+    private readonly seriesHandlers;
+    private stopListening;
+    constructor(container: HTMLElement, options: TradeChartOptions, events?: TradeChartEvents);
+    setCandles(next: readonly Candle[]): void;
+    setPalette(palette: ChartPalette): void;
+    setDisplay(display: Partial<ChartDisplay>): void;
+    setTexts(texts: Partial<ChartTexts>): void;
+    setTimeZone(timeZone: string): void;
+    setTimeframe(seconds: number): void;
+    setPrecision(precision: number): void;
+    setChartType(type: ChartType): void;
+    setFeatures(features: Partial<CoreFeatures>): void;
+    setMarkers(markers: readonly ChartMarker[]): void;
+    setPriceLines(lines: readonly ChartPriceLine[]): void;
+    setAutoScale(autoScale: boolean): void;
+    /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
+    scrollToLatest(): void;
+    /**
+     * Puts the bar a moment falls in (the newest one at or before it, the oldest when there is
+     * none) in the middle of the view, keeping the zoom. A moment past the newest bar scrolls to
+     * the newest one.
+     */
+    goToTime(time: number): void;
+    /** Default zoom, newest bars in view and the price scale back on auto, at once. */
+    resetView(): void;
+    /** Shows the crosshair on the bar open at `time` (another chart's pointer), or hides it. */
+    showCrosshairAt(time: number | null): void;
+    /** The chart as an image, without the crosshair. */
+    screenshot(): HTMLCanvasElement;
+    /** The loaded bars as table columns: time in the chart's time zone, prices and volume. */
+    exportColumns(): {
+        header: string[];
+        rows: (string | number)[][];
+    };
+    destroy(): void;
+    private setUp;
+    private priceLook;
+    private createWatermark;
+    private createExtensions;
+    private listen;
+    /** An extension holds a press: no panning or zooming until it ends. */
+    private lockInput;
+    private hit;
+    private addPane;
+    private priceAt;
+    private timeAt;
+    /** The right margin in bars of the given width, the current one by default. */
+    private marginBars;
+    /** Other bars: everything is sent again, and older history keeps the view on the same bars. */
+    private replaceData;
+    private setClock;
+    private applyPalette;
+    /** Everything of the display that is not a color of the theme. */
+    private applyDisplay;
+    private applyScales;
+    /** The high/low lines and the bar countdown, by the display and the features. */
+    private applyExtras;
+    private applyTexts;
+    /** New formatter functions make the time scale redraw its labels. */
+    private applyLocalization;
+    private renderWatermark;
+    private syncWheel;
+    /** Dragging or zooming the price scale turns auto off without any event, so check after input. */
+    private reportAutoScale;
+    private reportLatestVisible;
+    private readonly onRange;
+    private readonly onCrosshairMove;
+    /** The time label under a pointer right of the newest bar. */
+    private showFutureTime;
+    private emitLatest;
+}

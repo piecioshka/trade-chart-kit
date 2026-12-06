@@ -27,7 +27,7 @@ export interface ClosedBars {
     /** The newest closed bar; the one after it is still forming. */
     last: Candle | undefined;
 }
-export declare const closedBarsOf: (candles: Candle[]) => ClosedBars;
+export declare const closedBarsOf: (candles: readonly Candle[]) => ClosedBars;
 export declare const sameClosedBars: (a: ClosedBars, b: ClosedBars) => boolean;
 /** The Heikin Ashi bar after `previous`, as `heikinAshi` builds the series. */
 export declare function nextHeikinAshi(previous: Candle | undefined, candle: Candle): Candle;

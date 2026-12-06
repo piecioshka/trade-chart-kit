@@ -1,3 +1,8 @@
 .tck-root {
   display: block;
 }
+
+/* The container of a `TradeChartCore`; the host sets its size. */
+.trade-chart {
+  position: relative;
+}

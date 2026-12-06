@@ -1,0 +1,221 @@
+import {
+  CandlestickSeries,
+  HistogramSeries,
+  type IChartApi,
+  type ISeriesApi,
+  type ISeriesPrimitive,
+  type PriceFormat,
+  type SeriesType,
+  type Time,
+} from 'lightweight-charts';
+import type { ChartPalette } from '../palette';
+import { scaleFormat } from '../math/chartControllerMath';
+import { RoundPricesPrimitive } from '../primitives/roundPrices';
+import type { Candle, ChartDisplay, ChartType } from '../types';
+import { PrimitiveRegistry } from './extensions';
+import {
+  HeikinAshiTail,
+  bar,
+  candleLook,
+  candlesShown,
+  createPriceSeries,
+  lastPriceLook,
+  lineLook,
+  priceData,
+  updatePriceSeries,
+  volumeBar,
+  type PriceColors,
+} from './priceSeries';
+
+/** What the price layer draws from: the core's current settings. */
+export interface PriceLook {
+  candles: readonly Candle[];
+  chartType: ChartType;
+  display: ChartDisplay;
+  palette: ChartPalette;
+  precision: number;
+  roundPrices: boolean;
+  volume: boolean;
+}
+
+/**
+ * The series of the price and the volume. The candle series stays on every chart type: it holds
+ * the core primitives, the markers and the price lines, and goes see-through while another series
+ * (`typeSeries`) draws the price. Extension primitives sit on whichever series draws it.
+ */
+export class PriceLayer {
+  readonly candleSeries: ISeriesApi<'Candlestick'>;
+  private typeSeries: ISeriesApi<SeriesType> | null = null;
+  private volume: ISeriesApi<'Histogram'> | null = null;
+  private readonly primitives = new PrimitiveRegistry();
+  private readonly roundPrices = new RoundPricesPrimitive();
+  private roundPricesAttached = false;
+  private readonly heikinAshiTail = new HeikinAshiTail();
+
+  constructor(
+    private readonly chart: IChartApi,
+    private readonly look: () => PriceLook,
+    private readonly onSeriesChange: (series: ISeriesApi<SeriesType>) => void,
+  ) {
+    this.candleSeries = chart.addSeries(CandlestickSeries, {});
+    this.primitives.moveTo(this.candleSeries);
+  }
+
+  /** The series that draws the price. */
+  priceSeries(): ISeriesApi<SeriesType> {
+    return this.typeSeries ?? this.candleSeries;
+  }
+
+  volumeSeries(): ISeriesApi<'Histogram'> | null {
+    return this.volume;
+  }
+
+  attachPrimitive(primitive: ISeriesPrimitive<Time>): () => void {
+    return this.primitives.attach(primitive);
+  }
+
+  colors(): PriceColors {
+    const { display, palette } = this.look();
+    return {
+      up: display.upColor ?? palette.up,
+      down: display.downColor ?? palette.down,
+      line: palette.line,
+    };
+  }
+
+  /** Every bar sent again. */
+  setData(): void {
+    const { candles, chartType, palette } = this.look();
+    this.candleSeries.setData(candles.map(bar));
+    this.typeSeries?.setData(priceData(chartType, candles, this.colors()));
+    this.volume?.setData(candles.map((candle) => volumeBar(candle, palette)));
+  }
+
+  /** Only the newest bar sent, after a tick or one more bar. */
+  updateTail(): void {
+    const { candles, chartType, palette } = this.look();
+    const last = candles.at(-1);
+    if (!last) return;
+    this.candleSeries.update(bar(last));
+    this.volume?.update(volumeBar(last, palette));
+    if (!this.typeSeries) return;
+    updatePriceSeries(
+      this.typeSeries,
+      chartType,
+      candles,
+      this.colors(),
+      this.heikinAshiTail,
+    );
+  }
+
+  /** The price format on the price series, with bold round prices if asked. */
+  applyFormat(): void {
+    const priceFormat = this.priceFormat();
+    this.candleSeries.applyOptions({ priceFormat });
+    this.typeSeries?.applyOptions({ priceFormat });
+  }
+
+  /** The series of the chart type built anew, for a new type or new colors. */
+  rebuild(): void {
+    const old = this.typeSeries;
+    const shown = this.priceSeries();
+    this.typeSeries = this.createTypeSeries();
+    // Extension primitives leave the old series before it leaves the chart.
+    this.primitives.moveTo(this.priceSeries());
+    if (old) this.chart.removeSeries(old);
+    this.applyLook();
+    const series = this.priceSeries();
+    if (series !== shown) this.onSeriesChange(series);
+  }
+
+  /** Candle colors and the last price line on whichever series shows the price. */
+  applyLook(): void {
+    const { chartType, display, palette } = this.look();
+    this.candleSeries.applyOptions(
+      candleLook(chartType, display, this.colors()),
+    );
+    const priceLine = lastPriceLook(display, palette.lastPriceLine);
+    this.candleSeries.applyOptions(
+      this.typeSeries
+        ? { priceLineVisible: false, lastValueVisible: false }
+        : priceLine,
+    );
+    this.typeSeries?.applyOptions({ ...priceLine, ...lineLook(chartType) });
+  }
+
+  /** The volume series and the round prices, added or removed as the features say. */
+  sync(): void {
+    this.syncVolume();
+    const { roundPrices } = this.look();
+    if (roundPrices === this.roundPricesAttached) return;
+    this.roundPricesAttached = roundPrices;
+    if (roundPrices) this.candleSeries.attachPrimitive(this.roundPrices);
+    else this.candleSeries.detachPrimitive(this.roundPrices);
+    this.applyFormat();
+  }
+
+  applyVolumeMargins(): void {
+    if (!this.volume) return;
+    const { display } = this.look();
+    this.chart.priceScale('volume').applyOptions({
+      scaleMargins: { top: 1 - display.volumeHeight / 100, bottom: 0 },
+    });
+  }
+
+  /** Volume bars again, in the colors of a new palette. */
+  repaintVolume(): void {
+    const { candles, palette } = this.look();
+    this.volume?.setData(candles.map((candle) => volumeBar(candle, palette)));
+  }
+
+  /** Detaches every primitive; `chart.remove()` does not call `detached()` on its own. */
+  detach(): void {
+    this.primitives.detachAll();
+    if (this.roundPricesAttached)
+      this.candleSeries.detachPrimitive(this.roundPrices);
+    this.roundPricesAttached = false;
+  }
+
+  private priceFormat(): PriceFormat {
+    const { precision } = this.look();
+    return this.roundPricesAttached
+      ? this.roundPrices.format(precision)
+      : scaleFormat(precision);
+  }
+
+  private createTypeSeries(): ISeriesApi<SeriesType> | null {
+    const { candles, chartType } = this.look();
+    if (candlesShown(chartType)) return null;
+    const series = createPriceSeries(
+      this.chart,
+      chartType,
+      this.colors(),
+      candles,
+    );
+    series.applyOptions({ priceFormat: this.priceFormat() });
+    series.setData(priceData(chartType, candles, this.colors()));
+    return series;
+  }
+
+  private syncVolume(): void {
+    const { volume, candles, palette } = this.look();
+    if (volume === (this.volume !== null)) return;
+    if (this.volume) {
+      this.chart.removeSeries(this.volume);
+      this.volume = null;
+      return;
+    }
+    this.volume = this.chart.addSeries(
+      HistogramSeries,
+      {
+        priceScaleId: 'volume',
+        priceFormat: { type: 'volume' },
+        lastValueVisible: false,
+        priceLineVisible: false,
+      },
+      0,
+    );
+    this.applyVolumeMargins();
+    this.volume.setData(candles.map((candle) => volumeBar(candle, palette)));
+  }
+}

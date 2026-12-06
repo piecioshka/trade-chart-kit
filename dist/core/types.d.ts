@@ -1,0 +1,98 @@
+import type { IChartApi, ISeriesApi, ISeriesPrimitive, MouseEventParams, SeriesType, Time } from 'lightweight-charts';
+import type { ChartPalette } from '../palette';
+import type { Candle, ChartDisplay, ChartTexts, ChartType, LineDash } from '../types';
+/** Step-1 switches; the core parts (time scale, crosshair, primitives) are always on. */
+export interface CoreFeatures {
+    /** Volume histogram under the price; default true. */
+    volume: boolean;
+    /** TradingView wheel zoom; false leaves the library's own wheel. Default true. */
+    wheelZoom: boolean;
+    highLow: boolean;
+    barCountdown: boolean;
+    roundPrices: boolean;
+    /** Text behind the candles, or null for none; default null. */
+    watermark: string | null;
+}
+export declare const DEFAULT_FEATURES: CoreFeatures;
+export interface TradeChartOptions {
+    palette: ChartPalette;
+    display?: Partial<ChartDisplay>;
+    texts?: Partial<ChartTexts>;
+    /** IANA name; default the zone of the browser. */
+    timeZone?: string;
+    timeframeSeconds: number;
+    precision: number;
+    /** Default `candles`. */
+    chartType?: ChartType;
+    features?: Partial<CoreFeatures>;
+}
+export interface CrosshairInfo {
+    /** The bar under the pointer, or the newest one when the pointer is off the bars. */
+    candle: Candle | null;
+    /** Bar time under the pointer, or null. */
+    time: number | null;
+}
+export interface TradeChartEvents {
+    onCrosshair?(info: CrosshairInfo): void;
+    /** The user's own pointer time, for other charts to follow; null when it leaves. */
+    onCrosshairTime?(time: number | null): void;
+    /** The view nears the oldest bar: time to load older history. */
+    onNeedMore?(): void;
+    onLatestVisible?(visible: boolean): void;
+    onAutoScaleChange?(autoScale: boolean): void;
+}
+export interface ChartMarker {
+    time: number;
+    position: 'aboveBar' | 'belowBar' | 'inBar';
+    shape: 'arrowUp' | 'arrowDown' | 'circle' | 'square';
+    color: string;
+    text?: string;
+}
+export interface ChartPriceLine {
+    id: string;
+    price: number;
+    color: string;
+    title?: string;
+    dash?: LineDash;
+    width?: number;
+}
+/** A pointer event on the chart in container pixels, with the time and price under it. */
+export interface PointerHit {
+    x: number;
+    y: number;
+    time: number | null;
+    price: number | null;
+    event: PointerEvent | MouseEvent;
+}
+export type PointerKind = 'down' | 'move' | 'up' | 'click' | 'dblclick';
+/** How new candles relate to the shown ones. */
+export type CandlesKind = 'reset' | 'tick' | 'append' | 'prepend';
+/**
+ * What a feature outside the core (indicators, drawings, alerts) plugs into. Every handler that
+ * returns `true` has handled the event, and the core skips its own default for it.
+ */
+export interface ChartExtensions {
+    readonly chart: IChartApi;
+    readonly container: HTMLElement;
+    /** The series that draws the price; it changes on `setChartType`. */
+    priceSeries(): ISeriesApi<SeriesType>;
+    volumeSeries(): ISeriesApi<'Histogram'> | null;
+    candles(): readonly Candle[];
+    /** Attached to the price series, and again to each new one after a rebuild. */
+    attachPrimitive(primitive: ISeriesPrimitive<Time>): () => void;
+    addPane(stretch?: number): {
+        index: number;
+        remove(): void;
+    };
+    onPointer(type: PointerKind, handler: (hit: PointerHit) => boolean | void): () => void;
+    onKey(handler: (event: KeyboardEvent) => boolean | void): () => void;
+    /** Runs before the core wheel zoom. */
+    onWheel(handler: (event: WheelEvent) => boolean | void): () => void;
+    onCandles(handler: (candles: readonly Candle[], kind: CandlesKind) => void): () => void;
+    onCrosshairMove(handler: (param: MouseEventParams) => void): () => void;
+    onPriceSeriesChange(handler: (series: ISeriesApi<SeriesType>) => void): () => void;
+    /** Price on the main pane at container pixels, or null outside it. */
+    priceAt(x: number, y: number): number | null;
+    /** Bar time at a container x, also right of the newest bar. */
+    timeAt(x: number): number | null;
+}

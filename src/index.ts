@@ -62,3 +62,18 @@ export {
   sessionBreakIndexes,
 } from './time/sessionBreaks';
 export { WeekendsPrimitive } from './time/weekends';
+export { TradeChartCore } from './core/TradeChartCore';
+export { DEFAULT_FEATURES } from './core/types';
+export type {
+  CandlesKind,
+  ChartExtensions,
+  ChartMarker,
+  ChartPriceLine,
+  CoreFeatures,
+  CrosshairInfo,
+  PointerHit,
+  PointerKind,
+  TradeChartEvents,
+  TradeChartOptions,
+} from './core/types';
+export { candlesKind } from './core/candleUpdates';
