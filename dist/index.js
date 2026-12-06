@@ -2003,88 +2003,76 @@ function Rn(e) {
 	]) if (Math.abs(e) >= t) return `${(e / t).toFixed(2)}${n}`;
 	return e.toFixed(2);
 }
-function zn(e, t) {
-	return `${e >= 0 ? "+" : ""}${e.toFixed(t)}`;
-}
-function Bn(e) {
-	return `${zn(e, 2)}%`;
+function zn(e) {
+	return `${e >= 0 ? "+" : ""}${e.toFixed(2)}%`;
 }
 // src/react/ChartLegend.tsx
-var Vn = "-";
+var Bn = "-";
 function $(e) {
-	let t = e.value === void 0 ? Vn : e.value.toFixed(e.digits);
+	let t = e.value === void 0 ? Bn : e.value.toFixed(e.digits);
 	return /* @__PURE__ */ _("span", { children: [
 		e.label,
 		" ",
 		/* @__PURE__ */ g("b", { children: t })
 	] });
 }
-function Hn(e, t, n) {
-	if (!e || t === null) return Vn;
-	let r = e.close - t, i = t ? r / t * 100 : 0;
-	return `${zn(r, n)} (${Bn(i)})`;
-}
-function Un({ candle: e, previousClose: t, precision: n, texts: r }) {
-	let i = t ?? e?.open ?? null, a = !e || i === null || e.close >= i;
+function Vn({ candle: e, precision: t, texts: n }) {
+	let r = e ? e.close - e.open : 0, i = e?.open ? r / e.open * 100 : 0;
 	return /* @__PURE__ */ _("div", {
 		className: "legend__ohlc",
-		"data-direction": a ? "up" : "down",
+		"data-direction": r >= 0 ? "up" : "down",
 		children: [
 			/* @__PURE__ */ g($, {
-				label: r.open,
+				label: n.open,
 				value: e?.open,
-				digits: n
+				digits: t
 			}),
 			/* @__PURE__ */ g($, {
-				label: r.high,
+				label: n.high,
 				value: e?.high,
-				digits: n
+				digits: t
 			}),
 			/* @__PURE__ */ g($, {
-				label: r.low,
+				label: n.low,
 				value: e?.low,
-				digits: n
+				digits: t
 			}),
 			/* @__PURE__ */ g($, {
-				label: r.close,
+				label: n.close,
 				value: e?.close,
-				digits: n
+				digits: t
 			}),
-			/* @__PURE__ */ g("b", {
-				className: "legend__change",
-				children: Hn(e, i, n)
-			}),
+			/* @__PURE__ */ g("b", { children: e ? zn(i) : Bn }),
 			/* @__PURE__ */ _("span", { children: [
-				r.volume,
+				n.volume,
 				" ",
-				/* @__PURE__ */ g("b", { children: e ? Rn(e.volume) : Vn })
+				/* @__PURE__ */ g("b", { children: e ? Rn(e.volume) : Bn })
 			] })
 		]
 	});
 }
-function Wn(e) {
+function Hn(e) {
 	return e.title === void 0 && e.instrument === void 0 ? null : /* @__PURE__ */ _("div", {
 		className: "legend__title",
-		children: [e.title !== void 0 && /* @__PURE__ */ g("strong", { children: e.title }), e.instrument !== void 0 && /* @__PURE__ */ g("span", {
+		children: [e.title !== void 0 && /* @__PURE__ */ g("strong", { children: e.title }), e.instrument !== void 0 && /* @__PURE__ */ _("span", {
 			className: "legend__instrument",
-			children: e.instrument
+			children: ["· ", e.instrument]
 		})]
 	});
 }
-function Gn(e) {
+function Un(e) {
 	let { collapsed: t } = e, n = t ? e.texts.expand : e.texts.collapse;
 	return /* @__PURE__ */ g("div", {
 		className: "legend",
 		children: /* @__PURE__ */ _("div", {
 			className: "legend__head",
 			children: [
-				/* @__PURE__ */ g(Wn, {
+				/* @__PURE__ */ g(Hn, {
 					title: e.title,
 					instrument: e.instrument
 				}),
-				!t && /* @__PURE__ */ g(Un, {
+				!t && /* @__PURE__ */ g(Vn, {
 					candle: e.info.candle ?? e.last,
-					previousClose: e.previousClose,
 					precision: e.precision,
 					texts: e.texts
 				}),
@@ -2102,20 +2090,20 @@ function Gn(e) {
 	});
 }
 // src/react/useTradeChart.ts
-var Kn = {
+var Wn = {
 	candle: null,
 	time: null
 };
-function qn(e) {
+function Gn(e) {
 	return e === void 0 || e === "dark" ? y.dark : e === "light" ? y.light : e;
 }
-function Jn(e, t) {
-	let [n, r] = h(Kn), [i, a] = h(null), o = m(t);
+function Kn(e, t) {
+	let [n, r] = h(Wn), [i, a] = h(null), o = m(t);
 	return o.current = t, p(() => {
 		let t = e.current;
 		if (!t) return;
 		let n = o.current, i = new Ln(t, {
-			palette: qn(n.theme),
+			palette: Gn(n.theme),
 			display: n.display,
 			texts: n.texts,
 			timeZone: n.timeZone,
@@ -2135,10 +2123,10 @@ function Jn(e, t) {
 		return a(i), n.onReady?.(i), () => {
 			s.forEach((e) => e()), a(null), i.destroy();
 		};
-	}, [e]), Yn(i, t), n;
+	}, [e]), qn(i, t), n;
 }
-function Yn(e, t) {
-	p(() => e?.setPalette(qn(t.theme)), [e, t.theme]), p(() => {
+function qn(e, t) {
+	p(() => e?.setPalette(Gn(t.theme)), [e, t.theme]), p(() => {
 		t.timeZone !== void 0 && e?.setTimeZone(t.timeZone);
 	}, [e, t.timeZone]), p(() => e?.setTimeframe(t.timeframe), [e, t.timeframe]), p(() => e?.setPrecision(t.precision), [e, t.precision]), p(() => {
 		t.chartType !== void 0 && e?.setChartType(t.chartType);
@@ -2151,26 +2139,16 @@ function Yn(e, t) {
 	}, [e, t.features]), p(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), p(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), p(() => e?.setCandles(t.candles), [e, t.candles]);
 }
 // src/react/TradeChart.tsx
-function Xn(e, t) {
-	let n = 0, r = e.length - 1;
-	for (; n <= r;) {
-		let i = Math.floor((n + r) / 2), a = e[i]?.time ?? 0;
-		if (a === t) return i;
-		a < t ? n = i + 1 : r = i - 1;
-	}
-	return -1;
-}
-function Zn(e) {
-	let t = m(null), [n, r] = h(!1), i = Jn(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null, c = i.candle ? Xn(a, i.candle.time) : -1, l = c < 0 ? a.at(-2) : a[c - 1];
+function Jn(e) {
+	let t = m(null), [n, r] = h(!1), i = Kn(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null;
 	return /* @__PURE__ */ _("div", {
 		className: ["trade-chart-host", e.className].filter(Boolean).join(" "),
 		children: [/* @__PURE__ */ g("div", {
 			ref: t,
 			className: "trade-chart-host__canvas"
-		}), o !== !1 && /* @__PURE__ */ g(Gn, {
+		}), o !== !1 && /* @__PURE__ */ g(Un, {
 			info: i,
 			last: s,
-			previousClose: l?.close ?? null,
 			precision: e.precision,
 			texts: {
 				...se.legend,
@@ -2184,5 +2162,5 @@ function Zn(e) {
 	});
 }
 // src/index.ts
-var Qn = "0.0.0";
-export { Ze as BarCountdownPrimitive, y as CHART_PALETTES, ut as CHART_TYPES, lt as CHART_TYPE_GROUPS, Gn as ChartLegend, oe as DEFAULT_DISPLAY, Tn as DEFAULT_FEATURES, se as DEFAULT_TEXTS, Re as FIGURE_SPACE, bt as FUTURE_SHARE, Qe as FutureTimeLabel, tt as HighLowLines, vt as MAX_WHEEL_STEP, yt as MIN_VISIBLE_BARS, ct as PriceZoom, it as RoundPricesPrimitive, Vt as SessionBreaksPrimitive, Le as TimeLabels, Zn as TradeChart, Ln as TradeChartCore, Qn as VERSION, _t as WHEEL_ZOOM, gt as WHEEL_ZOOM_RATE, Lt as WeekendsPrimitive, Ge as averageClose, $e as barsInRange, qe as candleUpdateKind, Ht as candlesKind, At as clampRight, L as closedBarsOf, v as colorWithOpacity, ae as contrastText, ht as createCrosshairBus, jt as cursorLogical, Ke as extrapolateTime, H as formatCountdown, C as formatDateTime, Dt as futureLimit, zt as hasSessionBreaks, W as heikinAshi, et as highLow, dt as isChartType, U as labelTextColor, de as localDayStart, pt as logicalToX, ne as mix, We as nextHeikinAshi, ze as padPrice, rt as roundPrices, Ue as sameClosedBars, Be as scaleFormat, Bt as sessionBreakIndexes, R as timeToSeconds, I as toLineWidth, Jn as useTradeChart, Et as wheelIntent, Tt as wheelPixels, mt as xToLogical, ue as zoneOffsetSeconds, He as zoomPriceRange, kt as zoomSpan };
+var Yn = "0.0.0";
+export { Ze as BarCountdownPrimitive, y as CHART_PALETTES, ut as CHART_TYPES, lt as CHART_TYPE_GROUPS, Un as ChartLegend, oe as DEFAULT_DISPLAY, Tn as DEFAULT_FEATURES, se as DEFAULT_TEXTS, Re as FIGURE_SPACE, bt as FUTURE_SHARE, Qe as FutureTimeLabel, tt as HighLowLines, vt as MAX_WHEEL_STEP, yt as MIN_VISIBLE_BARS, ct as PriceZoom, it as RoundPricesPrimitive, Vt as SessionBreaksPrimitive, Le as TimeLabels, Jn as TradeChart, Ln as TradeChartCore, Yn as VERSION, _t as WHEEL_ZOOM, gt as WHEEL_ZOOM_RATE, Lt as WeekendsPrimitive, Ge as averageClose, $e as barsInRange, qe as candleUpdateKind, Ht as candlesKind, At as clampRight, L as closedBarsOf, v as colorWithOpacity, ae as contrastText, ht as createCrosshairBus, jt as cursorLogical, Ke as extrapolateTime, H as formatCountdown, C as formatDateTime, Dt as futureLimit, zt as hasSessionBreaks, W as heikinAshi, et as highLow, dt as isChartType, U as labelTextColor, de as localDayStart, pt as logicalToX, ne as mix, We as nextHeikinAshi, ze as padPrice, rt as roundPrices, Ue as sameClosedBars, Be as scaleFormat, Bt as sessionBreakIndexes, R as timeToSeconds, I as toLineWidth, Kn as useTradeChart, Et as wheelIntent, Tt as wheelPixels, mt as xToLogical, ue as zoneOffsetSeconds, He as zoomPriceRange, kt as zoomSpan };

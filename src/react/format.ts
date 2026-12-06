@@ -11,12 +11,7 @@ export function formatVolume(value: number): string {
   return value.toFixed(2);
 }
 
-/** A signed value with a fixed number of decimals, e.g. `+0.50`. */
-export function formatSigned(value: number, digits: number): string {
-  return `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
-}
-
 /** A signed percentage with 2 decimals, e.g. `+0.63%`. Same format as the legend. */
 export function formatPercent(value: number): string {
-  return `${formatSigned(value, 2)}%`;
+  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
 }

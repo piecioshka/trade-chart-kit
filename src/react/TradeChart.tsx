@@ -42,20 +42,6 @@ export interface TradeChartProps extends TradeChartEvents {
   className?: string;
 }
 
-/** Index of the bar at `time`, or -1; the bars are sorted by time. */
-function indexAt(candles: readonly Candle[], time: number): number {
-  let low = 0;
-  let high = candles.length - 1;
-  while (low <= high) {
-    const middle = Math.floor((low + high) / 2);
-    const value = candles[middle]?.time ?? 0;
-    if (value === time) return middle;
-    if (value < time) low = middle + 1;
-    else high = middle - 1;
-  }
-  return -1;
-}
-
 /** The candlestick chart with its legend. The host sets the size through `className`. */
 export function TradeChart(props: TradeChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,8 +49,6 @@ export function TradeChart(props: TradeChartProps) {
   const info = useTradeChart(containerRef, props);
   const { candles, legend } = props;
   const last = candles.at(-1) ?? null;
-  const shownIndex = info.candle ? indexAt(candles, info.candle.time) : -1;
-  const previous = shownIndex < 0 ? candles.at(-2) : candles[shownIndex - 1];
 
   return (
     <div
@@ -77,7 +61,6 @@ export function TradeChart(props: TradeChartProps) {
         <ChartLegend
           info={info}
           last={last}
-          previousClose={previous?.close ?? null}
           precision={props.precision}
           texts={{ ...DEFAULT_TEXTS.legend, ...props.texts?.legend }}
           title={legend?.title}

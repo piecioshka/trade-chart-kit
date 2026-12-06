@@ -4,8 +4,6 @@ export interface ChartLegendProps {
     info: CrosshairInfo;
     /** The newest bar, shown while the pointer is off the bars. */
     last: Candle | null;
-    /** Close of the bar before the shown one; the change is measured against it. */
-    previousClose: number | null;
     precision: number;
     texts: ChartTexts['legend'];
     title?: string;

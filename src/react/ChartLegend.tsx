@@ -1,6 +1,6 @@
 import type { CrosshairInfo } from '../core/types';
 import type { Candle, ChartTexts } from '../types';
-import { formatPercent, formatSigned, formatVolume } from './format';
+import { formatPercent, formatVolume } from './format';
 
 /** What the legend shows when there is no bar to describe. */
 const PLACEHOLDER = '-';
@@ -9,8 +9,6 @@ export interface ChartLegendProps {
   info: CrosshairInfo;
   /** The newest bar, shown while the pointer is off the bars. */
   last: Candle | null;
-  /** Close of the bar before the shown one; the change is measured against it. */
-  previousClose: number | null;
   precision: number;
   texts: ChartTexts['legend'];
   title?: string;
@@ -21,7 +19,6 @@ export interface ChartLegendProps {
 
 interface ValuesProps {
   candle: Candle | null;
-  previousClose: number | null;
   precision: number;
   texts: ChartTexts['legend'];
 }
@@ -40,27 +37,17 @@ function Price(props: {
   );
 }
 
-function changeText(
-  candle: Candle | null,
-  base: number | null,
-  precision: number,
-): string {
-  if (!candle || base === null) return PLACEHOLDER;
-  const change = candle.close - base;
-  const percent = base ? (change / base) * 100 : 0;
-  return `${formatSigned(change, precision)} (${formatPercent(percent)})`;
-}
-
-function Values({ candle, previousClose, precision, texts }: ValuesProps) {
-  const base = previousClose ?? candle?.open ?? null;
-  const up = !candle || base === null || candle.close >= base;
+function Values({ candle, precision, texts }: ValuesProps) {
+  // The change is close against open.
+  const change = candle ? candle.close - candle.open : 0;
+  const percent = candle?.open ? (change / candle.open) * 100 : 0;
   return (
-    <div className="legend__ohlc" data-direction={up ? 'up' : 'down'}>
+    <div className="legend__ohlc" data-direction={change >= 0 ? 'up' : 'down'}>
       <Price label={texts.open} value={candle?.open} digits={precision} />
       <Price label={texts.high} value={candle?.high} digits={precision} />
       <Price label={texts.low} value={candle?.low} digits={precision} />
       <Price label={texts.close} value={candle?.close} digits={precision} />
-      <b className="legend__change">{changeText(candle, base, precision)}</b>
+      <b>{candle ? formatPercent(percent) : PLACEHOLDER}</b>
       <span>
         {texts.volume}{' '}
         <b>{candle ? formatVolume(candle.volume) : PLACEHOLDER}</b>
@@ -75,7 +62,7 @@ function Title(props: { title?: string; instrument?: string }) {
     <div className="legend__title">
       {props.title !== undefined && <strong>{props.title}</strong>}
       {props.instrument !== undefined && (
-        <span className="legend__instrument">{props.instrument}</span>
+        <span className="legend__instrument">· {props.instrument}</span>
       )}
     </div>
   );
@@ -93,7 +80,6 @@ export function ChartLegend(props: ChartLegendProps) {
         {!collapsed && (
           <Values
             candle={props.info.candle ?? props.last}
-            previousClose={props.previousClose}
             precision={props.precision}
             texts={props.texts}
           />

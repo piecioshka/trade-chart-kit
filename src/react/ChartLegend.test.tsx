@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TEXTS } from '../types';
 import { ChartLegend, type ChartLegendProps } from './ChartLegend';
+import { TradeChart } from './TradeChart';
+
+// The core needs a real canvas; the legend wiring is what these tests look at.
+vi.mock('./useTradeChart', () => ({
+  useTradeChart: () => ({ candle: null, time: null }),
+}));
 
 afterEach(cleanup);
 
 const BASE: ChartLegendProps = {
   info: { candle: null, time: null },
   last: null,
-  previousClose: null,
   precision: 2,
   texts: DEFAULT_TEXTS.legend,
   collapsed: false,
@@ -20,7 +25,7 @@ const flat = (element: Element | null) =>
   (element?.textContent ?? '').replace(/\s+/g, '');
 
 describe('ChartLegend', () => {
-  it('shows OHLC, change against the previous close and volume', () => {
+  it('shows OHLC, the change of the bar (close against open) and volume', () => {
     const candle = {
       time: 1,
       open: 80,
@@ -30,10 +35,10 @@ describe('ChartLegend', () => {
       volume: 1200,
     };
     const { container } = render(
-      <ChartLegend {...BASE} info={{ candle, time: 1 }} previousClose={80} />,
+      <ChartLegend {...BASE} info={{ candle, time: 1 }} />,
     );
     expect(flat(container.querySelector('.legend__ohlc'))).toBe(
-      'O80.00H81.00L79.50C80.50+0.50(+0.63%)Vol1.20K',
+      'O80.00H81.00L79.50C80.50+0.63%Vol1.20K',
     );
   });
 
@@ -54,5 +59,47 @@ describe('ChartLegend', () => {
     );
     rerender(<ChartLegend {...BASE} last={last} collapsed />);
     expect(container.querySelector('.legend__ohlc')).toBeNull();
+  });
+
+  it('prefixes the instrument like the reference legend', () => {
+    const { container } = render(
+      <ChartLegend {...BASE} title="BRN" instrument="Brent crude oil" />,
+    );
+    expect(container.querySelector('.legend__instrument')?.textContent).toBe(
+      '· Brent crude oil',
+    );
+  });
+
+  it('takes the button label from the texts and toggles', () => {
+    const texts = {
+      ...DEFAULT_TEXTS.legend,
+      collapse: 'Zwin',
+      expand: 'Rozwin',
+    };
+    const onToggle = vi.fn();
+    const { getByRole, rerender } = render(
+      <ChartLegend {...BASE} texts={texts} onToggle={onToggle} />,
+    );
+    const button = getByRole('button');
+    expect(button.getAttribute('aria-label')).toBe('Zwin');
+    expect(button.getAttribute('title')).toBe('Zwin');
+    fireEvent.click(button);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    rerender(<ChartLegend {...BASE} texts={texts} collapsed />);
+    expect(getByRole('button').getAttribute('aria-label')).toBe('Rozwin');
+  });
+});
+
+describe('TradeChart legend prop', () => {
+  const props = { candles: [], timeframe: 60, precision: 2 };
+
+  it('renders the legend by default', () => {
+    const { container } = render(<TradeChart {...props} />);
+    expect(container.querySelector('.legend')).not.toBeNull();
+  });
+
+  it('renders no legend for legend={false}', () => {
+    const { container } = render(<TradeChart {...props} legend={false} />);
+    expect(container.querySelector('.legend')).toBeNull();
   });
 });
