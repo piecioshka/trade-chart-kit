@@ -81,6 +81,16 @@ export interface ChartDisplay {
   /** Width and style of the line chart types (line, step, area, baseline). */
   lineChartWidth: number;
   lineChartDash: LineDash;
+  /** Lines of the price alerts; the "+" by the price scale stays when they are hidden. */
+  alertLines: boolean;
+  alertLineWidth: number;
+  alertLineDash: LineDash;
+}
+
+/** A price the host watches; the chart draws a line there. */
+export interface ChartAlert {
+  id: string;
+  price: number;
 }
 
 export const DEFAULT_DISPLAY: ChartDisplay = {
@@ -121,6 +131,9 @@ export const DEFAULT_DISPLAY: ChartDisplay = {
   lastPriceLineDash: 'dashed',
   lineChartWidth: 2,
   lineChartDash: 'solid',
+  alertLines: true,
+  alertLineWidth: 1,
+  alertLineDash: 'dashed',
 };
 
 /** Words the chart writes itself; the host passes its own language. */

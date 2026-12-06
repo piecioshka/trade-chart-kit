@@ -10,11 +10,13 @@ import {
   type SeriesType,
   type Time,
 } from 'lightweight-charts';
+import { AlertsFeature } from '../alerts/alertsFeature';
 import type { ChartPalette } from '../palette';
 import {
   DEFAULT_DISPLAY,
   DEFAULT_TEXTS,
   type Candle,
+  type ChartAlert,
   type ChartDisplay,
   type ChartTexts,
   type ChartType,
@@ -90,6 +92,7 @@ export class TradeChartCore {
   private features: CoreFeatures;
   private readonly core: CorePrimitives;
   private readonly markers: ISeriesMarkersPluginApi<Time>;
+  private readonly alerts: AlertsFeature;
   private priceLines: IPriceLine[] = [];
   private readonly watermark: ReturnType<typeof createTextWatermark<Time>>;
   private wheel: WheelZoom | null = null;
@@ -136,7 +139,7 @@ export class TradeChartCore {
       autoScale: false,
     });
     this.watermark = this.createWatermark();
-    this.extensions = this.createExtensions();
+    [this.extensions, this.alerts] = this.createWiring();
     this.setUp();
   }
 
@@ -158,6 +161,7 @@ export class TradeChartCore {
     if (JSON.stringify(palette) === JSON.stringify(this.palette)) return;
     this.palette = palette;
     this.applyPalette();
+    this.alerts.refresh();
   }
 
   setDisplay(display: Partial<ChartDisplay>): void {
@@ -165,6 +169,7 @@ export class TradeChartCore {
     // Hidden weekends move the labels and the breaks, and drop the shading.
     if ('offSessionBars' in display) this.setClock();
     this.applyDisplay();
+    this.alerts.refresh();
     if ('upColor' in display || 'downColor' in display) this.applyPalette();
   }
 
@@ -205,6 +210,7 @@ export class TradeChartCore {
     this.syncWheel();
     this.applyExtras();
     this.renderWatermark();
+    this.alerts.sync(this.features.priceAlerts);
   }
 
   setMarkers(markers: readonly ChartMarker[]): void {
@@ -240,6 +246,19 @@ export class TradeChartCore {
         axisLabelVisible: true,
       }),
     );
+  }
+
+  setAlerts(alerts: readonly ChartAlert[]): void {
+    this.alerts.setAlerts(alerts);
+  }
+
+  setSelectedAlert(id: string | null): void {
+    this.alerts.setSelected(id);
+  }
+
+  /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
+  alertIdAt(y: number): string | null {
+    return this.alerts.alertIdAt(y);
   }
 
   setAutoScale(autoScale: boolean): void {
@@ -335,6 +354,7 @@ export class TradeChartCore {
     this.input.stop();
     this.wheel?.detach();
     this.wheel = null;
+    this.alerts.sync(false);
     this.layer.detach();
     this.core.detach();
     this.markers.detach();
@@ -358,6 +378,7 @@ export class TradeChartCore {
     this.layer.sync();
     this.applyPalette();
     this.applyDisplay();
+    this.alerts.sync(this.features.priceAlerts);
     // The series of a chart type other than candles, built once here; themes only recolor it.
     this.layer.rebuild();
     this.applyTexts();
@@ -412,6 +433,28 @@ export class TradeChartCore {
       timeAt: (x) => this.timeAt(x),
       releaseInput: () => this.input.release(),
     };
+  }
+
+  /**
+   * The extensions, and the alerts feature on them. It registers its pointer handlers here,
+   * before any host handler: a press on an alert line is the alerts' alone.
+   */
+  private createWiring(): [ChartExtensions, AlertsFeature] {
+    const extensions = this.createExtensions();
+    return [extensions, this.createAlerts(extensions)];
+  }
+
+  private createAlerts(extensions: ChartExtensions): AlertsFeature {
+    return new AlertsFeature({
+      extensions,
+      events: () => this.events,
+      state: () => ({
+        palette: this.palette,
+        display: this.display,
+        precision: this.precision,
+        paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
+      }),
+    });
   }
 
   private listen(): { stop(): void; release(): void } {

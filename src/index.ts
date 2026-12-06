@@ -5,6 +5,7 @@ export type { ChartPalette } from './palette';
 export { DEFAULT_DISPLAY, DEFAULT_TEXTS, HIGH_LOW_RANGES } from './types';
 export type {
   Candle,
+  ChartAlert,
   ChartDisplay,
   ChartTexts,
   ChartTime,

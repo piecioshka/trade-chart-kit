@@ -1,6 +1,6 @@
 import type { IChartApi, ISeriesApi, ISeriesPrimitive, MouseEventParams, SeriesType, Time } from 'lightweight-charts';
 import type { ChartPalette } from '../palette';
-import type { Candle, ChartDisplay, ChartTexts, ChartType, LineDash } from '../types';
+import type { Candle, ChartAlert, ChartDisplay, ChartTexts, ChartType, LineDash } from '../types';
 /** Step-1 switches; the core parts (time scale, crosshair, primitives) are always on. */
 export interface CoreFeatures {
     /** Volume histogram under the price; default true. */
@@ -15,6 +15,8 @@ export interface CoreFeatures {
     roundPrices: boolean;
     /** Text behind the candles, or null for none; default null. */
     watermark: string | null;
+    /** Price alert lines with the "+" by the price scale; default false. */
+    priceAlerts: boolean;
 }
 export declare const DEFAULT_FEATURES: CoreFeatures;
 export interface TradeChartOptions {
@@ -43,6 +45,20 @@ export interface TradeChartEvents {
     onNeedMore?(): void;
     onLatestVisible?(visible: boolean): void;
     onAutoScaleChange?(autoScale: boolean): void;
+    /** The "+" by the price scale was clicked; `time` is the bar under `x`, the newest when none. */
+    onAlertPlus?(at: {
+        time: number;
+        price: number;
+        x: number;
+        y: number;
+    }): void;
+    onAlertRemove?(id: string): void;
+    onAlertMove?(id: string, price: number): void;
+    onAlertSelect?(id: string | null): void;
+    /** Double-click on an alert line. */
+    onAlertEdit?(id: string): void;
+    /** Text of the hover label; default `Alert <price>`. */
+    alertLabel?(alert: ChartAlert): string;
 }
 export interface ChartMarker {
     time: number;

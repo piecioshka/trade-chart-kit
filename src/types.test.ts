@@ -25,3 +25,14 @@ describe('defaults', () => {
     });
   });
 });
+
+describe('alert defaults', () => {
+  it('shows dashed one pixel alert lines and keeps alerts off', () => {
+    expect(DEFAULT_DISPLAY).toMatchObject({
+      alertLines: true,
+      alertLineWidth: 1,
+      alertLineDash: 'dashed',
+    });
+    expect(DEFAULT_FEATURES.priceAlerts).toBe(false);
+  });
+});

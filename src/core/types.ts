@@ -9,6 +9,7 @@ import type {
 import type { ChartPalette } from '../palette';
 import type {
   Candle,
+  ChartAlert,
   ChartDisplay,
   ChartTexts,
   ChartType,
@@ -29,6 +30,8 @@ export interface CoreFeatures {
   roundPrices: boolean;
   /** Text behind the candles, or null for none; default null. */
   watermark: string | null;
+  /** Price alert lines with the "+" by the price scale; default false. */
+  priceAlerts: boolean;
 }
 
 export const DEFAULT_FEATURES: CoreFeatures = {
@@ -38,6 +41,7 @@ export const DEFAULT_FEATURES: CoreFeatures = {
   barCountdown: true,
   roundPrices: true,
   watermark: null,
+  priceAlerts: false,
 };
 
 export interface TradeChartOptions {
@@ -68,6 +72,15 @@ export interface TradeChartEvents {
   onNeedMore?(): void;
   onLatestVisible?(visible: boolean): void;
   onAutoScaleChange?(autoScale: boolean): void;
+  /** The "+" by the price scale was clicked; `time` is the bar under `x`, the newest when none. */
+  onAlertPlus?(at: { time: number; price: number; x: number; y: number }): void;
+  onAlertRemove?(id: string): void;
+  onAlertMove?(id: string, price: number): void;
+  onAlertSelect?(id: string | null): void;
+  /** Double-click on an alert line. */
+  onAlertEdit?(id: string): void;
+  /** Text of the hover label; default `Alert <price>`. */
+  alertLabel?(alert: ChartAlert): string;
 }
 
 export interface ChartMarker {

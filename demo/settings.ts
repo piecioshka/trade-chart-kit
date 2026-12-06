@@ -33,6 +33,7 @@ export const FEATURE_TOGGLES: Record<FeatureToggle, string> = {
   highLow: 'High and low lines',
   barCountdown: 'Bar countdown',
   roundPrices: 'Round prices',
+  priceAlerts: 'Price alerts',
 };
 
 export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {
@@ -51,6 +52,7 @@ export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {
   lastPriceLabel: 'Last price label',
   barCountdown: 'Countdown label',
   highLow: 'High and low',
+  alertLines: 'Alert lines',
 };
 
 interface NumberRange {
@@ -66,6 +68,7 @@ export const DISPLAY_NUMBERS: Record<DisplayNumber, NumberRange> = {
   sessionBreakWidth: { label: 'Session break width', min: 1, max: 4 },
   lastPriceLineWidth: { label: 'Last price line width', min: 1, max: 4 },
   lineChartWidth: { label: 'Line chart width', min: 1, max: 4 },
+  alertLineWidth: { label: 'Alert line width', min: 1, max: 4 },
   volumeHeight: { label: 'Volume height (%)', min: 0, max: 60 },
   weekendOpacity: { label: 'Weekend opacity (%)', min: 0, max: 100 },
   marginTop: { label: 'Margin top (%)', min: 0, max: 40 },
@@ -80,6 +83,7 @@ export const DISPLAY_DASHES: Record<DisplayDash, string> = {
   sessionBreakDash: 'Session break dash',
   lastPriceLineDash: 'Last price line dash',
   lineChartDash: 'Line chart dash',
+  alertLineDash: 'Alert line dash',
 };
 
 export const DISPLAY_COLORS: Record<DisplayColor, string> = {

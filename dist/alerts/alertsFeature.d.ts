@@ -1,0 +1,48 @@
+import type { ISeriesPrimitive, Time } from 'lightweight-charts';
+import { type ChartPalette } from '../palette';
+import type { ChartExtensions, TradeChartEvents } from '../core/types';
+import type { ChartAlert, ChartDisplay } from '../types';
+import { UserPriceAlerts, type UserPriceAlertsColors, type UserPriceAlertsOptions } from './plugin/user-price-alerts';
+/** The part of the plugin the feature drives. */
+export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt'> & ISeriesPrimitive<Time>;
+/** What the feature reads from the core at the moment it needs it. */
+export interface AlertsState {
+    palette: ChartPalette;
+    display: ChartDisplay;
+    precision: number;
+    /** Height of the main pane in pixels. */
+    paneHeight: number;
+}
+export interface AlertsFeatureOptions {
+    extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'>;
+    events(): TradeChartEvents;
+    state(): AlertsState;
+    /** Builds the plugin; replaceable in tests. */
+    createPlugin?(options: UserPriceAlertsOptions): AlertsPlugin;
+}
+export declare function alertColors(palette: ChartPalette): UserPriceAlertsColors;
+/** The alerts whose lines are drawn: none when the lines are hidden. */
+export declare function visibleAlerts(alerts: readonly ChartAlert[], display: Pick<ChartDisplay, 'alertLines'>): ChartAlert[];
+/**
+ * Price alert lines on the main pane. The pointer handlers are registered when the feature is
+ * created, so they run before any handler of the host, and a press or double-click on a line
+ * is theirs alone: the chart does not pan and later handlers do not see it.
+ */
+export declare class AlertsFeature {
+    private readonly options;
+    private plugin;
+    private detach;
+    private alerts;
+    private selected;
+    constructor(options: AlertsFeatureOptions);
+    /** Attaches or detaches the plugin; the same state twice does nothing. */
+    sync(enabled: boolean): void;
+    setAlerts(alerts: readonly ChartAlert[]): void;
+    setSelected(id: string | null): void;
+    /** Colors, line style and lines again, after the palette or the display changed. */
+    refresh(): void;
+    /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
+    alertIdAt(y: number): string | null;
+    private onLine;
+    private pluginOptions;
+}

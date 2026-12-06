@@ -2,7 +2,7 @@ export declare const VERSION: string;
 export { CHART_PALETTES, colorWithOpacity, contrastText, mix } from './palette';
 export type { ChartPalette } from './palette';
 export { DEFAULT_DISPLAY, DEFAULT_TEXTS, HIGH_LOW_RANGES } from './types';
-export type { Candle, ChartDisplay, ChartTexts, ChartTime, ChartType, HighLowRange, LineDash, ScaleMode, } from './types';
+export type { Candle, ChartAlert, ChartDisplay, ChartTexts, ChartTime, ChartType, HighLowRange, LineDash, ScaleMode, } from './types';
 export { formatDateTime, localDayStart, zoneOffsetSeconds, } from './time/timeZone';
 export { TimeLabels } from './primitives/timeLabels';
 export { FutureTimeLabel } from './primitives/futureTimeLabel';

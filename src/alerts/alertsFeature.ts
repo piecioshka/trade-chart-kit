@@ -1,0 +1,165 @@
+import type { ISeriesPrimitive, Time } from 'lightweight-charts';
+import { mix, type ChartPalette } from '../palette';
+import type {
+  ChartExtensions,
+  PointerHit,
+  TradeChartEvents,
+} from '../core/types';
+import { dashPattern } from '../render/dash';
+import type { ChartAlert, ChartDisplay } from '../types';
+import {
+  UserPriceAlerts,
+  type UserPriceAlertsColors,
+  type UserPriceAlertsOptions,
+} from './plugin/user-price-alerts';
+
+/** The part of the plugin the feature drives. */
+export type AlertsPlugin = Pick<
+  UserPriceAlerts,
+  'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt'
+> &
+  ISeriesPrimitive<Time>;
+
+/** What the feature reads from the core at the moment it needs it. */
+export interface AlertsState {
+  palette: ChartPalette;
+  display: ChartDisplay;
+  precision: number;
+  /** Height of the main pane in pixels. */
+  paneHeight: number;
+}
+
+export interface AlertsFeatureOptions {
+  extensions: Pick<
+    ChartExtensions,
+    'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'
+  >;
+  events(): TradeChartEvents;
+  state(): AlertsState;
+  /** Builds the plugin; replaceable in tests. */
+  createPlugin?(options: UserPriceAlertsOptions): AlertsPlugin;
+}
+
+export function alertColors(palette: ChartPalette): UserPriceAlertsColors {
+  return {
+    main: palette.alert,
+    hover: palette.alert,
+    onMain: '#ffffff',
+    labelBackground: palette.alertLabel.background,
+    labelText: palette.alertLabel.text,
+    removeHover: palette.alertLabel.removeHover,
+    divider: palette.alertLabel.divider,
+    marker: palette.alertMarker,
+    button: palette.crosshairLabel,
+    buttonHover: mix(palette.crosshairLabel, 0.15),
+  };
+}
+
+/** The alerts whose lines are drawn: none when the lines are hidden. */
+export function visibleAlerts(
+  alerts: readonly ChartAlert[],
+  display: Pick<ChartDisplay, 'alertLines'>,
+): ChartAlert[] {
+  return display.alertLines
+    ? alerts.map(({ id, price }) => ({ id, price }))
+    : [];
+}
+
+/**
+ * Price alert lines on the main pane. The pointer handlers are registered when the feature is
+ * created, so they run before any handler of the host, and a press or double-click on a line
+ * is theirs alone: the chart does not pan and later handlers do not see it.
+ */
+export class AlertsFeature {
+  private plugin: AlertsPlugin | null = null;
+  private detach: (() => void) | null = null;
+  private alerts: readonly ChartAlert[] = [];
+  private selected: string | null = null;
+
+  constructor(private readonly options: AlertsFeatureOptions) {
+    const { onPointer } = options.extensions;
+    onPointer('down', (hit) => this.onLine(hit) !== null);
+    onPointer('dblclick', (hit) => {
+      const id = this.onLine(hit);
+      if (id === null) return false;
+      this.options.events().onAlertEdit?.(id);
+      return true;
+    });
+  }
+
+  /** Attaches or detaches the plugin; the same state twice does nothing. */
+  sync(enabled: boolean): void {
+    if (enabled === (this.plugin !== null)) return;
+    if (!enabled) {
+      this.detach?.();
+      this.detach = null;
+      this.plugin = null;
+      return;
+    }
+    const plugin = (this.options.createPlugin ?? defaultPlugin)(
+      this.pluginOptions(),
+    );
+    this.plugin = plugin;
+    this.detach = this.options.extensions.attachPrimitive(plugin);
+    this.refresh();
+    plugin.setSelected(this.selected);
+  }
+
+  setAlerts(alerts: readonly ChartAlert[]): void {
+    this.alerts = alerts;
+    this.refresh();
+  }
+
+  setSelected(id: string | null): void {
+    this.selected = id;
+    this.plugin?.setSelected(id);
+  }
+
+  /** Colors, line style and lines again, after the palette or the display changed. */
+  refresh(): void {
+    const plugin = this.plugin;
+    if (!plugin) return;
+    const { palette, display } = this.options.state();
+    plugin.setColors(alertColors(palette));
+    plugin.setLineStyle(
+      display.alertLineWidth,
+      dashPattern(display.alertLineDash, display.alertLineWidth),
+    );
+    plugin.setAlerts(visibleAlerts(this.alerts, display));
+  }
+
+  /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
+  alertIdAt(y: number): string | null {
+    if (!this.plugin || y < 0 || y > this.options.state().paneHeight)
+      return null;
+    return this.plugin.alertIdAt(y);
+  }
+
+  private onLine({ y }: PointerHit): string | null {
+    return this.alertIdAt(y);
+  }
+
+  private pluginOptions(): UserPriceAlertsOptions {
+    return {
+      onAdd: (price, { x, y }) => {
+        const time =
+          this.options.extensions.timeAt(x) ??
+          this.options.extensions.candles().at(-1)?.time ??
+          0;
+        this.options.events().onAlertPlus?.({ time, price, x, y });
+      },
+      onRemove: (id) => this.options.events().onAlertRemove?.(id),
+      onMove: (id, price) => this.options.events().onAlertMove?.(id, price),
+      onSelect: (id) => this.options.events().onAlertSelect?.(id),
+      labelText: (alert) => {
+        const label = this.options.events().alertLabel;
+        return label
+          ? label(alert)
+          : `Alert ${alert.price.toFixed(this.options.state().precision)}`;
+      },
+    };
+  }
+}
+
+const defaultPlugin = (options: UserPriceAlertsOptions): AlertsPlugin =>
+  new UserPriceAlerts(options);

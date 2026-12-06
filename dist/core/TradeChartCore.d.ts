@@ -1,5 +1,5 @@
 import type { ChartPalette } from '../palette';
-import { type Candle, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
+import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
 import { type LabelContext } from './chartOptions';
 import { type ChartExtensions, type ChartMarker, type ChartPriceLine, type CoreFeatures, type TradeChartEvents, type TradeChartOptions } from './types';
 /**
@@ -24,6 +24,7 @@ export declare class TradeChartCore {
     private features;
     private readonly core;
     private readonly markers;
+    private readonly alerts;
     private priceLines;
     private readonly watermark;
     private wheel;
@@ -56,6 +57,10 @@ export declare class TradeChartCore {
      */
     setPriceVisible(visible: boolean): void;
     setPriceLines(lines: readonly ChartPriceLine[]): void;
+    setAlerts(alerts: readonly ChartAlert[]): void;
+    setSelectedAlert(id: string | null): void;
+    /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
+    alertIdAt(y: number): string | null;
     setAutoScale(autoScale: boolean): void;
     /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
     scrollToLatest(): void;
@@ -87,6 +92,12 @@ export declare class TradeChartCore {
     private priceLook;
     private createWatermark;
     private createExtensions;
+    /**
+     * The extensions, and the alerts feature on them. It registers its pointer handlers here,
+     * before any host handler: a press on an alert line is the alerts' alone.
+     */
+    private createWiring;
+    private createAlerts;
     private listen;
     /** An extension holds a press: no panning or zooming until it ends. */
     private lockInput;
