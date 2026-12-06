@@ -14,6 +14,7 @@
     "clear": "rm -rf coverage/ playwright-report/ test-results/",
     "dev": "vite --config vite.config.ts --host 127.0.0.1 --port $(FORCE_COLOR=0 detect-port 4400) --strictPort",
     "build": "vite build && tsc -p tsconfig.build.json",
+    "build:site": "vite build --mode site",
     "check:dist": "node scripts/check-dist.mjs",
     "release": "node scripts/release.mjs",
     "typecheck": "tsc --noEmit",
@@ -24,7 +25,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --ext .js,.cjs,.mjs,.ts,.tsx",
-    "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist && npm run e2e",
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist && npm run build:site && npm run e2e",
     "pre-commit": "lint-staged"
   },
   "repository": {

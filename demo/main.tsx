@@ -1,7 +1,17 @@
-import { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  StrictMode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  CHART_PALETTES,
   TradeChart,
+  colorWithOpacity,
+  type ChartPalette,
   type TradeChartCore,
   VERSION,
   type Candle,
@@ -9,7 +19,25 @@ import {
 } from '../src/index';
 // The demo stands in for a consumer, which imports the stylesheet itself.
 import '../src/styles.css';
-import { LAST_TIME, STEP, candleAt, generateCandles, tick } from './data';
+import { ActionsGroup, type ChartStatus } from './actions';
+import {
+  LAST_TIME,
+  STEP,
+  candleAt,
+  generateCandles,
+  lastTimeFor,
+  tick,
+} from './data';
+import {
+  DataGroup,
+  DisplayGroup,
+  FeaturesGroup,
+  type Settings,
+  type Update,
+} from './panel';
+import { PRICE_LINES, demoMarkers } from './settings';
+import { ShortcutsDialog, usePageKeys } from './shortcuts';
+import { usePageTheme, type Theme } from './theme';
 import './demo.css';
 
 declare global {
@@ -26,8 +54,20 @@ declare global {
 
 /** Module level, so it never re-applies its setter. */
 const FEATURES = { watermark: 'DEMO' };
-
-const TIME_ZONES = ['UTC', 'Europe/Warsaw', 'America/New_York', 'Asia/Tokyo'];
+const LEGEND = { title: 'DEMO', instrument: 'Synthetic' };
+/*
+ * The stock palettes carry the weekend shading as an opaque color, which the core fills as is
+ * and so paints weekends solid; the demo passes it at 8% until the core applies the opacity.
+ */
+const softWeekends = (palette: ChartPalette): ChartPalette => ({
+  ...palette,
+  weekend: colorWithOpacity(palette.weekend, 8),
+});
+const PALETTES: Record<Theme, ChartPalette> = {
+  light: softWeekends(CHART_PALETTES.light),
+  dark: softWeekends(CHART_PALETTES.dark),
+};
+const REPO_URL = 'https://github.com/piecioshka/trade-chart-kit';
 
 function initialCount(): number {
   const value = new URLSearchParams(window.location.search).get('candles');
@@ -35,16 +75,58 @@ function initialCount(): number {
   return Number.isFinite(count) && count >= 0 ? count : 500;
 }
 
-function Demo() {
+function initialSettings(chartTheme: Theme): Settings {
+  return {
+    chartTheme,
+    chartType: 'candles',
+    timeZone: 'UTC',
+    timeframe: STEP,
+    precision: 2,
+    legend: true,
+    markers: false,
+    priceLines: false,
+    priceVisible: true,
+    features: FEATURES,
+    display: {},
+  };
+}
+
+/** The bars on the chart, kept in a ref too, so the buttons build on the newest ones. */
+function useCandles(step: number) {
   const [candles, setCandles] = useState<Candle[]>(() =>
     generateCandles(initialCount()),
   );
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [timeZone, setTimeZone] = useState('UTC');
-  const [mounted, setMounted] = useState(true);
-  const [priceVisible, setPriceVisible] = useState(true);
-  const candlesRef = useRef<Candle[]>(candles);
-  candlesRef.current = candles;
+  const ref = useRef<Candle[]>(candles);
+  ref.current = candles;
+  const show = useCallback((next: Candle[]) => {
+    ref.current = next;
+    setCandles(next);
+  }, []);
+  const addBar = () => {
+    const last = ref.current.at(-1);
+    show([...ref.current, candleAt(last ? last.time + step : LAST_TIME, step)]);
+  };
+  const tickLast = () => {
+    const last = ref.current.at(-1);
+    if (last) show([...ref.current.slice(0, -1), tick(last, 0.05)]);
+  };
+  const prepend = () => {
+    const first = ref.current[0];
+    const last = (first?.time ?? lastTimeFor(step)) - step;
+    show([...generateCandles(100, last, step), ...ref.current]);
+  };
+  const regenerate = (next: number) =>
+    show(generateCandles(ref.current.length || 500, lastTimeFor(next), next));
+  return { candles, addBar, tickLast, prepend, regenerate };
+}
+
+/** The core and what it reports, for the action buttons. */
+function useCoreBridge() {
+  const coreRef = useRef<TradeChartCore | undefined>(undefined);
+  const [status, setStatus] = useState<ChartStatus>({
+    latestVisible: true,
+    autoScale: true,
+  });
   const layers = useMemo(
     () => [
       () => {
@@ -56,109 +138,240 @@ function Demo() {
     ],
     [],
   );
-  const onCrosshair = useCallback((info: CrosshairInfo) => {
-    window.__crosshair = info;
+  const events = useMemo(
+    () => ({
+      onCrosshair: (info: CrosshairInfo) => {
+        window.__crosshair = info;
+      },
+      onReady: (core: TradeChartCore) => {
+        coreRef.current = core;
+        window.__kit = core;
+      },
+      onLatestVisible: (latestVisible: boolean) =>
+        setStatus((previous) => ({ ...previous, latestVisible })),
+      onAutoScaleChange: (autoScale: boolean) =>
+        setStatus((previous) => ({ ...previous, autoScale })),
+    }),
+    [],
+  );
+  return { core: () => coreRef.current, status, layers, events };
+}
+
+function useSettings(pageTheme: Theme) {
+  const [settings, setSettings] = useState(() => initialSettings(pageTheme));
+  const update: Update = useCallback((key, value) => {
+    setSettings((previous) => {
+      const next = { ...previous };
+      next[key] = value;
+      return next;
+    });
   }, []);
-  const onReady = useCallback((core: TradeChartCore) => {
-    window.__kit = core;
-  }, []);
+  return { settings, update };
+}
 
-  const show = (next: Candle[]) => {
-    candlesRef.current = next;
-    setCandles(next);
-  };
-
-  const addBar = () => {
-    const last = candlesRef.current.at(-1);
-    show([
-      ...candlesRef.current,
-      candleAt(last ? last.time + STEP : LAST_TIME),
-    ]);
-  };
-
-  const tickLast = () => {
-    const last = candlesRef.current.at(-1);
-    if (!last) return;
-    show([...candlesRef.current.slice(0, -1), tick(last, 0.05)]);
-  };
-
-  const prepend = () => {
-    const first = candlesRef.current[0];
-    const older = generateCandles(100, (first?.time ?? LAST_TIME) - STEP);
-    show([...older, ...candlesRef.current]);
-  };
-
+function Topbar(props: { theme: Theme; onTheme(): void; onShortcuts(): void }) {
   return (
-    <main className="demo">
-      <h1>trade-chart-kit demo</h1>
-      <p>Version {VERSION}</p>
-      <div className="demo__toolbar">
-        <button type="button" onClick={() => setTheme('light')}>
-          Light
-        </button>
-        <button type="button" onClick={() => setTheme('dark')}>
-          Dark
-        </button>
-        <button type="button" onClick={addBar}>
-          Add bar
-        </button>
-        <button type="button" onClick={tickLast}>
-          Tick
-        </button>
-        <button type="button" onClick={prepend}>
-          Prepend
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (mounted) window.__kit = undefined;
-            setMounted(!mounted);
-          }}
-        >
-          {mounted ? 'Unmount' : 'Mount'}
-        </button>
-        <button type="button" onClick={() => setPriceVisible(!priceVisible)}>
-          {priceVisible ? 'Hide price' : 'Show price'}
-        </button>
-        <label>
-          Time zone{' '}
-          <select
-            defaultValue="UTC"
-            onChange={(event) => setTimeZone(event.target.value)}
-          >
-            {TIME_ZONES.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {mounted && (
-        <TradeChart
-          className="demo__chart"
-          candles={candles}
-          timeframe={STEP}
-          precision={2}
-          theme={theme}
-          timeZone={timeZone}
-          features={FEATURES}
-          priceVisible={priceVisible}
-          legend={{ title: 'DEMO', instrument: 'Synthetic' }}
-          layers={layers}
-          onCrosshair={onCrosshair}
-          onReady={onReady}
+    <header className="topbar">
+      <h1 className="topbar__title">
+        <img
+          className="topbar__logo"
+          src={`${import.meta.env.BASE_URL}favicon.svg`}
+          alt=""
         />
-      )}
-    </main>
+        trade-chart-kit playground
+      </h1>
+      <span className="topbar__version">v{VERSION}</span>
+      <span className="topbar__spacer" />
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Keyboard shortcuts"
+        title="Keyboard shortcuts (?)"
+        onClick={props.onShortcuts}
+      >
+        <span aria-hidden="true">?</span>
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Toggle color theme"
+        aria-pressed={props.theme === 'dark'}
+        title="Toggle color theme (T)"
+        onClick={props.onTheme}
+      >
+        {props.theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+      </button>
+      <a
+        className="icon-button"
+        href={REPO_URL}
+        aria-label="Source code on GitHub"
+        title="Source code on GitHub"
+      >
+        <GitHubIcon />
+      </a>
+    </header>
   );
 }
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </Icon>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <Icon>
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </Icon>
+  );
+}
+
+function GitHubIcon() {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+    </svg>
+  );
+}
+
+function Playground() {
+  const [pageTheme, togglePageTheme] = usePageTheme();
+  const { settings, update } = useSettings(pageTheme);
+  const data = useCandles(settings.timeframe);
+  const bridge = useCoreBridge();
+  const [mounted, setMounted] = useState(true);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { candles } = data;
+  // Only new bars move the markers, a tick on the newest bar keeps them.
+  const markers = useMemo(
+    () =>
+      settings.markers ? demoMarkers(candles.map((candle) => candle.time)) : [],
+    [settings.markers, candles.length, candles[0]?.time],
+  );
+  const switchTheme = () => {
+    update('chartTheme', pageTheme === 'dark' ? 'light' : 'dark');
+    togglePageTheme();
+  };
+  const openShortcuts = () => dialogRef.current?.showModal();
+  usePageKeys({
+    '?': openShortcuts,
+    t: switchTheme,
+    r: () => bridge.core()?.resetView(),
+    l: () => bridge.core()?.scrollToLatest(),
+  });
+
+  return (
+    <>
+      <Topbar
+        theme={pageTheme}
+        onTheme={switchTheme}
+        onShortcuts={openShortcuts}
+      />
+      <main className="layout">
+        <section className="layout__chart" aria-label="Chart">
+          {mounted && (
+            <TradeChart
+              className="demo__chart"
+              candles={data.candles}
+              timeframe={settings.timeframe}
+              precision={settings.precision}
+              theme={PALETTES[settings.chartTheme]}
+              timeZone={settings.timeZone}
+              chartType={settings.chartType}
+              features={settings.features}
+              display={settings.display}
+              markers={markers}
+              priceLines={settings.priceLines ? PRICE_LINES : NO_LINES}
+              priceVisible={settings.priceVisible}
+              legend={settings.legend ? LEGEND : false}
+              layers={bridge.layers}
+              {...bridge.events}
+            />
+          )}
+        </section>
+        <aside className="panel" aria-label="Options">
+          <fieldset className="group">
+            <legend className="group__title">Data</legend>
+            <div className="group__buttons">
+              <button type="button" className="button" onClick={data.addBar}>
+                Add bar
+              </button>
+              <button type="button" className="button" onClick={data.tickLast}>
+                Tick
+              </button>
+              <button type="button" className="button" onClick={data.prepend}>
+                Prepend
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  if (mounted) window.__kit = undefined;
+                  setMounted(!mounted);
+                }}
+              >
+                {mounted ? 'Unmount' : 'Mount'}
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={() => update('priceVisible', !settings.priceVisible)}
+              >
+                {settings.priceVisible ? 'Hide price' : 'Show price'}
+              </button>
+            </div>
+            <DataGroup
+              settings={settings}
+              update={(key, value) => {
+                if (key === 'timeframe' && typeof value === 'number')
+                  data.regenerate(value);
+                update(key, value);
+              }}
+            />
+          </fieldset>
+          <ActionsGroup core={bridge.core} status={bridge.status} />
+          <FeaturesGroup settings={settings} update={update} />
+          <DisplayGroup settings={settings} update={update} />
+        </aside>
+      </main>
+      <ShortcutsDialog dialogRef={dialogRef} />
+    </>
+  );
+}
+
+const NO_LINES: never[] = [];
 
 const root = document.getElementById('root');
 
 if (root)
   createRoot(root).render(
     <StrictMode>
-      <Demo />
+      <Playground />
     </StrictMode>,
   );

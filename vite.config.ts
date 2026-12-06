@@ -10,11 +10,31 @@ const pkg: { version: string } = JSON.parse(
 
 const define = { __KIT_VERSION__: JSON.stringify(pkg.version) };
 
+/** `/trade-chart-kit` or `/trade-chart-kit/` from the env, always with the closing slash. */
+function siteBase(): string {
+  const base = process.env.BASE_PATH ?? '/';
+  return base.endsWith('/') ? base : `${base}/`;
+}
+
 /*
  * `vite build` bundles the library from `src/`; `vite` (dev and Playwright)
- * serves the demo page from `demo/`.
+ * serves the demo page from `demo/`; `vite build --mode site` builds the
+ * demo page into `site/` for GitHub Pages, under `BASE_PATH`.
  */
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  if (command === 'build' && mode === 'site') {
+    return {
+      root: 'demo',
+      base: siteBase(),
+      plugins: [react()],
+      define,
+      build: {
+        outDir: fileURLToPath(new URL('./site', import.meta.url)),
+        emptyOutDir: true,
+      },
+    };
+  }
+
   if (command === 'serve') {
     return {
       root: 'demo',

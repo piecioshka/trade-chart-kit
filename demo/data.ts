@@ -8,8 +8,8 @@ export const LAST_TIME = Date.UTC(2026, 11, 6, 12, 0) / 1000;
 const priceAt = (time: number) =>
   80 + Math.sin(time / 9000) * 2 + Math.sin(time / 1700) * 0.6;
 
-export function candleAt(time: number): Candle {
-  const open = priceAt(time - STEP);
+export function candleAt(time: number, step = STEP): Candle {
+  const open = priceAt(time - step);
   const close = priceAt(time);
   return {
     time,
@@ -21,12 +21,20 @@ export function candleAt(time: number): Candle {
   };
 }
 
-/** `count` bars of 5 minutes, the newest one opening at `last`. */
-export function generateCandles(count: number, last = LAST_TIME): Candle[] {
+/** `count` bars of `step` seconds (5 minutes by default), the newest one opening at `last`. */
+export function generateCandles(
+  count: number,
+  last = LAST_TIME,
+  step = STEP,
+): Candle[] {
   return Array.from({ length: count }, (_, index) =>
-    candleAt(last - (count - 1 - index) * STEP),
+    candleAt(last - (count - 1 - index) * step, step),
   );
 }
+
+/** The newest bar open for a bar length: `LAST_TIME` rounded down to a whole bar. */
+export const lastTimeFor = (step: number): number =>
+  Math.floor(LAST_TIME / step) * step;
 
 /** The newest bar with a new close, as a live price tick changes it. */
 export function tick(candle: Candle, change: number): Candle {
