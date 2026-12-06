@@ -118,8 +118,11 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   // on a line, which must not add an alert or remove one.
   private _drag: AlertDrag | null = null;
   private _suppressClick = false;
-  // Changed: whether the lines take the pointer at all.
+  // Changed: whether the lines take the pointer at all, and whether the
+  // current press began while they did, without a modifier key: the click
+  // of a press the page had is the page's, even if input came back since.
   private _inputEnabled = true;
+  private _pressOwned = true;
 
   constructor(options: UserPriceAlertsOptions) {
     this._options = options;
@@ -200,8 +203,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
         this._suppressClick = false;
         return;
       }
-      // Changed: with input off a click is the page's.
-      if (!this._inputEnabled) return;
+      // Changed: with input off, or after a press the page had, a click is the page's.
+      if (!this._inputEnabled || !this._pressOwned) return;
       if (mousePosition && this._series) {
         if (this._isHovering(mousePosition)) {
           const price = this._series.coordinateToPrice(mousePosition.y);
@@ -228,7 +231,8 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
    */
   private _startDrag({ position, event }: PointerPress): void {
     this._suppressClick = false;
-    if (!this._inputEnabled || hasModifier(event)) return;
+    this._pressOwned = this._inputEnabled && !hasModifier(event);
+    if (!this._pressOwned) return;
     if (event.button !== 0 || !this._chart || this._hoveringID) return;
     const id = this._alertIdAt(position.y);
     if (!id) return;

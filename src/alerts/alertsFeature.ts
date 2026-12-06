@@ -89,6 +89,8 @@ export class AlertsFeature {
   private selected: string | null = null;
   /** A press this feature took is held: its `up` and the `click` after it are ours too. */
   private held = false;
+  /** The held press was let go of once already, when the input went off. */
+  private heldReleased = false;
   /** The `click` that follows a taken press is still to come. */
   private clickPending = false;
 
@@ -97,6 +99,7 @@ export class AlertsFeature {
     onPointer('down', (hit) => {
       // A new press ends whatever a cancelled or unfinished one left behind.
       this.held = this.grabs(hit);
+      this.heldReleased = false;
       this.clickPending = false;
       return this.held;
     });
@@ -117,7 +120,7 @@ export class AlertsFeature {
       return true;
     });
     onPointer('dblclick', (hit) => {
-      if (!this.inputEnabled()) return false;
+      if (!this.inputEnabled() || hasModifier(hit.event)) return false;
       const id = this.onLine(hit);
       if (id === null) return false;
       this.options.events().onAlertEdit?.(id);
@@ -160,8 +163,10 @@ export class AlertsFeature {
     const { palette, display } = this.options.state();
     plugin.setInputEnabled(display.alertInput);
     // A press held when the input goes off: the plugin has ended its drag, the chart pans again.
-    if (!display.alertInput && this.held)
+    if (!display.alertInput && this.held && !this.heldReleased) {
+      this.heldReleased = true;
       this.options.extensions.releaseInput();
+    }
     plugin.setColors(alertColors(palette));
     plugin.setLineStyle(
       display.alertLineWidth,

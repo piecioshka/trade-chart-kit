@@ -40,6 +40,8 @@ export declare class AlertsFeature {
     private selected;
     /** A press this feature took is held: its `up` and the `click` after it are ours too. */
     private held;
+    /** The held press was let go of once already, when the input went off. */
+    private heldReleased;
     /** The `click` that follows a taken press is still to come. */
     private clickPending;
     constructor(options: AlertsFeatureOptions);

@@ -142,8 +142,14 @@ function inputs(element: HTMLElement, frame: () => void) {
     element.dispatchEvent(
       pointerEvent('click', { clientX, clientY, ...modifiers }),
     );
-  const dblclick = (clientX = 10, clientY = LINE_Y) =>
-    element.dispatchEvent(pointerEvent('dblclick', { clientX, clientY }));
+  const dblclick = (
+    clientX = 10,
+    clientY = LINE_Y,
+    modifiers: PointerEventInit = {},
+  ) =>
+    element.dispatchEvent(
+      pointerEvent('dblclick', { clientX, clientY, ...modifiers }),
+    );
   const hover = (clientX: number, clientY: number) => {
     element.dispatchEvent(pointerEvent('pointermove', { clientX, clientY }));
     element.dispatchEvent(pointerEvent('mousemove', { clientX, clientY }));
@@ -436,6 +442,38 @@ describe('switching alert input at runtime', () => {
     expect(options).toEqual({ handleScroll: true, handleScale: true });
     expect(events.onAlertMove).not.toHaveBeenCalled();
   });
+
+  it('keeps the rest of a press it took, then leaves the next click to the host', () => {
+    const { appUp, appClick, press, hover, release, click, setDisplay } =
+      setup();
+    press(10);
+    hover(10, 150);
+    setDisplay({ alertInput: false });
+    release(10, 150);
+    click(10, 150);
+    expect(calls(appUp, appClick)).toEqual([0, 0]);
+    click(10, 150);
+    expect(appClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the click of a host press when input comes back before it', () => {
+    const { appClick, events, press, release, click, setDisplay } = setup({
+      alertInput: false,
+    });
+    // The host leaves its drawing tool on the release, before the click comes.
+    press(PLUS_X, 0, 300);
+    release(PLUS_X, 300);
+    setDisplay({ alertInput: true });
+    click(PLUS_X, 300);
+    setDisplay({ alertInput: false });
+    press(10, 0, 300);
+    release(10, 300);
+    setDisplay({ alertInput: true });
+    click(10, 300);
+    expect(appClick).toHaveBeenCalledTimes(2);
+    expect(events.onAlertPlus).not.toHaveBeenCalled();
+    expect(events.onAlertSelect).not.toHaveBeenCalled();
+  });
 });
 
 describe('a press with a modifier key', () => {
@@ -464,5 +502,12 @@ describe('a press with a modifier key', () => {
     click(PLUS_X, 300, { shiftKey: true });
     expect(calls(app, appClick)).toEqual([1, 1]);
     expect(events.onAlertPlus).not.toHaveBeenCalled();
+  });
+
+  it('as a double-click on a line reaches the host and edits nothing', () => {
+    const { appDblclick, events, dblclick } = setup();
+    dblclick(10, LINE_Y, { shiftKey: true });
+    expect(appDblclick).toHaveBeenCalledTimes(1);
+    expect(events.onAlertEdit).not.toHaveBeenCalled();
   });
 });

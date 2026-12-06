@@ -46,6 +46,7 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
     private _drag;
     private _suppressClick;
     private _inputEnabled;
+    private _pressOwned;
     constructor(options: UserPriceAlertsOptions);
     /** Changed: replaces addAlert/removeAlert of the original state class. */
     setAlerts(alerts: readonly UserAlertInfo[]): void;
