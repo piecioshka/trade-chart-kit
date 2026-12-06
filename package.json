@@ -1,0 +1,90 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "trade-chart-kit",
+  "description": "One candlestick chart for every trading app: a ready trading chart as a React component",
+  "version": "0.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Piotr Kowalski",
+    "email": "piecioshka@gmail.com",
+    "url": "https://piecioshka.pl/"
+  },
+  "scripts": {
+    "clear": "rm -rf coverage/ playwright-report/ test-results/",
+    "dev": "vite --config vite.config.ts --host 127.0.0.1 --port $(FORCE_COLOR=0 detect-port 4400) --strictPort",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "check:dist": "node scripts/check-dist.mjs",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "npm run test -- --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --ext .js,.cjs,.mjs,.ts,.tsx",
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist && npm run e2e",
+    "prepare": "husky",
+    "pre-commit": "lint-staged"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/piecioshka/trade-chart-kit.git"
+  },
+  "engines": {
+    "node": "^22.22.2 || >=24.15"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "peerDependencies": {
+    "lightweight-charts": "^5.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "detect-port": "^2.1.0",
+    "eslint": "^8.57.1",
+    "eslint-config-piecioshka": "^3.0.2",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsdoc": "^65.7.2",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-smells": "^1.0.1",
+    "eslint-plugin-todo-with-label": "^3.1.0",
+    "husky": "^9.1.7",
+    "jsdom": "^31.0.1",
+    "lightweight-charts": "^5.3.0",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
