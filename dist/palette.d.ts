@@ -24,7 +24,10 @@ export interface ChartPalette {
     crosshairLabel: string;
     level: string;
     sessionBreak: string;
-    /** Background of Saturday and Sunday bars, like TradingView's out-of-session shading. */
+    /**
+     * Background of Saturday and Sunday bars, like TradingView's out-of-session shading. The core
+     * fills it at `display.weekendOpacity`, so give it opaque.
+     */
     weekend: string;
     /** Lines and labels of the chart's high and low. */
     highLow: string;

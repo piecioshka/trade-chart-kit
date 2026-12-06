@@ -6,7 +6,7 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts';
-import type { ChartPalette } from '../palette';
+import { colorWithOpacity, type ChartPalette } from '../palette';
 import { toLineWidth } from '../math/chartControllerMath';
 import { BarCountdownPrimitive } from '../primitives/barCountdown';
 import {
@@ -21,6 +21,12 @@ import { WeekendsPrimitive } from '../time/weekends';
 import type { Candle, ChartDisplay, ChartTexts } from '../types';
 import { LINE_STYLES, type PriceColors } from './priceSeries';
 import type { CoreFeatures } from './types';
+
+/** The weekend shading: the palette color at the display opacity. */
+export const weekendFill = (
+  palette: ChartPalette,
+  display: ChartDisplay,
+): string => colorWithOpacity(palette.weekend, display.weekendOpacity);
 
 /** Where the bars sit in time: the input of the labels, the breaks and the shading. */
 export interface BarClock {
@@ -117,7 +123,7 @@ export class CorePrimitives {
     this.sessionBreaks.update({ color: palette.sessionBreak });
     this.futureTime.setBackground(palette.crosshairLabel);
     this.timeLabels.update({ gridColor: palette.grid });
-    this.weekends.update({ color: palette.weekend });
+    this.weekends.update({ color: weekendFill(palette, display) });
     this.highLow.setColor(display.highLowColor ?? palette.highLow);
     this.countdown.update({
       up: colors.up,
@@ -133,7 +139,10 @@ export class CorePrimitives {
       LINE_STYLES[display.highLowDash],
     );
     this.highLow.setColor(display.highLowColor ?? palette.highLow);
-    this.weekends.update({ visible: display.weekends });
+    this.weekends.update({
+      visible: display.weekends,
+      color: weekendFill(palette, display),
+    });
     this.timeLabels.update({
       grid: { visible: display.gridVertical, dash: display.gridDash },
     });

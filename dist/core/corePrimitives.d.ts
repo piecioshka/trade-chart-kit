@@ -1,9 +1,11 @@
 import type { IChartApi, ISeriesApi, LogicalRange, SeriesType } from 'lightweight-charts';
-import type { ChartPalette } from '../palette';
+import { type ChartPalette } from '../palette';
 import { type FuturePoint } from '../primitives/futureTimeLabel';
 import type { Candle, ChartDisplay, ChartTexts } from '../types';
 import { type PriceColors } from './priceSeries';
 import type { CoreFeatures } from './types';
+/** The weekend shading: the palette color at the display opacity. */
+export declare const weekendFill: (palette: ChartPalette, display: ChartDisplay) => string;
 /** Where the bars sit in time: the input of the labels, the breaks and the shading. */
 export interface BarClock {
     candles: readonly Candle[];

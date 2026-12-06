@@ -67,6 +67,7 @@ export const DISPLAY_NUMBERS: Record<DisplayNumber, NumberRange> = {
   lastPriceLineWidth: { label: 'Last price line width', min: 1, max: 4 },
   lineChartWidth: { label: 'Line chart width', min: 1, max: 4 },
   volumeHeight: { label: 'Volume height (%)', min: 0, max: 60 },
+  weekendOpacity: { label: 'Weekend opacity (%)', min: 0, max: 100 },
   marginTop: { label: 'Margin top (%)', min: 0, max: 40 },
   marginBottom: { label: 'Margin bottom (%)', min: 0, max: 60 },
   marginRight: { label: 'Margin right (bars)', min: 0, max: 50 },

@@ -58,6 +58,8 @@ export interface ChartDisplay {
   volumeHeight: number;
   watermark: boolean;
   weekends: boolean;
+  /** Opacity in percent of the weekend shading over `palette.weekend`. */
+  weekendOpacity: number;
   /** Candle colors; `null` follows the theme. */
   upColor: string | null;
   downColor: string | null;
@@ -102,6 +104,7 @@ export const DEFAULT_DISPLAY: ChartDisplay = {
   volumeHeight: 20,
   watermark: true,
   weekends: true,
+  weekendOpacity: 8,
   upColor: null,
   downColor: null,
   borders: true,

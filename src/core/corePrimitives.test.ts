@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { sessionBreakIndexes } from '../time/sessionBreaks';
 import { withoutWeekends } from '../time/weekends';
-import { clockParts, skipsWeekends } from './corePrimitives';
+import { CHART_PALETTES } from '../palette';
+import { DEFAULT_DISPLAY } from '../types';
+import { clockParts, skipsWeekends, weekendFill } from './corePrimitives';
 
 const STEP = 3600;
 // Friday 2026-12-04 12:00 UTC to Monday 2026-12-07 12:00 UTC, hourly.
@@ -63,5 +65,23 @@ describe('clockParts', () => {
     });
     expect(parts.labels.skipWeekends).toBe(true);
     expect(parts.shaded).toEqual([]);
+  });
+});
+
+describe('weekendFill', () => {
+  it('shades the stock palettes at 8%, not solid', () => {
+    expect(weekendFill(CHART_PALETTES.light, DEFAULT_DISPLAY)).toBe(
+      'rgba(41, 98, 255, 0.08)',
+    );
+    expect(weekendFill(CHART_PALETTES.dark, DEFAULT_DISPLAY)).toBe(
+      'rgba(41, 98, 255, 0.08)',
+    );
+  });
+
+  it('takes the opacity from the display', () => {
+    const palette = { ...CHART_PALETTES.dark, weekend: '#ff0000' };
+    expect(
+      weekendFill(palette, { ...DEFAULT_DISPLAY, weekendOpacity: 25 }),
+    ).toBe('rgba(255, 0, 0, 0.25)');
   });
 });

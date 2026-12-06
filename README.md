@@ -14,7 +14,7 @@ One candlestick chart for every trading app, as a single React component.
 - 🖱️ TradingView-style wheel zoom _(on by default; plain wheel keeps the newest bar in place, Cmd/Ctrl + wheel zooms around the cursor, Shift + wheel pans)_
 - ↕️ Wheel over the price axis stretches or squeezes the prices _(auto scale turns off and comes back with one call)_
 - 🌍 Time zone aware time axis _(any IANA zone, the browser's by default; weekdays and months in your own language)_
-- 🗓️ Session breaks and shaded weekends _(both on by default; break lines at midnight of the chart's zone, weekend bars can also be left out of the time axis)_
+- 🗓️ Session breaks and shaded weekends _(both on by default; break lines at midnight of the chart's zone, weekend shading at 8% opacity, adjustable, and weekend bars can also be left out of the time axis)_
 - 🎯 High and low lines _(on by default; over the visible bars or all of them, own color, width and dash)_
 - ⏱️ Bar countdown on the price axis _(on by default; time left until the bar closes)_
 - 🔢 Round price labels on the price axis _(on by default)_
@@ -40,7 +40,7 @@ One candlestick chart for every trading app, as a single React component.
 ## Install 📥
 
 ```bash
-npm i github:piecioshka/trade-chart-kit#v0.0.3
+npm i github:piecioshka/trade-chart-kit#v0.0.4
 ```
 
 ## Usage 🚀

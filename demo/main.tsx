@@ -10,8 +10,6 @@ import { createRoot } from 'react-dom/client';
 import {
   CHART_PALETTES,
   TradeChart,
-  colorWithOpacity,
-  type ChartPalette,
   type TradeChartCore,
   VERSION,
   type Candle,
@@ -55,18 +53,6 @@ declare global {
 /** Module level, so it never re-applies its setter. */
 const FEATURES = { watermark: 'DEMO' };
 const LEGEND = { title: 'DEMO', instrument: 'Synthetic' };
-/*
- * The stock palettes carry the weekend shading as an opaque color, which the core fills as is
- * and so paints weekends solid; the demo passes it at 8% until the core applies the opacity.
- */
-const softWeekends = (palette: ChartPalette): ChartPalette => ({
-  ...palette,
-  weekend: colorWithOpacity(palette.weekend, 8),
-});
-const PALETTES: Record<Theme, ChartPalette> = {
-  light: softWeekends(CHART_PALETTES.light),
-  dark: softWeekends(CHART_PALETTES.dark),
-};
 const REPO_URL = 'https://github.com/piecioshka/trade-chart-kit';
 
 function initialCount(): number {
@@ -301,7 +287,7 @@ function Playground() {
               candles={data.candles}
               timeframe={settings.timeframe}
               precision={settings.precision}
-              theme={PALETTES[settings.chartTheme]}
+              theme={CHART_PALETTES[settings.chartTheme]}
               timeZone={settings.timeZone}
               chartType={settings.chartType}
               features={settings.features}
