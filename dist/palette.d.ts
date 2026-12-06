@@ -41,3 +41,8 @@ export interface ChartPalette {
 }
 /** Chart colors live in TS: canvas rendering cannot resolve CSS custom properties on its own. */
 export declare const CHART_PALETTES: Record<'light' | 'dark', ChartPalette>;
+/**
+ * Black or white, whichever reads better on `background` by the WCAG contrast
+ * ratio. Anything but `#rrggbb` gets white, the usual text on chart labels.
+ */
+export declare function contrastText(background: string): '#000000' | '#ffffff';

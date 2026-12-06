@@ -125,3 +125,24 @@ export const CHART_PALETTES: Record<'light' | 'dark', ChartPalette> = {
     },
   },
 };
+
+/** WCAG relative luminance of a `#rrggbb` color, 0 (black) to 1 (white). */
+function luminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/**
+ * Black or white, whichever reads better on `background` by the WCAG contrast
+ * ratio. Anything but `#rrggbb` gets white, the usual text on chart labels.
+ */
+export function contrastText(background: string): '#000000' | '#ffffff' {
+  if (!/^#[0-9a-f]{6}$/i.test(background)) return '#ffffff';
+  const light = luminance(background);
+  const onWhite = (1 + 0.05) / (light + 0.05);
+  const onBlack = (light + 0.05) / 0.05;
+  return onBlack > onWhite ? '#000000' : '#ffffff';
+}

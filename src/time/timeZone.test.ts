@@ -21,6 +21,18 @@ describe('localDayStart', () => {
       at(2026, 9, 24, 22),
     );
   });
+
+  it('handles the day the clocks go back', () => {
+    expect(localDayStart(at(2026, 9, 26, 12), 'Europe/Warsaw')).toBe(
+      at(2026, 9, 25, 23),
+    );
+  });
+
+  it('keeps the first half hour after midnight on the previous start', () => {
+    expect(localDayStart(at(2026, 9, 25, 0, 30), 'Europe/Warsaw')).toBe(
+      at(2026, 9, 24, 22),
+    );
+  });
 });
 
 describe('formatDateTime', () => {

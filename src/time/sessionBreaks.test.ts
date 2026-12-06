@@ -36,7 +36,9 @@ describe('sessionBreakIndexes', () => {
       (_, index) => start + index * HOUR,
     );
     // Local midnights 25th, 26th and 27th (first index is 2026-10-24 00:00 UTC).
-    expect(sessionBreakIndexes(times, HOUR, 'Europe/Warsaw')).toHaveLength(3);
+    expect(sessionBreakIndexes(times, HOUR, 'Europe/Warsaw')).toEqual([
+      22, 47, 71,
+    ]);
   });
 
   it('gives the rest of a hidden weekend no break of its own', () => {
