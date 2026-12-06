@@ -1,3 +1,5 @@
+[![trade-chart-kit: one candlestick chart for every trading app](docs/banner.png)](https://piecioshka.github.io/trade-chart-kit/)
+
 # trade-chart-kit
 
 One candlestick chart for every trading app, as a single React component.
