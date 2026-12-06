@@ -26,3 +26,8 @@ export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
 export type { CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
 export { candlesKind } from './core/candleUpdates';
+export { TradeChart } from './react/TradeChart';
+export type { TradeChartProps } from './react/TradeChart';
+export { ChartLegend } from './react/ChartLegend';
+export type { ChartLegendProps } from './react/ChartLegend';
+export { useTradeChart } from './react/useTradeChart';

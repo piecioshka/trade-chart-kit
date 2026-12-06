@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  CHART_PALETTES,
-  TradeChartCore,
+  TradeChart,
+  type TradeChartCore,
   VERSION,
   type Candle,
   type CrosshairInfo,
@@ -16,6 +16,9 @@ declare global {
     __kit?: TradeChartCore;
     /** The latest `onCrosshair` info, for the e2e specs. */
     __crosshair?: CrosshairInfo;
+    /** Counts of the demo layer's attach and detach calls, for the e2e specs. */
+    __layerAttached?: number;
+    __layerDetached?: number;
   }
 }
 
@@ -28,42 +31,36 @@ function initialCount(): number {
 }
 
 function Demo() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const coreRef = useRef<TradeChartCore | null>(null);
-  const candlesRef = useRef<Candle[]>([]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
-    const core = new TradeChartCore(
-      container,
-      {
-        palette: CHART_PALETTES.light,
-        timeZone: 'UTC',
-        timeframeSeconds: STEP,
-        precision: 2,
-        features: { watermark: 'DEMO' },
+  const [candles, setCandles] = useState<Candle[]>(() =>
+    generateCandles(initialCount()),
+  );
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [timeZone, setTimeZone] = useState('UTC');
+  const [mounted, setMounted] = useState(true);
+  const candlesRef = useRef<Candle[]>(candles);
+  candlesRef.current = candles;
+  const layers = useMemo(
+    () => [
+      () => {
+        window.__layerAttached = (window.__layerAttached ?? 0) + 1;
+        return () => {
+          window.__layerDetached = (window.__layerDetached ?? 0) + 1;
+        };
       },
-      {
-        onCrosshair: (info) => {
-          window.__crosshair = info;
-        },
-      },
-    );
-    candlesRef.current = generateCandles(initialCount());
-    core.setCandles(candlesRef.current);
-    coreRef.current = core;
+    ],
+    [],
+  );
+  const features = useMemo(() => ({ watermark: 'DEMO' }), []);
+  const onCrosshair = useCallback((info: CrosshairInfo) => {
+    window.__crosshair = info;
+  }, []);
+  const onReady = useCallback((core: TradeChartCore) => {
     window.__kit = core;
-    return () => {
-      window.__kit = undefined;
-      coreRef.current = null;
-      core.destroy();
-    };
   }, []);
 
-  const show = (candles: Candle[]) => {
-    candlesRef.current = candles;
-    coreRef.current?.setCandles(candles);
+  const show = (next: Candle[]) => {
+    candlesRef.current = next;
+    setCandles(next);
   };
 
   const addBar = () => {
@@ -91,16 +88,10 @@ function Demo() {
       <h1>trade-chart-kit demo</h1>
       <p>Version {VERSION}</p>
       <div className="demo__toolbar">
-        <button
-          type="button"
-          onClick={() => coreRef.current?.setPalette(CHART_PALETTES.light)}
-        >
+        <button type="button" onClick={() => setTheme('light')}>
           Light
         </button>
-        <button
-          type="button"
-          onClick={() => coreRef.current?.setPalette(CHART_PALETTES.dark)}
-        >
+        <button type="button" onClick={() => setTheme('dark')}>
           Dark
         </button>
         <button type="button" onClick={addBar}>
@@ -112,13 +103,14 @@ function Demo() {
         <button type="button" onClick={prepend}>
           Prepend
         </button>
+        <button type="button" onClick={() => setMounted((value) => !value)}>
+          {mounted ? 'Unmount' : 'Mount'}
+        </button>
         <label>
           Time zone{' '}
           <select
             defaultValue="UTC"
-            onChange={(event) =>
-              coreRef.current?.setTimeZone(event.target.value)
-            }
+            onChange={(event) => setTimeZone(event.target.value)}
           >
             {TIME_ZONES.map((zone) => (
               <option key={zone} value={zone}>
@@ -128,11 +120,30 @@ function Demo() {
           </select>
         </label>
       </div>
-      <div ref={containerRef} className="demo__chart" />
+      {mounted && (
+        <TradeChart
+          className="demo__chart"
+          candles={candles}
+          timeframe={STEP}
+          precision={2}
+          theme={theme}
+          timeZone={timeZone}
+          features={features}
+          legend={{ title: 'DEMO', instrument: 'Synthetic' }}
+          layers={layers}
+          onCrosshair={onCrosshair}
+          onReady={onReady}
+        />
+      )}
     </main>
   );
 }
 
 const root = document.getElementById('root');
 
-if (root) createRoot(root).render(<Demo />);
+if (root)
+  createRoot(root).render(
+    <StrictMode>
+      <Demo />
+    </StrictMode>,
+  );

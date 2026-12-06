@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { TradeChartCore } from '../core/TradeChartCore';
+import type { CrosshairInfo } from '../core/types';
+import { CHART_PALETTES } from '../palette';
+import type { TradeChartProps } from './TradeChart';
+
+const EMPTY_INFO: CrosshairInfo = { candle: null, time: null };
+
+function paletteOf(theme: TradeChartProps['theme']) {
+  if (theme === undefined || theme === 'dark') return CHART_PALETTES.dark;
+  return theme === 'light' ? CHART_PALETTES.light : theme;
+}
+
+/**
+ * Owns the core of one chart: creates it in an effect, destroys it on cleanup (safe under
+ * StrictMode) and pushes each prop through its setter, so a theme or zone change never rebuilds.
+ */
+export function useTradeChart(
+  containerRef: RefObject<HTMLDivElement | null>,
+  props: TradeChartProps,
+): CrosshairInfo {
+  const [info, setInfo] = useState<CrosshairInfo>(EMPTY_INFO);
+  const [core, setCore] = useState<TradeChartCore | null>(null);
+  // Handlers and layers are read when used, so a new function never rebuilds the chart.
+  const latest = useRef(props);
+  latest.current = props;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const first = latest.current;
+    const created = new TradeChartCore(
+      container,
+      {
+        palette: paletteOf(first.theme),
+        display: first.display,
+        texts: first.texts,
+        timeZone: first.timeZone,
+        timeframeSeconds: first.timeframe,
+        precision: first.precision,
+        chartType: first.chartType,
+        features: first.features,
+      },
+      {
+        onCrosshair: (next) => {
+          setInfo(next);
+          latest.current.onCrosshair?.(next);
+        },
+        onCrosshairTime: (time) => latest.current.onCrosshairTime?.(time),
+        onNeedMore: () => latest.current.onNeedMore?.(),
+        onLatestVisible: (visible) => latest.current.onLatestVisible?.(visible),
+        onAutoScaleChange: (auto) => latest.current.onAutoScaleChange?.(auto),
+      },
+    );
+    const detaches = (first.layers ?? []).map((layer) =>
+      layer(created.extensions),
+    );
+    setCore(created);
+    first.onReady?.(created);
+    return () => {
+      detaches.forEach((detach) => detach());
+      setCore(null);
+      created.destroy();
+    };
+  }, [containerRef]);
+
+  useCoreProps(core, props);
+
+  return info;
+}
+
+/** Pushes each prop through its own setter, so only what changed is redone. */
+function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
+  useEffect(
+    () => core?.setPalette(paletteOf(props.theme)),
+    [core, props.theme],
+  );
+  useEffect(() => {
+    if (props.timeZone !== undefined) core?.setTimeZone(props.timeZone);
+  }, [core, props.timeZone]);
+  useEffect(() => core?.setTimeframe(props.timeframe), [core, props.timeframe]);
+  useEffect(() => core?.setPrecision(props.precision), [core, props.precision]);
+  useEffect(() => {
+    if (props.chartType !== undefined) core?.setChartType(props.chartType);
+  }, [core, props.chartType]);
+  useEffect(() => {
+    if (props.display) core?.setDisplay(props.display);
+  }, [core, props.display]);
+  useEffect(() => {
+    if (props.texts) core?.setTexts(props.texts);
+  }, [core, props.texts]);
+  useEffect(() => {
+    if (props.features) core?.setFeatures(props.features);
+  }, [core, props.features]);
+  useEffect(() => core?.setMarkers(props.markers ?? []), [core, props.markers]);
+  useEffect(
+    () => core?.setPriceLines(props.priceLines ?? []),
+    [core, props.priceLines],
+  );
+  useEffect(() => core?.setCandles(props.candles), [core, props.candles]);
+}

@@ -1,0 +1,30 @@
+import type { ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, TradeChartEvents } from '../core/types';
+import type { TradeChartCore } from '../core/TradeChartCore';
+import type { ChartPalette } from '../palette';
+import { type Candle, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
+export interface TradeChartProps extends TradeChartEvents {
+    candles: readonly Candle[];
+    /** Bar length in seconds. */
+    timeframe: number;
+    precision: number;
+    /** Default `dark`. */
+    theme?: 'light' | 'dark' | ChartPalette;
+    timeZone?: string;
+    chartType?: ChartType;
+    display?: Partial<ChartDisplay>;
+    texts?: Partial<ChartTexts>;
+    features?: Partial<CoreFeatures>;
+    markers?: readonly ChartMarker[];
+    priceLines?: readonly ChartPriceLine[];
+    /** Default shows OHLC, change and volume; `false` hides the legend. */
+    legend?: {
+        title?: string;
+        instrument?: string;
+    } | false;
+    /** Each is called with the extensions after creation and returns its detach. */
+    layers?: readonly ((ext: ChartExtensions) => () => void)[];
+    onReady?(core: TradeChartCore): void;
+    className?: string;
+}
+/** The candlestick chart with its legend. The host sets the size through `className`. */
+export declare function TradeChart(props: TradeChartProps): import("react").JSX.Element;
