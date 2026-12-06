@@ -9,3 +9,31 @@ it('imports the built bundle on a server without a DOM', async () => {
   expect(kit.ChartLegend).toBeDefined();
   expect(kit.CHART_PALETTES).toBeDefined();
 });
+
+it('exports the helpers a host app uses', async () => {
+  const kit = await import('../dist/index.js');
+  const names = [
+    'barEnd',
+    'barStart',
+    'barsAfter',
+    'hidesWeekends',
+    'timeAfter',
+    'toTime',
+    'timeTicks',
+    'ticksKey',
+    'isWeekend',
+    'withoutWeekends',
+    'FIGURE_SPACE',
+    'HIGH_LOW_RANGES',
+    'CHART_TYPES',
+    'CHART_TYPE_GROUPS',
+    'isChartType',
+    'logicalToX',
+    'createCrosshairBus',
+    'hasSessionBreaks',
+  ];
+  for (const name of names) {
+    expect(kit, name).toHaveProperty(name);
+  }
+  expect(kit.HIGH_LOW_RANGES).toEqual(['visible', 'all']);
+});

@@ -4,7 +4,7 @@ export const VERSION: string = __KIT_VERSION__;
 
 export { CHART_PALETTES, colorWithOpacity, contrastText, mix } from './palette';
 export type { ChartPalette } from './palette';
-export { DEFAULT_DISPLAY, DEFAULT_TEXTS } from './types';
+export { DEFAULT_DISPLAY, DEFAULT_TEXTS, HIGH_LOW_RANGES } from './types';
 export type {
   Candle,
   ChartDisplay,
@@ -39,6 +39,7 @@ export {
   isChartType,
 } from './math/chartTypes';
 export {
+  FIGURE_SPACE,
   averageClose,
   candleUpdateKind,
   closedBarsOf,
@@ -74,7 +75,17 @@ export {
   hasSessionBreaks,
   sessionBreakIndexes,
 } from './time/sessionBreaks';
-export { WeekendsPrimitive } from './time/weekends';
+export { WeekendsPrimitive, isWeekend, withoutWeekends } from './time/weekends';
+export {
+  barEnd,
+  barStart,
+  barsAfter,
+  hidesWeekends,
+  timeAfter,
+} from './time/barTime';
+export { toTime } from './time/time';
+export { ticksKey, timeTicks } from './time/timeTicks';
+export type { TimeTick } from './time/timeTicks';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
 export type {

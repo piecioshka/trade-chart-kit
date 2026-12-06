@@ -34,6 +34,8 @@ export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** Which bars the high and low lines look at. */
 export type HighLowRange = 'visible' | 'all';
 
+export const HIGH_LOW_RANGES: readonly HighLowRange[] = ['visible', 'all'];
+
 /** Everything the chart shows that is not a color of the theme. */
 export interface ChartDisplay {
   crosshair: boolean;
