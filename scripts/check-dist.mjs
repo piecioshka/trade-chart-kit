@@ -22,17 +22,27 @@ if (/^import\s+['"][^'"]+\.css['"]/m.test(declarations)) {
 // because consumers install the package without its devDependencies.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const allowed = new Set(Object.keys(pkg.peerDependencies ?? {}));
-const importPattern = /(?:from|import)\s+['"]([^'"]+)['"]/g;
+// Matches `from "x"`, `import "x"` and the inline `import("x")` type form.
+const importPattern = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 
-for (const entry of readdirSync('dist', { recursive: true })) {
-  if (!entry.endsWith('.d.ts')) continue;
+/** The package name of a bare specifier, `@scope/name` or `name`. */
+function packageName(specifier) {
+  const parts = specifier.split('/');
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+
+const isExternal = (specifier) =>
+  !specifier.startsWith('.') && !specifier.startsWith('node:');
+
+const declarationFiles = readdirSync('dist', { recursive: true }).filter(
+  (entry) => entry.endsWith('.d.ts'),
+);
+
+for (const entry of declarationFiles) {
   const text = readFileSync(`dist/${entry}`, 'utf8');
-  for (const [, specifier] of text.matchAll(importPattern)) {
-    if (specifier.startsWith('.') || specifier.startsWith('node:')) continue;
-    const name = specifier.startsWith('@')
-      ? specifier.split('/').slice(0, 2).join('/')
-      : specifier.split('/')[0];
-    if (!allowed.has(name)) {
+  const specifiers = [...text.matchAll(importPattern)].map((m) => m[1]);
+  for (const specifier of specifiers.filter(isExternal)) {
+    if (!allowed.has(packageName(specifier))) {
       failures.push(
         `dist/${entry} imports "${specifier}", not a peer dependency`,
       );
