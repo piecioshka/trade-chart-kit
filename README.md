@@ -41,7 +41,7 @@ One candlestick chart for every trading app, as a single React component.
 ## Install 📥
 
 ```bash
-npm i github:piecioshka/trade-chart-kit#v0.0.6
+npm i github:piecioshka/trade-chart-kit#v0.0.7
 ```
 
 ## Usage 🚀
@@ -60,6 +60,14 @@ export function Chart({ candles }: { candles: readonly Candle[] }) {
     />
   );
 }
+```
+
+### Without React
+
+A host app without React can import the price alerts plugin from its own entry, which pulls in no React code:
+
+```ts
+import { UserPriceAlerts } from 'trade-chart-kit/alerts';
 ```
 
 ## License

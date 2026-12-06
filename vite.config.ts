@@ -49,9 +49,10 @@ export default defineConfig(({ command, mode }) => {
     define,
     build: {
       lib: {
-        entry: 'src/build-entry.ts',
+        // `alerts` is the React-free subpath entry `trade-chart-kit/alerts`.
+        entry: { index: 'src/build-entry.ts', alerts: 'src/alerts.ts' },
         formats: ['es'],
-        fileName: 'index',
+        fileName: (_format, name) => `${name}.js`,
         cssFileName: 'style',
       },
       rollupOptions: {
@@ -62,7 +63,10 @@ export default defineConfig(({ command, mode }) => {
           'react-dom/client',
           'lightweight-charts',
         ],
-        output: { banner: '"use client";' },
+        // Only the React entry is a client module; the alerts entry has no React.
+        output: {
+          banner: (chunk) => (chunk.name === 'index' ? '"use client";' : ''),
+        },
       },
     },
   };

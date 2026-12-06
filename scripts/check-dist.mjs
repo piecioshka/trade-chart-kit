@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 
 const failures = [];
 
@@ -11,19 +12,56 @@ if (firstLine !== '"use client";') {
   );
 }
 
-// TypeScript consumers without `skipLibCheck` fail on a CSS import in a declaration (TS2882).
-const declarations = readFileSync('dist/index.d.ts', 'utf8');
+// The `trade-chart-kit/alerts` entry is for a host app without React: neither it nor any
+// chunk it imports (transitively, by relative path) may mention React or import CSS.
 
-if (/^import\s+['"][^'"]+\.css['"]/m.test(declarations)) {
-  failures.push('dist/index.d.ts must not import a .css file');
+// Matches `from "x"`, `import "x"` and the inline `import("x")` form.
+const importPattern = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
+
+/** Every file under dist/ that `entry` reaches through relative imports, `entry` included. */
+function reachable(entry) {
+  const seen = new Set();
+  const queue = [entry];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (!seen.has(file)) {
+      seen.add(file);
+      const text = readFileSync(file, 'utf8');
+      const relative = [...text.matchAll(importPattern)]
+        .map((m) => m[1])
+        .filter((specifier) => specifier.startsWith('.'));
+      queue.push(
+        ...relative.map((specifier) =>
+          posix.join(posix.dirname(file), specifier),
+        ),
+      );
+    }
+  }
+  return [...seen];
+}
+
+for (const file of reachable('dist/alerts.js')) {
+  const text = readFileSync(file, 'utf8');
+  if (/react/i.test(text)) {
+    failures.push(`${file} is reached from dist/alerts.js and mentions react`);
+  }
+  if (/\.css['"]/.test(text)) {
+    failures.push(`${file} is reached from dist/alerts.js and imports CSS`);
+  }
+}
+
+// TypeScript consumers without `skipLibCheck` fail on a CSS import in a declaration (TS2882).
+for (const entry of ['dist/index.d.ts', 'dist/alerts.d.ts']) {
+  const declarations = readFileSync(entry, 'utf8');
+  if (/^import\s+['"][^'"]+\.css['"]/m.test(declarations)) {
+    failures.push(`${entry} must not import a .css file`);
+  }
 }
 
 // Declarations may import only relative paths, peer dependencies and node: builtins,
 // because consumers install the package without its devDependencies.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const allowed = new Set(Object.keys(pkg.peerDependencies ?? {}));
-// Matches `from "x"`, `import "x"` and the inline `import("x")` type form.
-const importPattern = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 
 /** The package name of a bare specifier, `@scope/name` or `name`. */
 function packageName(specifier) {
@@ -69,5 +107,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'check:dist: dist/ is current, starts with "use client"; and its types import no CSS',
+  'check:dist: dist/ is current, starts with "use client";, its types import no CSS and dist/alerts.js reaches no React',
 );
