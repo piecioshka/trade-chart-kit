@@ -18,6 +18,13 @@ describe('UserPriceAlerts before it is attached', () => {
     expect(alerts.alerts()).toEqual([{ id: 'a', price: 10 }]);
   });
 
+  it('empties the list when set to none after some alerts', () => {
+    const alerts = makeAlerts();
+    alerts.setAlerts([{ id: 'a', price: 10 }]);
+    expect(() => alerts.setAlerts([])).not.toThrow();
+    expect(alerts.alerts()).toEqual([]);
+  });
+
   it('selects an alert without throwing', () => {
     const alerts = makeAlerts();
     alerts.setAlerts([{ id: 'a', price: 10 }]);

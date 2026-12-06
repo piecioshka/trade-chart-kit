@@ -453,6 +453,7 @@ export class TradeChartCore {
         display: this.display,
         precision: this.precision,
         paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
+        paneWidth: this.chart.timeScale().width(),
       }),
     });
   }

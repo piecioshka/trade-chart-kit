@@ -4,7 +4,7 @@ import type { ChartExtensions, TradeChartEvents } from '../core/types';
 import type { ChartAlert, ChartDisplay } from '../types';
 import { UserPriceAlerts, type UserPriceAlertsColors, type UserPriceAlertsOptions } from './plugin/user-price-alerts';
 /** The part of the plugin the feature drives. */
-export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt'> & ISeriesPrimitive<Time>;
+export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt'> & ISeriesPrimitive<Time>;
 /** What the feature reads from the core at the moment it needs it. */
 export interface AlertsState {
     palette: ChartPalette;
@@ -12,6 +12,8 @@ export interface AlertsState {
     precision: number;
     /** Height of the main pane in pixels. */
     paneHeight: number;
+    /** Width of the plot area in pixels, without the price scale. */
+    paneWidth: number;
 }
 export interface AlertsFeatureOptions {
     extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onPointer' | 'timeAt' | 'candles'>;
@@ -44,5 +46,8 @@ export declare class AlertsFeature {
     /** The alert whose line is at y on the main pane, or null (also while the feature is off). */
     alertIdAt(y: number): string | null;
     private onLine;
+    /** A left press on a line in the plot, which the plugin takes for a drag. */
+    private grabs;
+    private inPlot;
     private pluginOptions;
 }

@@ -63,6 +63,11 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
     /** Changed: added; marks one alert line as selected. */
     setSelected(id: string | null): void;
     private _selectedId;
+    /**
+     * Changed: added; the alert a press at y would grab, none while the pointer
+     * is on the hover label's remove button.
+     */
+    grabbableAt(y: number): string | null;
     /** Changed: the alert whose line is within reach of a y coordinate. */
     alertIdAt(y: number): string | null;
     private _alertIdAt;

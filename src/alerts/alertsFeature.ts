@@ -16,7 +16,12 @@ import {
 /** The part of the plugin the feature drives. */
 export type AlertsPlugin = Pick<
   UserPriceAlerts,
-  'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt'
+  | 'setAlerts'
+  | 'setColors'
+  | 'setLineStyle'
+  | 'setSelected'
+  | 'alertIdAt'
+  | 'grabbableAt'
 > &
   ISeriesPrimitive<Time>;
 
@@ -27,6 +32,8 @@ export interface AlertsState {
   precision: number;
   /** Height of the main pane in pixels. */
   paneHeight: number;
+  /** Width of the plot area in pixels, without the price scale. */
+  paneWidth: number;
 }
 
 export interface AlertsFeatureOptions {
@@ -78,7 +85,7 @@ export class AlertsFeature {
 
   constructor(private readonly options: AlertsFeatureOptions) {
     const { onPointer } = options.extensions;
-    onPointer('down', (hit) => this.onLine(hit) !== null);
+    onPointer('down', (hit) => this.grabs(hit));
     onPointer('dblclick', (hit) => {
       const id = this.onLine(hit);
       if (id === null) return false;
@@ -135,8 +142,18 @@ export class AlertsFeature {
     return this.plugin.alertIdAt(y);
   }
 
-  private onLine({ y }: PointerHit): string | null {
-    return this.alertIdAt(y);
+  private onLine({ x, y }: PointerHit): string | null {
+    return this.inPlot(x) ? this.alertIdAt(y) : null;
+  }
+
+  /** A left press on a line in the plot, which the plugin takes for a drag. */
+  private grabs({ x, y, event }: PointerHit): boolean {
+    if (event.button !== 0 || !this.inPlot(x) || !this.plugin) return false;
+    return this.alertIdAt(y) !== null && this.plugin.grabbableAt(y) !== null;
+  }
+
+  private inPlot(x: number): boolean {
+    return x >= 0 && x <= this.options.state().paneWidth;
   }
 
   private pluginOptions(): UserPriceAlertsOptions {

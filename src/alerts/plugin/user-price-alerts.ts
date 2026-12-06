@@ -232,7 +232,14 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     if (element?.hasPointerCapture(drag.pointerId)) {
       element.releasePointerCapture(drag.pointerId);
     }
-    this._chart?.applyOptions(drag.restore);
+    // Changed: the saved options come back only while the drag's own lock is
+    // still on. A host that locks the chart for the same press (and unlocks it
+    // on a lost focus) has already put them right, and an old snapshot taken
+    // under its lock would disable scrolling for good.
+    const current = this._chart?.options();
+    if (current?.handleScroll === false && current.handleScale === false) {
+      this._chart?.applyOptions(drag.restore);
+    }
 
     const price = drag.moved
       ? (this._series?.coordinateToPrice(position.y) ?? null)
@@ -252,6 +259,14 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   }
 
   private _selectedId: string | null = null;
+
+  /**
+   * Changed: added; the alert a press at y would grab, none while the pointer
+   * is on the hover label's remove button.
+   */
+  grabbableAt(y: number): string | null {
+    return this._hoveringID ? null : this._alertIdAt(y);
+  }
 
   /** Changed: the alert whose line is within reach of a y coordinate. */
   alertIdAt(y: number): string | null {

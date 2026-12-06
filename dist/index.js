@@ -1434,14 +1434,19 @@ var cn = class extends rn {
 		if (!n || t.pointerId !== n.pointerId) return;
 		this._drag = null;
 		let r = this._chart?.chartElement();
-		r?.hasPointerCapture(n.pointerId) && r.releasePointerCapture(n.pointerId), this._chart?.applyOptions(n.restore);
-		let i = n.moved ? this._series?.coordinateToPrice(e.y) ?? null : null;
-		n.moved || this._options.onSelect(n.id), t.type === "pointerup" && i !== null && this._options.onMove(n.id, i), this._requestUpdate?.();
+		r?.hasPointerCapture(n.pointerId) && r.releasePointerCapture(n.pointerId);
+		let i = this._chart?.options();
+		i?.handleScroll === !1 && i.handleScale === !1 && this._chart?.applyOptions(n.restore);
+		let a = n.moved ? this._series?.coordinateToPrice(e.y) ?? null : null;
+		n.moved || this._options.onSelect(n.id), t.type === "pointerup" && a !== null && this._options.onMove(n.id, a), this._requestUpdate?.();
 	}
 	setSelected(e) {
 		this._selectedId = e, this._requestUpdate?.();
 	}
 	_selectedId = null;
+	grabbableAt(e) {
+		return this._hoveringID ? null : this._alertIdAt(e);
+	}
 	alertIdAt(e) {
 		return this._alertIdAt(e);
 	}
@@ -1568,7 +1573,7 @@ var gn = class {
 	constructor(e) {
 		this.options = e;
 		let { onPointer: t } = e.extensions;
-		t("down", (e) => this.onLine(e) !== null), t("dblclick", (e) => {
+		t("down", (e) => this.grabs(e)), t("dblclick", (e) => {
 			let t = this.onLine(e);
 			return t !== null && (this.options.events().onAlertEdit?.(t), !0);
 		});
@@ -1597,8 +1602,14 @@ var gn = class {
 	alertIdAt(e) {
 		return !this.plugin || e < 0 || e > this.options.state().paneHeight ? null : this.plugin.alertIdAt(e);
 	}
-	onLine({ y: e }) {
-		return this.alertIdAt(e);
+	onLine({ x: e, y: t }) {
+		return this.inPlot(e) ? this.alertIdAt(t) : null;
+	}
+	grabs({ x: e, y: t, event: n }) {
+		return n.button !== 0 || !this.inPlot(e) || !this.plugin ? !1 : this.alertIdAt(t) !== null && this.plugin.grabbableAt(t) !== null;
+	}
+	inPlot(e) {
+		return e >= 0 && e <= this.options.state().paneWidth;
 	}
 	pluginOptions() {
 		return {
@@ -2468,7 +2479,8 @@ var fr = 30, pr = 3, mr = 56, hr = "trade-chart", gr = class {
 				palette: this.palette,
 				display: this.display,
 				precision: this.precision,
-				paneHeight: this.chart.panes()[0]?.getHeight() ?? 0
+				paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
+				paneWidth: this.chart.timeScale().width()
 			})
 		});
 	}
