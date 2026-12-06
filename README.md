@@ -2,6 +2,8 @@
 
 One candlestick chart for every trading app, as a single React component.
 
+**[Live demo](https://piecioshka.github.io/trade-chart-kit/)**: a playground where every option of the chart switches live.
+
 ## Features ✨
 
 - 🕯️ Ten ways to draw the price _(candles, hollow candles, bars, Heikin Ashi, line, line with markers, step, area, baseline, columns)_

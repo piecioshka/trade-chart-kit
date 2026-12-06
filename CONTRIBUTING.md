@@ -15,19 +15,24 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Serves the demo page from `demo/` |
+| `npm run build:site` | Builds the demo page into `site/` (ignored by git) for GitHub Pages, under `BASE_PATH` (default `/`) |
 | `npm run build` | Bundles `dist/index.js` and `dist/style.css`, emits `dist/index.d.ts` |
 | `npm run check:dist` | Fails if `dist/` differs from the committed copy, `dist/index.js` lacks `"use client";` or `dist/index.d.ts` imports CSS |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint over `.js`, `.ts` and `.tsx` |
 | `npm test` | Vitest unit tests |
 | `npm run e2e` | Playwright (headless) against the demo page on port 4401 |
-| `npm run ci` | `format:check`, `lint`, `typecheck`, `test`, `build`, `check:dist`, `e2e`; run by `pre-push` |
+| `npm run ci` | `format:check`, `lint`, `typecheck`, `test`, `build`, `check:dist`, `build:site`, `e2e`; run by `pre-push` |
 
 ## Layout
 
 - `src/` is the library: `src/index.ts` is the public entry and the source of `dist/index.d.ts`, `src/build-entry.ts` adds the stylesheet for the bundle
-- `demo/` is the page used by development and e2e tests
+- `demo/` is the playground page used by development, e2e tests and GitHub Pages: a controls panel for every option of the chart, `demo/public/` is copied to the site root as is
 - `dist/` is committed: consumers install this package from a git tag, so the build output must travel with the source
+
+## Live demo
+
+`.github/workflows/pages.yml` publishes the playground at https://piecioshka.github.io/trade-chart-kit/ on every push to `main` (and on a manual run): `configure-pages` gives the base path, `npm run build:site` builds `site/` with it, and `deploy-pages` deploys the artifact. The library in `dist/` is not involved.
 
 ## Release flow
 
