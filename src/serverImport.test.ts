@@ -31,6 +31,9 @@ it('exports the helpers a host app uses', async () => {
     'logicalToX',
     'createCrosshairBus',
     'hasSessionBreaks',
+    'UserPriceAlerts',
+    'LIGHT_ALERT_COLORS',
+    'DARK_ALERT_COLORS',
   ];
   for (const name of names) {
     expect(kit, name).toHaveProperty(name);

@@ -27,6 +27,18 @@ module.exports = {
       plugins: ['@typescript-eslint'],
       extends: ['plugin:@typescript-eslint/recommended'],
     },
+    {
+      // Upstream plugin code, kept close to the original and formatted by Prettier.
+      files: ['src/alerts/plugin/**'],
+      rules: {
+        indent: 'off',
+        'max-statements': 'off',
+        complexity: 'off',
+        'no-shadow': 'off',
+        'no-continue': 'off',
+        'no-implicit-coercion': 'off',
+      },
+    },
   ],
 
   // https://eslint.org/docs/rules/

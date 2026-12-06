@@ -1,0 +1,466 @@
+/*
+ * Adapted from the official Lightweight Charts plugin example
+ * "user-price-alerts" (github.com/tradingview/lightweight-charts,
+ * plugin-examples/src/plugins/user-price-alerts, commit f455d211).
+ * Copyright TradingView, Inc. Licensed under the Apache License 2.0 (see
+ * LICENSE in this directory). Changes are marked with "Changed:" comments.
+ */
+
+import type {
+  ChartOptions,
+  IChartApi,
+  ISeriesApi,
+  ISeriesPrimitive,
+  IPrimitivePaneView,
+  PrimitiveHoveredItem,
+  SeriesAttachedParameter,
+  SeriesType,
+  Time,
+} from 'lightweight-charts';
+import {
+  averageWidthPerCharacter,
+  buttonWidth,
+  centreLabelHeight,
+  centreLabelInlinePadding,
+  getAddIconPaths,
+  removeButtonWidth,
+  showCentreLabelDistance,
+} from './constants';
+import type {
+  AlertColors,
+  AlertRendererData,
+  IRendererData,
+} from './irenderer-data';
+import { MouseHandlers, type MousePosition, type PointerPress } from './mouse';
+import { UserAlertPricePaneView } from './pane-view';
+
+// Changed: the alerts live in the page's own store, so the state class with
+// its delegates is gone; the primitive shows what it is given and reports
+// clicks through these callbacks.
+export interface UserAlertInfo {
+  id: string;
+  price: number;
+}
+
+export interface UserPriceAlertsOptions {
+  /**
+   * The "+" next to the crosshair label was clicked at this price; Changed:
+   * also where, in pane coordinates, so the page can offer what to add.
+   */
+  onAdd: (price: number, position: { x: number; y: number }) => void;
+  /** The remove button of an alert's hover label was clicked. */
+  onRemove: (id: string) => void;
+  /** An alert line was dragged to this price. */
+  onMove: (id: string, price: number) => void;
+  /** Text of the hover label, e.g. "Brent crossing 72.50". */
+  labelText: (alert: UserAlertInfo) => string;
+  /** Changed: added; a click on an alert line selects it, anywhere else clears it. */
+  onSelect: (id: string | null) => void;
+}
+
+/** Changed: colors of the original light look, overridable per theme. */
+export interface UserPriceAlertsColors extends AlertColors {
+  /** Lines, icons and the crosshair label (originally #131722). */
+  main: string;
+  /** The "+" button under the pointer (originally #50535E). */
+  hover: string;
+}
+
+export const LIGHT_ALERT_COLORS: UserPriceAlertsColors = {
+  main: '#131722',
+  hover: '#50535E',
+  onMain: '#FFFFFF',
+  labelBackground: '#FFFFFF',
+  labelText: '#131722',
+  removeHover: '#F0F3FA',
+  divider: '#F1F3FB',
+  marker: '#131722',
+  button: '#131722',
+  buttonHover: '#50535E',
+};
+
+/** Changed: how close to an alert line a press grabs it, in pixels. */
+const DRAG_TOLERANCE = 5;
+/** Changed: a press that moves less than this is a click, not a drag. */
+const DRAG_THRESHOLD = 2;
+
+interface AlertDrag {
+  id: string;
+  startY: number;
+  moved: boolean;
+  pointerId: number;
+  /** The chart's own scrolling and scaling, put back after the drag. */
+  restore: Pick<ChartOptions, 'handleScroll' | 'handleScale'>;
+}
+
+export class UserPriceAlerts implements ISeriesPrimitive<Time> {
+  private _chart: IChartApi | undefined = undefined;
+  private _series: ISeriesApi<SeriesType> | undefined = undefined;
+  private _mouseHandlers: MouseHandlers;
+
+  private _paneViews: UserAlertPricePaneView[] = [];
+  private _pricePaneViews: UserAlertPricePaneView[] = [];
+
+  private _lastMouseUpdate: MousePosition | null = null;
+  private _currentCursor: string | null = null;
+
+  // Changed: alerts, options, colors and the update request are kept here.
+  private _alerts: UserAlertInfo[] = [];
+  private readonly _options: UserPriceAlertsOptions;
+  private _colors: UserPriceAlertsColors = LIGHT_ALERT_COLORS;
+  private _requestUpdate: (() => void) | null = null;
+  // Changed: the alert line being dragged, and the click that ends a press
+  // on a line, which must not add an alert or remove one.
+  private _drag: AlertDrag | null = null;
+  private _suppressClick = false;
+
+  constructor(options: UserPriceAlertsOptions) {
+    this._options = options;
+    this._mouseHandlers = new MouseHandlers();
+  }
+
+  /** Changed: replaces addAlert/removeAlert of the original state class. */
+  setAlerts(alerts: readonly UserAlertInfo[]): void {
+    this._alerts = [...alerts].sort((a, b) => b.price - a.price);
+    this._requestUpdate?.();
+  }
+
+  /** Changed: added, the original colors fit a light background only. */
+  setColors(colors: UserPriceAlertsColors): void {
+    this._colors = colors;
+    this._requestUpdate?.();
+  }
+
+  private _lineWidth = 1;
+  private _dash: number[] = [4, 4];
+
+  /** Changed: added; thickness and dash pattern of the alert lines. */
+  setLineStyle(lineWidth: number, dash: number[]): void {
+    this._lineWidth = lineWidth;
+    this._dash = dash;
+    this._requestUpdate?.();
+  }
+
+  alerts(): UserAlertInfo[] {
+    return this._alerts;
+  }
+
+  attached({ chart, series, requestUpdate }: SeriesAttachedParameter<Time>) {
+    this._chart = chart;
+    this._series = series;
+    this._requestUpdate = requestUpdate;
+    this._paneViews = [new UserAlertPricePaneView(false)];
+    this._pricePaneViews = [new UserAlertPricePaneView(true)];
+    this._mouseHandlers.attached(chart, series);
+    this._mouseHandlers.mouseMoved().subscribe((mouseUpdate) => {
+      this._lastMouseUpdate = mouseUpdate;
+      requestUpdate();
+    }, this);
+    // Delegates call back without `this`, so the methods are wrapped.
+    this._mouseHandlers
+      .pressed()
+      .subscribe((press) => this._startDrag(press), this);
+    this._mouseHandlers.pointerMoved().subscribe((position) => {
+      if (!this._drag) return;
+      if (Math.abs(position.y - this._drag.startY) > DRAG_THRESHOLD) {
+        this._drag.moved = true;
+      }
+      this._lastMouseUpdate = position;
+      requestUpdate();
+    }, this);
+    this._mouseHandlers
+      .released()
+      .subscribe((press) => this._endDrag(press), this);
+    this._mouseHandlers.clicked().subscribe((mousePosition) => {
+      if (this._suppressClick) {
+        this._suppressClick = false;
+        return;
+      }
+      if (mousePosition && this._series) {
+        if (this._isHovering(mousePosition)) {
+          const price = this._series.coordinateToPrice(mousePosition.y);
+          if (price) {
+            this._options.onAdd(price, {
+              x: mousePosition.x,
+              y: mousePosition.y,
+            });
+          }
+        }
+        if (this._hoveringID) {
+          this._options.onRemove(this._hoveringID);
+        } else if (!this._isHovering(mousePosition)) {
+          // Changed: a click away from the alert lines clears the selection.
+          this._options.onSelect(null);
+        }
+      }
+    }, this);
+  }
+
+  /** Changed: a press on an alert line starts dragging it. */
+  private _startDrag({ position, event }: PointerPress): void {
+    this._suppressClick = false;
+    if (event.button !== 0 || !this._chart || this._hoveringID) return;
+    const id = this._alertIdAt(position.y);
+    if (!id) return;
+
+    // Keeps the chart from scrolling under the line.
+    event.stopPropagation();
+    event.preventDefault();
+    const options = this._chart.options();
+    this._drag = {
+      id,
+      startY: position.y,
+      moved: false,
+      pointerId: event.pointerId,
+      restore: {
+        handleScroll: options.handleScroll,
+        handleScale: options.handleScale,
+      },
+    };
+    this._chart.applyOptions({ handleScroll: false, handleScale: false });
+    this._chart.chartElement().setPointerCapture(event.pointerId);
+    this._suppressClick = true;
+  }
+
+  /** Changed: releasing a dragged line reports its new price. */
+  private _endDrag({ position, event }: PointerPress): void {
+    const drag = this._drag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    this._drag = null;
+
+    const element = this._chart?.chartElement();
+    if (element?.hasPointerCapture(drag.pointerId)) {
+      element.releasePointerCapture(drag.pointerId);
+    }
+    this._chart?.applyOptions(drag.restore);
+
+    const price = drag.moved
+      ? (this._series?.coordinateToPrice(position.y) ?? null)
+      : null;
+    // Changed: a press on a line that does not move it selects the alert.
+    if (!drag.moved) this._options.onSelect(drag.id);
+    if (event.type === 'pointerup' && price !== null) {
+      this._options.onMove(drag.id, price);
+    }
+    this._requestUpdate?.();
+  }
+
+  /** Changed: added; marks one alert line as selected. */
+  setSelected(id: string | null): void {
+    this._selectedId = id;
+    this._requestUpdate?.();
+  }
+
+  private _selectedId: string | null = null;
+
+  /** Changed: the alert whose line is within reach of a y coordinate. */
+  alertIdAt(y: number): string | null {
+    return this._alertIdAt(y);
+  }
+
+  private _alertIdAt(y: number): string | null {
+    const series = this._series;
+    if (!series) return null;
+    let closest: { id: string; distance: number } | null = null;
+    for (const alert of this._alerts) {
+      const alertY = series.priceToCoordinate(alert.price);
+      if (alertY === null) continue;
+      const distance = Math.abs(alertY - y);
+      if (distance > DRAG_TOLERANCE) continue;
+      if (!closest || distance < closest.distance) {
+        closest = { id: alert.id, distance };
+      }
+    }
+    return closest?.id ?? null;
+  }
+
+  detached() {
+    this._mouseHandlers.pressed().unsubscribeAll(this);
+    this._mouseHandlers.pointerMoved().unsubscribeAll(this);
+    this._mouseHandlers.released().unsubscribeAll(this);
+    this._mouseHandlers.mouseMoved().unsubscribeAll(this);
+    this._mouseHandlers.clicked().unsubscribeAll(this);
+    this._mouseHandlers.detached();
+    this._series = undefined;
+    this._requestUpdate = null;
+  }
+
+  paneViews(): readonly IPrimitivePaneView[] {
+    return this._paneViews;
+  }
+
+  priceAxisPaneViews(): readonly IPrimitivePaneView[] {
+    return this._pricePaneViews;
+  }
+
+  updateAllViews(): void {
+    const alerts = this.alerts();
+    const rendererData = this._calculateRendererData(
+      alerts,
+      this._lastMouseUpdate,
+    );
+    this._currentCursor = null;
+    const mouse = this._lastMouseUpdate;
+    const hoverRemove = rendererData?.alerts.some(
+      (alert) => alert.showHover && alert.hoverRemove,
+    );
+    // Changed: a grabbable alert line shows a vertical resize cursor.
+    if (
+      this._drag ||
+      (!hoverRemove &&
+        mouse &&
+        !mouse.overPriceScale &&
+        this._alertIdAt(mouse.y) !== null)
+    ) {
+      this._currentCursor = 'ns-resize';
+    } else if (rendererData?.button?.hovering || hoverRemove) {
+      this._currentCursor = 'pointer';
+    }
+    this._paneViews.forEach((pv) => pv.update(rendererData));
+    this._pricePaneViews.forEach((pv) => pv.update(rendererData));
+  }
+
+  hitTest(): PrimitiveHoveredItem | null {
+    if (!this._currentCursor) return null;
+    return {
+      cursorStyle: this._currentCursor,
+      externalId: 'user-alerts-primitive',
+      zOrder: 'top',
+    };
+  }
+
+  _isHovering(mousePosition: MousePosition | null): boolean {
+    return Boolean(
+      mousePosition &&
+      mousePosition.xPositionRelativeToPriceScale >= 1 &&
+      mousePosition.xPositionRelativeToPriceScale < buttonWidth,
+    );
+  }
+
+  _isHoveringRemoveButton(
+    mousePosition: MousePosition | null,
+    timescaleWidth: number,
+    alertY: number,
+    textLength: number,
+  ): boolean {
+    if (!mousePosition || !timescaleWidth) return false;
+    const distanceY = Math.abs(mousePosition.y - alertY);
+    if (distanceY > centreLabelHeight / 2) return false;
+    const labelWidth =
+      centreLabelInlinePadding * 2 +
+      removeButtonWidth +
+      textLength * averageWidthPerCharacter;
+    const buttonCentreX =
+      (timescaleWidth + labelWidth - removeButtonWidth) * 0.5;
+    const distanceX = Math.abs(mousePosition.x - buttonCentreX);
+    return distanceX <= removeButtonWidth / 2;
+  }
+
+  private _hoveringID: string = '';
+  // Changed: the alert whose hover label is shown, kept while the pointer is on it.
+  private _labelID: string = '';
+
+  /**
+   * We are calculating this here instead of within a view
+   * because the data is identical for both Renderers so lets
+   * rather calculate it once here.
+   */
+  _calculateRendererData(
+    alertsInfo: UserAlertInfo[],
+    mousePosition: MousePosition | null,
+  ): IRendererData | null {
+    const series = this._series;
+    if (!series) return null;
+    const priceFormatter = series.priceFormatter();
+
+    // Changed: neither the price label nor the "+" while the pointer is on
+    // the price scale itself.
+    const showCrosshair =
+      mousePosition &&
+      !mousePosition.overTimeScale &&
+      !mousePosition.overPriceScale;
+    const showButton = showCrosshair;
+    const crosshairPrice =
+      mousePosition && series.coordinateToPrice(mousePosition.y);
+    const crosshairPriceText = priceFormatter.format(crosshairPrice ?? -100);
+
+    let closestDistance = Infinity;
+    let closestIndex: number = -1;
+
+    const alerts: (AlertRendererData & { price: number; id: string })[] =
+      alertsInfo.map((alertInfo, index) => {
+        // Changed: a dragged line follows the pointer.
+        const dragged =
+          this._drag?.id === alertInfo.id && this._drag.moved && mousePosition;
+        const y = dragged
+          ? mousePosition.y
+          : (series.priceToCoordinate(alertInfo.price) ?? -100);
+        if (mousePosition?.y && y >= 0) {
+          const distance = Math.abs(mousePosition.y - y);
+          if (distance < closestDistance) {
+            closestIndex = index;
+            closestDistance = distance;
+          }
+        }
+        return {
+          y,
+          showHover: false,
+          selected: alertInfo.id === this._selectedId,
+          price: alertInfo.price,
+          id: alertInfo.id,
+        };
+      });
+    this._hoveringID = '';
+    // Changed: no hover label while dragging, its price would be stale.
+    // Changed: the closest alert is read once and checked, as required by
+    // `noUncheckedIndexedAccess`.
+    const a = closestIndex >= 0 ? alerts[closestIndex] : undefined;
+    const onLabel =
+      a !== undefined &&
+      a.id === this._labelID &&
+      closestDistance <= centreLabelHeight / 2;
+    const showLabel =
+      !this._drag &&
+      a !== undefined &&
+      (closestDistance < showCentreLabelDistance || onLabel);
+    this._labelID = showLabel && a ? a.id : '';
+    if (showLabel && a !== undefined) {
+      const timescaleWidth = this._chart?.timeScale().width() ?? 0;
+      // Changed: the text comes from the page, in its language.
+      const text = this._options.labelText(a);
+      const hoverRemove = this._isHoveringRemoveButton(
+        mousePosition,
+        timescaleWidth,
+        a.y,
+        text.length,
+      );
+      alerts[closestIndex] = {
+        ...a,
+        showHover: true,
+        text,
+        hoverRemove,
+      };
+      if (hoverRemove) this._hoveringID = a.id;
+    }
+    return {
+      alerts,
+      button: showButton
+        ? {
+            hovering: this._isHovering(mousePosition),
+            hoverColor: this._colors.hover,
+            crosshairLabelIcon: getAddIconPaths(),
+          }
+        : null,
+      color: this._colors.main,
+      lineWidth: this._lineWidth,
+      dash: this._dash,
+      colors: this._colors,
+      crosshair: showCrosshair
+        ? {
+            y: mousePosition.y,
+            text: crosshairPriceText,
+          }
+        : null,
+    };
+  }
+}

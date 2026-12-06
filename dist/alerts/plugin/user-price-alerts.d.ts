@@ -1,0 +1,84 @@
+import type { ISeriesPrimitive, IPrimitivePaneView, PrimitiveHoveredItem, SeriesAttachedParameter, Time } from 'lightweight-charts';
+import type { AlertColors, IRendererData } from './irenderer-data';
+import { type MousePosition } from './mouse';
+export interface UserAlertInfo {
+    id: string;
+    price: number;
+}
+export interface UserPriceAlertsOptions {
+    /**
+     * The "+" next to the crosshair label was clicked at this price; Changed:
+     * also where, in pane coordinates, so the page can offer what to add.
+     */
+    onAdd: (price: number, position: {
+        x: number;
+        y: number;
+    }) => void;
+    /** The remove button of an alert's hover label was clicked. */
+    onRemove: (id: string) => void;
+    /** An alert line was dragged to this price. */
+    onMove: (id: string, price: number) => void;
+    /** Text of the hover label, e.g. "Brent crossing 72.50". */
+    labelText: (alert: UserAlertInfo) => string;
+    /** Changed: added; a click on an alert line selects it, anywhere else clears it. */
+    onSelect: (id: string | null) => void;
+}
+/** Changed: colors of the original light look, overridable per theme. */
+export interface UserPriceAlertsColors extends AlertColors {
+    /** Lines, icons and the crosshair label (originally #131722). */
+    main: string;
+    /** The "+" button under the pointer (originally #50535E). */
+    hover: string;
+}
+export declare const LIGHT_ALERT_COLORS: UserPriceAlertsColors;
+export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
+    private _chart;
+    private _series;
+    private _mouseHandlers;
+    private _paneViews;
+    private _pricePaneViews;
+    private _lastMouseUpdate;
+    private _currentCursor;
+    private _alerts;
+    private readonly _options;
+    private _colors;
+    private _requestUpdate;
+    private _drag;
+    private _suppressClick;
+    constructor(options: UserPriceAlertsOptions);
+    /** Changed: replaces addAlert/removeAlert of the original state class. */
+    setAlerts(alerts: readonly UserAlertInfo[]): void;
+    /** Changed: added, the original colors fit a light background only. */
+    setColors(colors: UserPriceAlertsColors): void;
+    private _lineWidth;
+    private _dash;
+    /** Changed: added; thickness and dash pattern of the alert lines. */
+    setLineStyle(lineWidth: number, dash: number[]): void;
+    alerts(): UserAlertInfo[];
+    attached({ chart, series, requestUpdate }: SeriesAttachedParameter<Time>): void;
+    /** Changed: a press on an alert line starts dragging it. */
+    private _startDrag;
+    /** Changed: releasing a dragged line reports its new price. */
+    private _endDrag;
+    /** Changed: added; marks one alert line as selected. */
+    setSelected(id: string | null): void;
+    private _selectedId;
+    /** Changed: the alert whose line is within reach of a y coordinate. */
+    alertIdAt(y: number): string | null;
+    private _alertIdAt;
+    detached(): void;
+    paneViews(): readonly IPrimitivePaneView[];
+    priceAxisPaneViews(): readonly IPrimitivePaneView[];
+    updateAllViews(): void;
+    hitTest(): PrimitiveHoveredItem | null;
+    _isHovering(mousePosition: MousePosition | null): boolean;
+    _isHoveringRemoveButton(mousePosition: MousePosition | null, timescaleWidth: number, alertY: number, textLength: number): boolean;
+    private _hoveringID;
+    private _labelID;
+    /**
+     * We are calculating this here instead of within a view
+     * because the data is identical for both Renderers so lets
+     * rather calculate it once here.
+     */
+    _calculateRendererData(alertsInfo: UserAlertInfo[], mousePosition: MousePosition | null): IRendererData | null;
+}
