@@ -14,6 +14,8 @@ import { AlertsFeature } from '../alerts/alertsFeature';
 import { DrawingsFeature } from '../drawings/drawingsFeature';
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
+import { IndicatorsFeature } from '../indicators/indicatorsFeature';
+import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
 import {
   DEFAULT_DISPLAY,
@@ -75,6 +77,14 @@ const MAIN_PANE_STRETCH = 3;
 const WATERMARK_SIZE = 56;
 const CONTAINER_CLASS = 'trade-chart';
 
+/** The extensions and the features of the core on them. */
+type Wiring = [
+  ChartExtensions,
+  AlertsFeature,
+  DrawingsFeature,
+  IndicatorsFeature,
+];
+
 /**
  * The core candlestick chart on a container element: price, volume, time
  * scale with time zone aware labels, crosshair, wheel zoom and the primitives of the core.
@@ -97,6 +107,7 @@ export class TradeChartCore {
   private readonly markers: ISeriesMarkersPluginApi<Time>;
   private readonly alerts: AlertsFeature;
   private readonly drawings: DrawingsFeature;
+  private readonly indicators: IndicatorsFeature;
   private priceLines: IPriceLine[] = [];
   private readonly watermark: ReturnType<typeof createTextWatermark<Time>>;
   private wheel: WheelZoom | null = null;
@@ -143,7 +154,8 @@ export class TradeChartCore {
       autoScale: false,
     });
     this.watermark = this.createWatermark();
-    [this.extensions, this.alerts, this.drawings] = this.createWiring();
+    [this.extensions, this.alerts, this.drawings, this.indicators] =
+      this.createWiring();
     this.setUp();
   }
 
@@ -166,6 +178,7 @@ export class TradeChartCore {
     this.palette = palette;
     this.applyPalette();
     this.alerts.refresh();
+    this.indicators.repaint();
   }
 
   setDisplay(display: Partial<ChartDisplay>): void {
@@ -219,8 +232,7 @@ export class TradeChartCore {
     this.syncWheel();
     this.applyExtras();
     this.renderWatermark();
-    this.alerts.sync(this.features.priceAlerts);
-    this.drawings.sync(this.features.drawings);
+    this.syncFeatures();
   }
 
   setMarkers(markers: readonly ChartMarker[]): void {
@@ -334,6 +346,30 @@ export class TradeChartCore {
     return this.drawings.drawAtPointer(kind);
   }
 
+  /**
+   * The host's indicators, hidden ones included (they draw nothing and have no pane); nothing
+   * is drawn while `features.indicators` is off. Every change of the bars but a tick or a new
+   * bar computes the visible ones again.
+   */
+  setIndicators(list: readonly ChartIndicator[]): void {
+    this.indicators.setIndicators(list);
+  }
+
+  /** Computes these indicators again now, after data of the host they use changed. */
+  refreshIndicators(ids: readonly string[]): void {
+    this.indicators.refreshIndicators(ids);
+  }
+
+  /** The visible indicators' outputs on the loaded bars, for an export say. */
+  indicatorOutputs(): { id: string; outputs: IndicatorOutput[] }[] {
+    return this.indicators.outputs();
+  }
+
+  /** Elements of the indicator panes under the main one, top to bottom. */
+  indicatorPaneElements(): HTMLElement[] {
+    return this.indicators.paneElements();
+  }
+
   setAutoScale(autoScale: boolean): void {
     this.chart.priceScale('right').applyOptions({ autoScale });
     this.reportAutoScale();
@@ -429,6 +465,7 @@ export class TradeChartCore {
     this.wheel = null;
     this.alerts.sync(false);
     this.drawings.sync(false);
+    this.indicators.sync(false);
     this.layer.detach();
     this.core.detach();
     this.markers.detach();
@@ -452,8 +489,7 @@ export class TradeChartCore {
     this.layer.sync();
     this.applyPalette();
     this.applyDisplay();
-    this.alerts.sync(this.features.priceAlerts);
-    this.drawings.sync(this.features.drawings);
+    this.syncFeatures();
     // The series of a chart type other than candles, built once here; themes only recolor it.
     this.layer.rebuild();
     this.applyTexts();
@@ -511,17 +547,28 @@ export class TradeChartCore {
   }
 
   /**
-   * The extensions, and the alerts and drawings features on them. Both register their pointer
-   * handlers here, before any host handler: a press on an alert line, a press that grabs a
-   * drawing and a double-click on a drawing are theirs alone.
+   * The extensions, and the alerts, drawings and indicators features on them. Alerts and
+   * drawings register their pointer handlers here, before any host handler: a press on an alert
+   * line, a press that grabs a drawing and a double-click on a drawing are theirs alone.
    */
-  private createWiring(): [ChartExtensions, AlertsFeature, DrawingsFeature] {
+  private createWiring(): Wiring {
     const extensions = this.createExtensions();
     return [
       extensions,
       this.createAlerts(extensions),
       this.createDrawings(extensions),
+      new IndicatorsFeature({
+        extensions,
+        levelColor: () => this.palette.level,
+      }),
     ];
+  }
+
+  /** The features outside the core, each on or off by `features`. */
+  private syncFeatures(): void {
+    this.alerts.sync(this.features.priceAlerts);
+    this.drawings.sync(this.features.drawings);
+    this.indicators.sync(this.features.indicators);
   }
 
   /**

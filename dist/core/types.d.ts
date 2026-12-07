@@ -20,6 +20,8 @@ export interface CoreFeatures {
     priceAlerts: boolean;
     /** Drawings given with `setDrawings` on the main pane; default false. */
     drawings: boolean;
+    /** Indicators given with `setIndicators`, on the price pane and in panes under it; default false. */
+    indicators: boolean;
 }
 export declare const DEFAULT_FEATURES: CoreFeatures;
 export interface TradeChartOptions {

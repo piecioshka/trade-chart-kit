@@ -159,6 +159,11 @@ export type {
   TradeChartOptions,
 } from './core/types';
 export { candlesKind } from './core/candleUpdates';
+export type {
+  ChartIndicator,
+  IndicatorOutput,
+  TailValue,
+} from './indicators/types';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
 export { ChartLegend, LegendValues } from './react/ChartLegend';

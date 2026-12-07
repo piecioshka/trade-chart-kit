@@ -37,4 +37,8 @@ describe('alert defaults', () => {
     expect(DEFAULT_FEATURES.priceAlerts).toBe(false);
     expect(DEFAULT_FEATURES.drawings).toBe(false);
   });
+
+  it('keeps indicators off', () => {
+    expect(DEFAULT_FEATURES.indicators).toBe(false);
+  });
 });

@@ -1,5 +1,6 @@
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
+import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
 import { type LabelContext } from './chartOptions';
@@ -28,6 +29,7 @@ export declare class TradeChartCore {
     private readonly markers;
     private readonly alerts;
     private readonly drawings;
+    private readonly indicators;
     private priceLines;
     private readonly watermark;
     private wheel;
@@ -98,6 +100,21 @@ export declare class TradeChartCore {
      * over the main pane (the host may then switch to the tool instead).
      */
     drawAtPointer(kind: Extract<DrawingKind, 'hline' | 'vline' | 'hray'>): boolean;
+    /**
+     * The host's indicators, hidden ones included (they draw nothing and have no pane); nothing
+     * is drawn while `features.indicators` is off. Every change of the bars but a tick or a new
+     * bar computes the visible ones again.
+     */
+    setIndicators(list: readonly ChartIndicator[]): void;
+    /** Computes these indicators again now, after data of the host they use changed. */
+    refreshIndicators(ids: readonly string[]): void;
+    /** The visible indicators' outputs on the loaded bars, for an export say. */
+    indicatorOutputs(): {
+        id: string;
+        outputs: IndicatorOutput[];
+    }[];
+    /** Elements of the indicator panes under the main one, top to bottom. */
+    indicatorPaneElements(): HTMLElement[];
     setAutoScale(autoScale: boolean): void;
     /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
     scrollToLatest(): void;
@@ -130,11 +147,13 @@ export declare class TradeChartCore {
     private createWatermark;
     private createExtensions;
     /**
-     * The extensions, and the alerts and drawings features on them. Both register their pointer
-     * handlers here, before any host handler: a press on an alert line, a press that grabs a
-     * drawing and a double-click on a drawing are theirs alone.
+     * The extensions, and the alerts, drawings and indicators features on them. Alerts and
+     * drawings register their pointer handlers here, before any host handler: a press on an alert
+     * line, a press that grabs a drawing and a double-click on a drawing are theirs alone.
      */
     private createWiring;
+    /** The features outside the core, each on or off by `features`. */
+    private syncFeatures;
     /**
      * The extensions for one of the core's features: its primitive goes in at its rank, so alerts
      * stay under the drawings whichever was turned on first.
