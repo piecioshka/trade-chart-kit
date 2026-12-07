@@ -440,11 +440,17 @@ export class DrawingTools {
   private readonly onDragEnd = (): void => {
     const drag = this.drag;
     this.stopDrag();
-    if (!drag || drag.points === drag.original) return;
+    if (!drag) return;
+    const drawings = this.options.drawings();
+    // The host may have removed the drawing mid-drag: there is nothing left to move.
+    const exists = drawings.some((item) => item.id === drag.id);
+    if (drag.points === drag.original || !exists) {
+      // A list the host passed during the drag was held back until now.
+      this.options.primitive()?.update({ drawings });
+      return;
+    }
     // Keep the new place on screen until the host sends the updated drawings back.
-    this.options.keepDrawings(
-      withPoints(this.options.drawings(), drag.id, drag.points),
-    );
+    this.options.keepDrawings(withPoints(drawings, drag.id, drag.points));
     this.options.events().onDrawingMove?.(drag.id, drag.points);
   };
 

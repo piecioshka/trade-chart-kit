@@ -566,6 +566,30 @@ describe('selecting and dragging with the cursor', () => {
     });
   });
 
+  it('reports no move for a drawing the host removed mid-drag', () => {
+    const other = drawing('o', 'hline', [at(5, 50)]);
+    const { feature, events, fire, dragTo, windowUp, shown } = setup([
+      trend(),
+      other,
+    ]);
+    fire('pointerdown', px(20, 100).x, px(20, 100).y, { button: 0 });
+    dragTo(25, 150);
+    feature.setDrawings([other]);
+    windowUp();
+    expect(events.onDrawingMove).not.toHaveBeenCalled();
+    expect(shown().drawings).toEqual([other]);
+  });
+
+  it('shows the list the host passed during a drag that moved nothing', () => {
+    const other = drawing('o', 'hline', [at(5, 50)]);
+    const { feature, fire, windowUp, shown } = setup([trend(), other]);
+    fire('pointerdown', px(20, 100).x, px(20, 100).y, { button: 0 });
+    feature.setDrawings([other]);
+    expect(shown().drawings).toHaveLength(2);
+    windowUp();
+    expect(shown().drawings).toEqual([other]);
+  });
+
   it('locked drawing selects but does not drag', () => {
     const locked = drawing('l', 'trend', [at(10, 100), at(20, 100)], true);
     const { events, fire, click, windowMove, windowUp, options, shown, host } =

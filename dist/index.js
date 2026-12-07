@@ -2700,7 +2700,9 @@ var Nr = class {
 	};
 	onDragEnd = () => {
 		let e = this.drag;
-		this.stopDrag(), e && e.points !== e.original && (this.options.keepDrawings(Pr(this.options.drawings(), e.id, e.points)), this.options.events().onDrawingMove?.(e.id, e.points));
+		if (this.stopDrag(), !e) return;
+		let t = this.options.drawings(), n = t.some((t) => t.id === e.id);
+		e.points === e.original || !n ? this.options.primitive()?.update({ drawings: t }) : (this.options.keepDrawings(Pr(t, e.id, e.points)), this.options.events().onDrawingMove?.(e.id, e.points));
 	};
 	onDragBlur = () => {
 		this.drag && (this.stopDrag(), this.options.primitive()?.update({ drawings: this.options.drawings() }));
