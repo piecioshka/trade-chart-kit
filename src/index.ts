@@ -174,6 +174,14 @@ export type {
   LegendParts,
   LegendValuesProps,
 } from './react/ChartLegend';
+export { LegendRow } from './react/LegendRow';
+export type { LegendRowProps, LegendRowTexts } from './react/LegendRow';
+export { PaneHeader } from './react/PaneHeader';
+export type { PaneHeaderProps } from './react/PaneHeader';
+export type {
+  LegendRowEvents,
+  TradeChartLegendOptions,
+} from './react/TradeChartLegend';
 export { useTradeChart } from './react/useTradeChart';
 export {
   LIGHT_ALERT_COLORS,

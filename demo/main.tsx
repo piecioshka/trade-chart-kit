@@ -20,6 +20,7 @@ import {
 import '../src/styles.css';
 import { ActionsGroup, type ChartStatus } from './actions';
 import { DrawingsGroup, useDrawings } from './drawings';
+import { IndicatorsGroup, useIndicators } from './indicators';
 import {
   LAST_TIME,
   STEP,
@@ -294,6 +295,7 @@ function Playground() {
   const [mounted, setMounted] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { candles } = data;
+  const analysis = useIndicators(candles);
   // Only new bars move the markers, a tick on the newest bar keeps them.
   const markers = useMemo(
     () =>
@@ -341,11 +343,16 @@ function Playground() {
               drawings={drawings.drawings}
               selectedDrawingId={drawings.selected}
               tool={drawings.tool}
-              legend={settings.legend ? LEGEND : false}
+              legend={
+                settings.legend ? { ...LEGEND, ...analysis.legend } : false
+              }
+              indicators={analysis.indicators}
+              compare={analysis.compare}
               layers={bridge.layers}
               {...bridge.events}
               {...alerts.handlers}
               {...drawings.handlers}
+              {...analysis.handlers}
             />
           )}
         </section>
@@ -407,6 +414,7 @@ function Playground() {
             editing={drawings.editing}
             onTool={drawings.setTool}
           />
+          <IndicatorsGroup controls={analysis.controls} />
           <DisplayGroup settings={settings} update={update} />
         </aside>
       </main>

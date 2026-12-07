@@ -2,6 +2,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultStyle, type ChartDrawing } from '../drawings/model';
+import type { CompareEntry } from '../compare/types';
+import type { ChartIndicator } from '../indicators/types';
 import { TradeChart, type TradeChartProps } from './TradeChart';
 
 /** The core's setters the React chart calls, recorded per created core. */
@@ -115,5 +117,34 @@ describe('TradeChart drawing props', () => {
     );
     expect(calls('setDrawings')).toHaveLength(1);
     expect(calls('setTool')).toHaveLength(1);
+  });
+});
+
+describe('TradeChart indicator and compare props', () => {
+  const indicator = (id: string): ChartIndicator => ({
+    id,
+    placement: 'overlay',
+    name: id,
+    fullName: id,
+    compute: () => [],
+  });
+
+  it('passes the indicators and the compared entries to the core', () => {
+    const indicators = [indicator('a')];
+    const compare: CompareEntry[] = [
+      { key: 'x', candles: [], color: '#f00', name: 'X' },
+    ];
+    render(<TradeChart {...BASE} indicators={indicators} compare={compare} />);
+    expect(calls('setIndicators')).toEqual([[indicators]]);
+    expect(calls('setCompare')).toEqual([[compare]]);
+  });
+
+  it('calls setIndicators again when the list changes', () => {
+    const first = [indicator('a')];
+    const next = [indicator('a'), indicator('b')];
+    const { rerender } = render(<TradeChart {...BASE} indicators={first} />);
+    rerender(<TradeChart {...BASE} indicators={first} precision={3} />);
+    rerender(<TradeChart {...BASE} indicators={next} />);
+    expect(calls('setIndicators')).toEqual([[first], [next]]);
   });
 });

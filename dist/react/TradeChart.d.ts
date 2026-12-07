@@ -1,10 +1,13 @@
 import type { ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, TradeChartEvents } from '../core/types';
+import type { CompareEntry } from '../compare/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
+import type { ChartIndicator } from '../indicators/types';
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
-export interface TradeChartProps extends TradeChartEvents {
+import { type LegendRowEvents, type TradeChartLegendOptions } from './TradeChartLegend';
+export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
     candles: readonly Candle[];
     /** Bar length in seconds. */
     timeframe: number;
@@ -30,11 +33,17 @@ export interface TradeChartProps extends TradeChartEvents {
     tool?: Tool;
     /** False hides the price, as the legend's eye button does; default true. */
     priceVisible?: boolean;
+    /**
+     * Indicators to draw when `features.indicators` is on, hidden ones included: each gets a
+     * legend row, a visible pane indicator also a header in its pane.
+     */
+    indicators?: readonly ChartIndicator[];
+    /** Instruments drawn as lines when `features.compare` is on, each with a legend row. */
+    compare?: readonly CompareEntry[];
     /** Default shows OHLC, change and volume; `false` hides the legend. */
-    legend?: {
-        title?: string;
-        instrument?: string;
-    } | false;
+    legend?: TradeChartLegendOptions | false;
+    /** The legend's fold button; with `legend.collapsed` the host keeps the state. */
+    onLegendCollapse?(collapsed: boolean): void;
     /** Each is called with the extensions after creation and returns its detach. */
     layers?: readonly ((ext: ChartExtensions) => () => void)[];
     /**

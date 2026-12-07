@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CrosshairInfo } from '../core/types';
 import type { Candle, ChartTexts } from '../types';
 import { formatPercent, formatVolume } from '../math/format';
@@ -15,6 +16,12 @@ export interface ChartLegendProps {
   instrument?: string;
   collapsed: boolean;
   onToggle(): void;
+  /** The list of compared lines, shown even while collapsed. */
+  compareRows?: ReactNode;
+  /** The list of indicators and volume, hidden while collapsed. */
+  rows?: ReactNode;
+  /** How many entries `rows` has, shown on the expand button while collapsed. */
+  rowCount?: number;
 }
 
 /** Which parts of the values row show, like the usual legend settings. */
@@ -115,10 +122,16 @@ function Title(props: { title?: string; instrument?: string }) {
   );
 }
 
-/** Title, OHLC, change and volume of the bar under the pointer. */
+/**
+ * Title, OHLC, change and volume of the bar under the pointer, and the lists of compared lines
+ * and indicators under them.
+ */
 export function ChartLegend(props: ChartLegendProps) {
   const { collapsed } = props;
-  const label = collapsed ? props.texts.expand : props.texts.collapse;
+  const count = props.rowCount ?? 0;
+  const expand =
+    count > 0 ? `${props.texts.expand} (${count})` : props.texts.expand;
+  const label = collapsed ? expand : props.texts.collapse;
 
   return (
     <div className="legend">
@@ -143,6 +156,8 @@ export function ChartLegend(props: ChartLegendProps) {
           {collapsed ? '+' : '-'}
         </button>
       </div>
+      {props.compareRows}
+      {!collapsed && props.rows}
     </div>
   );
 }

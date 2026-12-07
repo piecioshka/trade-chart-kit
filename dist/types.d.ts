@@ -100,6 +100,12 @@ export interface ChartTexts {
         change: string;
         collapse: string;
         expand: string;
+        /** The eye of a hidden row. */
+        show: string;
+        /** The eye of a shown row. */
+        hide: string;
+        settings: string;
+        remove: string;
     };
 }
 export declare const DEFAULT_TEXTS: ChartTexts;

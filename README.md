@@ -26,6 +26,8 @@ One candlestick chart for every trading app, as a single React component.
 - 📍 Markers on bars _(arrows, circles, squares or plain text labels)_
 - 🔔 Price alerts _(off by default; a "+" by the price scale adds a line, drag it to move, click the × in its label to remove, double-click to edit; the host keeps the list; `display.alertInput: false` leaves every press to the host, and a press with a modifier key always reaches it)_
 - ✏️ Drawings _(off by default; trend lines, rays, horizontal and vertical lines, channels, rectangles, Fibonacci, paths, brush, text, long and short positions and more, placed with the `tool` prop, selected and dragged by their handles, a magnet that snaps to the bar prices, Shift + click to measure bars, time and price; the host keeps the list through `onDrawingAdd`, `onDrawingMove`, `onDrawingSelect` and `onDrawingEdit`)_
+- 📈 Indicators of your own _(off by default; lines and histograms on the price or in panes under it, guide levels, live updates, legend rows with values under the crosshair, eye, settings and remove)_
+- 🔀 Compared instruments _(off by default; lines on the chart's bars with their change in view)_
 - 📏 Horizontal price lines _(color, title, width and dash; the same id replaces a line)_
 - 📐 Normal, logarithmic and percent price scales
 - 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash)_
@@ -129,6 +131,81 @@ export function DrawingChart({ candles, openEditor, addAlert }: Props) {
 - `display.drawingMagnet` snaps points to the bar prices, Cmd/Ctrl flips it for one click
 - `texts.measureBars` translates the bar count of the measure
 - Esc on the chart drops both the measure and the pending points; the core from `onReady` has the rest: `clearMeasure()` (only the measure, keeping a half-placed drawing: the one for a window Esc listener, which also fires for Esc in a dialog, a text field or on a hidden tab), `cancelInteraction()` (both, as Esc on the chart), `finishPending()` (end a path, for an Enter key), `cancelPending()`, `drawAtPointer('hline' | 'vline' | 'hray')` (a line under the pointer, `false` when it is off the chart) and `drawingAt(x, y)` (the drawing under a point; `x`, `y` are pixels from the top-left corner of `chart.chartElement()`, the frame of pointer hits and `MouseEventParams.point`, so a host with client coordinates subtracts `chartElement().getBoundingClientRect()` first)
+
+### Indicators
+
+Turn on `features.indicators` and give the chart your indicators. The chart knows none by name: each one computes its own outputs, and the chart draws them on the price pane (`placement: 'overlay'`) or in a pane of its own under it (`placement: 'pane'`), recomputes them when the bars change and updates the live bar on every tick:
+
+```tsx
+import { TradeChart, type Candle, type ChartIndicator } from 'trade-chart-kit';
+
+const average: ChartIndicator = {
+  id: 'average',
+  placement: 'overlay',
+  name: 'Average',
+  fullName: 'Average 20',
+  compute: (candles) => [
+    {
+      key: 'line',
+      color: '#f5a623',
+      kind: 'line',
+      points: candles.slice(19).map((candle, i) => ({
+        time: candle.time,
+        value:
+          candles.slice(i, i + 20).reduce((sum, bar) => sum + bar.close, 0) /
+          20,
+      })),
+    },
+  ],
+};
+
+export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
+  return (
+    <TradeChart
+      candles={candles}
+      timeframe={3600}
+      precision={2}
+      features={{ indicators: true }}
+      indicators={[average]}
+      legend={{ volume: 'on', showIndicatorValues: true }}
+      onIndicatorToggle={(id) => console.log('show or hide', id)}
+      onIndicatorEdit={(id) => console.log('open the settings of', id)}
+      onIndicatorRemove={(id) => console.log('remove', id)}
+    />
+  );
+}
+```
+
+- Every indicator gets a legend row (name, values under the crosshair or of the newest bar, eye, settings, remove), a hidden one too: `hidden: true` keeps the row but draws nothing and has no pane; a visible pane indicator also gets a header in its pane, with its buttons on hover
+- `onIndicatorEdit(id)` fires from the settings button, the name, and a double-click on the indicator's line
+- `levels`, `levelColor`, `levelWidth`, `levelDash`, `lineWidth`, `opacity`, `dash` and `gaps` style the drawing; `valueText` replaces the values in the row
+- `tail(closed)` returns a computer of the live bar's values, so a tick does not compute everything again; `updates: 'bar'` makes ticks change nothing
+- `legend.volume` is `off`, `on` or `hidden` (the row stays, with the eye pressed), with `onVolumeToggle`, `onVolumeEdit` and `onVolumeRemove`; `legend.showIndicatorParams` switches between `fullName` and `name`; `legend.collapsed` with `onLegendCollapse` keeps the fold state in the host
+- `texts.legend.show`, `hide`, `settings` and `remove` label the buttons as `"<text>: <fullName>"`
+- `onIndicatorsUpdate(kind)` reports each redraw (`full`, `bar` or `tick`), and the core from `onReady` has `refreshIndicators(ids)` (compute these again after data of yours changed) and `indicatorOutputs()` (for an export)
+- A host with its own legend composes the exported `LegendRow` and `PaneHeader`
+
+### Compare
+
+Turn on `features.compare` and give the chart other instruments' bars. Each is a line on the price pane at the chart's own bars, with a legend row that shows its change in view:
+
+```tsx
+<TradeChart
+  candles={candles}
+  timeframe={3600}
+  precision={2}
+  features={{ compare: true }}
+  display={{ scaleMode: 'percent' }}
+  compare={[{ key: 'other', name: 'Other', color: '#9c27b0', candles: other }]}
+  onCompareChange={(changes) => console.log(changes.other)}
+  onCompareToggle={(key) => console.log('show or hide', key)}
+  onCompareRemove={(key) => console.log('remove', key)}
+/>
+```
+
+- `onCompareChange` reports each line's percent change from the first bar in view to the bar under the pointer (the newest one off the bars)
+- A `hidden: true` entry keeps its row, draws nothing and reports no change
+- The core's `comparedCloses()` gives the lines' closes on the loaded bars, for an export
 
 ### Without React
 

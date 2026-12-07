@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { TradeChartCore } from '../core/TradeChartCore';
 import type { ChartMarker, ChartPriceLine, CrosshairInfo } from '../core/types';
+import type { CompareEntry } from '../compare/types';
 import type { ChartDrawing } from '../drawings/model';
+import type { ChartIndicator } from '../indicators/types';
 import { CHART_PALETTES } from '../palette';
 import type { ChartAlert } from '../types';
 import type { TradeChartProps } from './TradeChart';
@@ -16,6 +18,9 @@ const NO_ALERTS: readonly ChartAlert[] = Object.freeze([]);
 const NO_DRAWINGS: readonly ChartDrawing[] = Object.freeze([]);
 const NO_MARKERS: readonly ChartMarker[] = Object.freeze([]);
 const NO_PRICE_LINES: readonly ChartPriceLine[] = Object.freeze([]);
+const NO_INDICATORS: readonly ChartIndicator[] = Object.freeze([]);
+const NO_COMPARE: readonly CompareEntry[] = Object.freeze([]);
+const NO_CHANGES: Record<string, number> = Object.freeze({});
 
 function paletteOf(theme: TradeChartProps['theme']) {
   if (theme === undefined || theme === 'dark') return CHART_PALETTES.dark;
@@ -30,7 +35,26 @@ export function useTradeChart(
   containerRef: RefObject<HTMLDivElement | null>,
   props: TradeChartProps,
 ): CrosshairInfo {
+  return useTradeChartState(containerRef, props).info;
+}
+
+/** What the React chart reads back from its core. */
+export interface TradeChartState {
+  info: CrosshairInfo;
+  /** The core while it lives, else null. */
+  core: TradeChartCore | null;
+  /** The last change of each compared line, from `onCompareChange`. */
+  compareChanges: Record<string, number>;
+}
+
+/** `useTradeChart` with the core and the compared lines' changes, for the chart's own legend. */
+export function useTradeChartState(
+  containerRef: RefObject<HTMLDivElement | null>,
+  props: TradeChartProps,
+): TradeChartState {
   const [info, setInfo] = useState<CrosshairInfo>(EMPTY_INFO);
+  const [compareChanges, setCompareChanges] =
+    useState<Record<string, number>>(NO_CHANGES);
   const [core, setCore] = useState<TradeChartCore | null>(null);
   // Handlers and layers are read when used, so a new function never rebuilds the chart.
   const latest = useRef(props);
@@ -76,7 +100,10 @@ export function useTradeChart(
         onPendingChange: (count) => latest.current.onPendingChange?.(count),
         onIndicatorsUpdate: (kind) => latest.current.onIndicatorsUpdate?.(kind),
         onIndicatorEdit: (id) => latest.current.onIndicatorEdit?.(id),
-        onCompareChange: (changes) => latest.current.onCompareChange?.(changes),
+        onCompareChange: (changes) => {
+          setCompareChanges(changes);
+          latest.current.onCompareChange?.(changes);
+        },
         alertLabel: first.alertLabel
           ? (alert) => latest.current.alertLabel?.(alert) ?? ''
           : undefined,
@@ -96,7 +123,7 @@ export function useTradeChart(
 
   useCoreProps(core, props);
 
-  return info;
+  return { info, core, compareChanges };
 }
 
 /** Pushes each prop through its own setter, so only what changed is redone. */
@@ -130,15 +157,9 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
     () => core?.setPriceLines(props.priceLines ?? NO_PRICE_LINES),
     [core, props.priceLines],
   );
-  useEffect(
-    () => core?.setAlerts(props.alerts ?? NO_ALERTS),
-    [core, props.alerts],
-  );
-  useEffect(
-    () => core?.setSelectedAlert(props.selectedAlertId ?? null),
-    [core, props.selectedAlertId],
-  );
+  useAlertProps(core, props);
   useDrawingProps(core, props);
+  useIndicatorProps(core, props);
   useEffect(
     () => core?.setPriceVisible(props.priceVisible ?? true),
     [core, props.priceVisible],
@@ -157,4 +178,31 @@ function useDrawingProps(core: TradeChartCore | null, props: TradeChartProps) {
     [core, props.selectedDrawingId],
   );
   useEffect(() => core?.setTool(props.tool ?? 'cursor'), [core, props.tool]);
+}
+
+/** The indicators and the compared lines. */
+function useIndicatorProps(
+  core: TradeChartCore | null,
+  props: TradeChartProps,
+) {
+  useEffect(
+    () => core?.setIndicators(props.indicators ?? NO_INDICATORS),
+    [core, props.indicators],
+  );
+  useEffect(
+    () => core?.setCompare(props.compare ?? NO_COMPARE),
+    [core, props.compare],
+  );
+}
+
+/** The price alerts and the selected one. */
+function useAlertProps(core: TradeChartCore | null, props: TradeChartProps) {
+  useEffect(
+    () => core?.setAlerts(props.alerts ?? NO_ALERTS),
+    [core, props.alerts],
+  );
+  useEffect(
+    () => core?.setSelectedAlert(props.selectedAlertId ?? null),
+    [core, props.selectedAlertId],
+  );
 }

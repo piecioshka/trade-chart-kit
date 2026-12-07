@@ -8,7 +8,9 @@ import type {
   CoreFeatures,
   TradeChartEvents,
 } from '../core/types';
+import type { CompareEntry } from '../compare/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
+import type { ChartIndicator } from '../indicators/types';
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing } from '../drawings/model';
 import type { ChartPalette } from '../palette';
@@ -20,10 +22,16 @@ import {
   type ChartTexts,
   type ChartType,
 } from '../types';
-import { ChartLegend } from './ChartLegend';
-import { useTradeChart } from './useTradeChart';
+import { PaneHeader } from './PaneHeader';
+import {
+  TradeChartLegend,
+  type LegendRowEvents,
+  type TradeChartLegendOptions,
+} from './TradeChartLegend';
+import { usePaneBoxes } from './usePaneBoxes';
+import { useTradeChartState } from './useTradeChart';
 
-export interface TradeChartProps extends TradeChartEvents {
+export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
   candles: readonly Candle[];
   /** Bar length in seconds. */
   timeframe: number;
@@ -49,8 +57,17 @@ export interface TradeChartProps extends TradeChartEvents {
   tool?: Tool;
   /** False hides the price, as the legend's eye button does; default true. */
   priceVisible?: boolean;
+  /**
+   * Indicators to draw when `features.indicators` is on, hidden ones included: each gets a
+   * legend row, a visible pane indicator also a header in its pane.
+   */
+  indicators?: readonly ChartIndicator[];
+  /** Instruments drawn as lines when `features.compare` is on, each with a legend row. */
+  compare?: readonly CompareEntry[];
   /** Default shows OHLC, change and volume; `false` hides the legend. */
-  legend?: { title?: string; instrument?: string } | false;
+  legend?: TradeChartLegendOptions | false;
+  /** The legend's fold button; with `legend.collapsed` the host keeps the state. */
+  onLegendCollapse?(collapsed: boolean): void;
   /** Each is called with the extensions after creation and returns its detach. */
   layers?: readonly ((ext: ChartExtensions) => () => void)[];
   /**
@@ -61,33 +78,95 @@ export interface TradeChartProps extends TradeChartEvents {
   className?: string;
 }
 
+const NO_INDICATORS: readonly ChartIndicator[] = Object.freeze([]);
+const NO_COMPARE: readonly CompareEntry[] = Object.freeze([]);
+
+/** The headers of the visible pane indicators, in their panes. */
+function PaneHeads(props: {
+  props: TradeChartProps;
+  indicators: readonly ChartIndicator[];
+  tops: number;
+  hovered: number | null;
+  texts: ChartTexts['legend'];
+}) {
+  const { props: chart, texts } = props;
+  const showParams =
+    chart.legend !== false && (chart.legend?.showIndicatorParams ?? true);
+  return props.indicators
+    .slice(0, props.tops)
+    .map((indicator, index) => (
+      <PaneHeader
+        key={indicator.id}
+        pane={index}
+        hovered={props.hovered === index}
+        name={indicator.name}
+        fullName={indicator.fullName}
+        showParams={showParams}
+        showValues={false}
+        hidden={false}
+        texts={texts}
+        onToggle={() => chart.onIndicatorToggle?.(indicator.id)}
+        onEdit={
+          chart.onIndicatorEdit && (() => chart.onIndicatorEdit?.(indicator.id))
+        }
+        onRemove={() => chart.onIndicatorRemove?.(indicator.id)}
+      />
+    ));
+}
+
 /** The candlestick chart with its legend. The host sets the size through `className`. */
 export function TradeChart(props: TradeChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [collapsed, setCollapsed] = useState(false);
-  const info = useTradeChart(containerRef, props);
+  const [ownCollapsed, setOwnCollapsed] = useState(false);
+  const { info, core, compareChanges } = useTradeChartState(
+    containerRef,
+    props,
+  );
   const { candles, legend } = props;
-  const last = candles.at(-1) ?? null;
+  const indicators = props.indicators ?? NO_INDICATORS;
+  const inPanes = indicators.filter(
+    (indicator) => !indicator.hidden && indicator.placement === 'pane',
+  );
+  const panes = usePaneBoxes(core, containerRef, indicators, inPanes.length);
+  const texts = { ...DEFAULT_TEXTS.legend, ...props.texts?.legend };
+  const collapsed = (legend && legend.collapsed) ?? ownCollapsed;
+  const toggleCollapsed = () => {
+    setOwnCollapsed(!collapsed);
+    props.onLegendCollapse?.(!collapsed);
+  };
 
   return (
     <div
       className={['trade-chart-host', props.className]
         .filter(Boolean)
         .join(' ')}
+      data-chart-id={panes.chartId}
+      onMouseMove={(event) => panes.onPointer(event.clientY)}
+      onMouseLeave={() => panes.onPointer(null)}
     >
       <div ref={containerRef} className="trade-chart-host__canvas" />
       {legend !== false && (
-        <ChartLegend
+        <TradeChartLegend
+          {...props}
+          options={legend ?? {}}
           info={info}
-          last={last}
+          last={candles.at(-1) ?? null}
           precision={props.precision}
-          texts={{ ...DEFAULT_TEXTS.legend, ...props.texts?.legend }}
-          title={legend?.title}
-          instrument={legend?.instrument}
+          texts={texts}
+          indicators={indicators}
+          compare={props.compare ?? NO_COMPARE}
+          compareChanges={compareChanges}
           collapsed={collapsed}
-          onToggle={() => setCollapsed((value) => !value)}
+          onCollapse={toggleCollapsed}
         />
       )}
+      <PaneHeads
+        props={props}
+        indicators={inPanes}
+        tops={panes.boxes.length}
+        hovered={panes.hovered}
+        texts={texts}
+      />
     </div>
   );
 }

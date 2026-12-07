@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChartIndicator } from '../indicators/types';
 import { DEFAULT_TEXTS } from '../types';
 import { ChartLegend, type ChartLegendProps } from './ChartLegend';
 import { TradeChart } from './TradeChart';
 
 // The core needs a real canvas; the legend wiring is what these tests look at.
 vi.mock('./useTradeChart', () => ({
-  useTradeChart: () => ({ candle: null, time: null, indicatorValues: {} }),
+  useTradeChartState: () => ({
+    info: { candle: null, time: null, indicatorValues: {} },
+    core: null,
+    compareChanges: {},
+  }),
 }));
 
 afterEach(cleanup);
@@ -101,5 +106,58 @@ describe('TradeChart legend prop', () => {
   it('renders no legend for legend={false}', () => {
     const { container } = render(<TradeChart {...props} legend={false} />);
     expect(container.querySelector('.legend')).toBeNull();
+  });
+});
+
+describe('TradeChart legend rows', () => {
+  const props = { candles: [], timeframe: 60, precision: 2 };
+  const indicator = (id: string, hidden = false): ChartIndicator => ({
+    id,
+    placement: 'pane',
+    name: id,
+    fullName: `${id} 14`,
+    hidden,
+    compute: () => [],
+  });
+
+  it('lists the volume, every indicator (hidden too) and the compared lines', () => {
+    const onIndicatorToggle = vi.fn();
+    const onCompareRemove = vi.fn();
+    const { container, getByRole } = render(
+      <TradeChart
+        {...props}
+        indicators={[indicator('a'), indicator('b', true)]}
+        compare={[{ key: 'x', candles: [], color: '#f00', name: 'X' }]}
+        legend={{ volume: 'hidden' }}
+        onVolumeEdit={() => undefined}
+        onIndicatorToggle={onIndicatorToggle}
+        onCompareRemove={onCompareRemove}
+      />,
+    );
+    expect(container.querySelectorAll('.legend__indicator')).toHaveLength(4);
+    expect(
+      container.querySelector('.legend__volume-name[data-hidden]'),
+    ).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Show: b 14' }));
+    expect(onIndicatorToggle).toHaveBeenCalledWith('b');
+    fireEvent.click(getByRole('button', { name: 'Remove: X' }));
+    expect(onCompareRemove).toHaveBeenCalledWith('x');
+  });
+
+  it('folds the indicator list but keeps the compared lines, and counts the rows', () => {
+    const onLegendCollapse = vi.fn();
+    const { container, getByRole } = render(
+      <TradeChart
+        {...props}
+        indicators={[indicator('a')]}
+        compare={[{ key: 'x', candles: [], color: '#f00', name: 'X' }]}
+        legend={{ volume: 'on', collapsed: true }}
+        onLegendCollapse={onLegendCollapse}
+      />,
+    );
+    expect(container.querySelector('.legend__indicator-name')).toBeNull();
+    expect(container.querySelector('.legend__compare')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Expand legend (2)' }));
+    expect(onLegendCollapse).toHaveBeenCalledWith(false);
   });
 });

@@ -85,6 +85,138 @@
   color: var(--fg, inherit);
 }
 
+/* The indicator, volume and compared rows under the values. */
+.legend__indicators {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The compared lines stay in view even while the indicator list is folded. */
+.legend__compares {
+  margin-top: 2px;
+}
+
+.legend__indicator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg, transparent) 80%, transparent);
+  pointer-events: auto;
+}
+
+.legend__swatch {
+  flex: none;
+}
+
+.legend__indicator-name,
+.legend__volume-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.legend__indicator-name[data-hidden],
+.legend__volume-name[data-hidden],
+.legend__indicator-label[data-hidden] {
+  opacity: 0.45;
+}
+
+.legend__indicator-name:hover,
+.legend__volume-name:hover {
+  color: var(--accent, #2962ff);
+}
+
+.legend__values {
+  color: var(--fg-muted, #6b7280);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend__change {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend__change[data-direction='up'] {
+  color: var(--up, #089981);
+}
+
+.legend__change[data-direction='down'] {
+  color: var(--down, #f23645);
+}
+
+.legend__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-muted, #6b7280);
+  cursor: pointer;
+}
+
+.legend__action:hover {
+  background: var(--bg-hover, rgb(127 127 127 / 15%));
+  color: var(--fg, inherit);
+}
+
+/* An indicator pane's name in its top left corner, its buttons on hover; the host sets `top`. */
+.chart__pane-head {
+  position: absolute;
+  left: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 120px);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg, transparent) 80%, transparent);
+}
+
+/* Always laid out, only unseen, so showing them never moves the name. */
+.chart__pane-actions {
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+}
+
+.chart__pane-head[data-hovered] .chart__pane-actions,
+.chart__pane-head:hover .chart__pane-actions,
+.chart__pane-head:focus-within .chart__pane-actions {
+  visibility: visible;
+}
+
+.chart__pane-name {
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted, #6b7280);
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chart__pane-name:hover {
+  color: var(--fg, inherit);
+}
+
 /* A held drawing shows a grabbing hand, a held handle the cursor it had on hover. */
 .trade-chart[data-drag-cursor='grabbing'] * {
   cursor: grabbing !important;

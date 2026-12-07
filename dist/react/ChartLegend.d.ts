@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CrosshairInfo } from '../core/types';
 import type { Candle, ChartTexts } from '../types';
 export interface ChartLegendProps {
@@ -10,6 +11,12 @@ export interface ChartLegendProps {
     instrument?: string;
     collapsed: boolean;
     onToggle(): void;
+    /** The list of compared lines, shown even while collapsed. */
+    compareRows?: ReactNode;
+    /** The list of indicators and volume, hidden while collapsed. */
+    rows?: ReactNode;
+    /** How many entries `rows` has, shown on the expand button while collapsed. */
+    rowCount?: number;
 }
 /** Which parts of the values row show, like the usual legend settings. */
 export interface LegendParts {
@@ -32,5 +39,8 @@ export interface LegendValuesProps {
  * that builds its own legend around it. Renders nothing without a bar or with every part off.
  */
 export declare function LegendValues(props: LegendValuesProps): import("react").JSX.Element | null;
-/** Title, OHLC, change and volume of the bar under the pointer. */
+/**
+ * Title, OHLC, change and volume of the bar under the pointer, and the lists of compared lines
+ * and indicators under them.
+ */
 export declare function ChartLegend(props: ChartLegendProps): import("react").JSX.Element;
