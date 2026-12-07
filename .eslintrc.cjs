@@ -45,6 +45,7 @@ module.exports = {
       files: ['src/drawings/**'],
       excludedFiles: [
         'src/drawings/drawingsFeature.ts',
+        'src/drawings/drawingTools*.ts',
         'src/drawings/*.test.ts',
       ],
       rules: {
