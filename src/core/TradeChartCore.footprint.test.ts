@@ -2,6 +2,7 @@
 import { fromPartial } from '@total-typescript/shoehorn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOOTPRINT_SPACING } from '../footprint/footprintFeature';
+import { FootprintPrimitive } from '../footprint/FootprintPrimitive';
 import { CHART_PALETTES } from '../palette';
 import type { Candle } from '../types';
 import { TradeChartCore } from './TradeChartCore';
@@ -109,5 +110,41 @@ describe('TradeChartCore footprint', () => {
     expect(asked).toEqual([FOOTPRINT_SPACING]);
     core.setChartType('candles');
     expect(asked).toEqual([FOOTPRINT_SPACING, before]);
+  });
+
+  it('detaches the primitive when the feature goes off in the footprint type', () => {
+    const core = setUp({ footprint: true });
+    core.setChartType('footprint');
+    const series = core.extensions.priceSeries();
+    const detach = vi.spyOn(series, 'detachPrimitive');
+    core.setFeatures({ footprint: false });
+    expect(detach).toHaveBeenCalledTimes(1);
+    expect(detach.mock.calls[0]?.[0]).toBeInstanceOf(FootprintPrimitive);
+  });
+
+  it('passes an empty list on to the primitive', () => {
+    const update = vi.spyOn(FootprintPrimitive.prototype, 'update');
+    const core = setUp({ footprint: true });
+    core.setChartType('footprint');
+    core.setFootprint([]);
+    expect(update).toHaveBeenLastCalledWith({ bars: [] });
+  });
+
+  it('gives the primitive the new colors as soon as the palette changes', () => {
+    const update = vi.spyOn(FootprintPrimitive.prototype, 'update');
+    const core = setUp({ footprint: true });
+    core.setChartType('footprint');
+    update.mockClear();
+    const light = CHART_PALETTES.light;
+    core.setPalette(light);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        background: light.background,
+        text: light.text,
+        up: light.up,
+        down: light.down,
+        visible: true,
+      }),
+    );
   });
 });

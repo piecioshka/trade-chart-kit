@@ -42,6 +42,7 @@ export interface PrimitiveHost {
 
 /**
  * Where the core's own features sit among the primitives on the price series, bottom first.
+ * The footprint is last: its bars cover the plain candles together with what lies on them.
  * A host's primitives have no rank and stay above them.
  */
 export const PRIMITIVE_RANK = {
