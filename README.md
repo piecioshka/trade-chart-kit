@@ -68,45 +68,60 @@ export function Chart({ candles }: { candles: readonly Candle[] }) {
 Turn on `features.drawings` and keep the drawings in your own state. A click with a drawing tool reports the finished drawing, a drag with the cursor reports the new points:
 
 ```tsx
+import { useState } from 'react';
 import {
   TradeChart,
   defaultStyle,
+  type Candle,
   type ChartDrawing,
   type Tool,
 } from 'trade-chart-kit';
 
-const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
-const [selected, setSelected] = useState<string | null>(null);
-const [tool, setTool] = useState<Tool>('trend');
+interface Props {
+  candles: readonly Candle[];
+  openEditor(id: string): void;
+  addAlert(price: number): void;
+}
 
-<TradeChart
-  candles={candles}
-  timeframe={3600}
-  precision={2}
-  features={{ drawings: true, priceAlerts: true }}
-  tool={tool}
-  drawings={drawings}
-  selectedDrawingId={selected}
-  onDrawingAdd={(kind, points, bars) =>
-    setDrawings((list) => [
-      ...list,
-      {
-        id: crypto.randomUUID(),
-        kind,
-        points,
-        bars,
-        style: defaultStyle(kind),
-        text: '',
-      },
-    ])
-  }
-  onDrawingMove={(id, points) =>
-    setDrawings((list) => list.map((d) => (d.id === id ? { ...d, points } : d)))
-  }
-  onDrawingSelect={setSelected}
-  onDrawingEdit={(id) => openEditor(id)}
-  onAlertAdd={(price) => addAlert(price)}
-/>;
+export function DrawingChart({ candles, openEditor, addAlert }: Props) {
+  const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tool] = useState<Tool>('trend');
+
+  return (
+    <TradeChart
+      candles={candles}
+      timeframe={3600}
+      precision={2}
+      features={{ drawings: true, priceAlerts: true }}
+      tool={tool}
+      drawings={drawings}
+      selectedDrawingId={selected}
+      onDrawingAdd={(kind, points, bars) =>
+        setDrawings((list) => [
+          ...list,
+          {
+            id: crypto.randomUUID(),
+            kind,
+            points,
+            bars,
+            style: defaultStyle(kind),
+            // A text drawing with an empty text draws nothing.
+            text: kind === 'text' ? 'Text' : '',
+          },
+        ])
+      }
+      onDrawingMove={(id, points) =>
+        setDrawings((list) =>
+          list.map((d) => (d.id === id ? { ...d, points } : d)),
+        )
+      }
+      onDrawingSelect={setSelected}
+      onDrawingEdit={openEditor}
+      onAlertAdd={addAlert}
+    />
+  );
+}
 ```
 
 - `tool` is `cursor` (select, drag, Shift + click to measure), `alert` (a click reports `onAlertAdd(price)`) or a drawing kind
