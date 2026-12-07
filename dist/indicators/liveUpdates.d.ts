@@ -39,7 +39,8 @@ export declare function seriesValues(series: readonly ISeriesApi<SeriesType>[], 
 /**
  * Whether a series runs within `DOUBLE_CLICK_PX` of the crosshair point at its bar. The value
  * at the bar decides, not the hovered series, so this works where a line runs over candles.
- * Each pane measures from its own top, so only series in the pane of the point count.
+ * The point is in the pixels of the pane it is over, from that pane's top-left corner, and a
+ * series measures from the top of its own pane, so only series in the pane of the point count.
  */
 export declare function seriesNear(series: ISeriesApi<SeriesType>, param: MouseEventParams): boolean;
 export {};

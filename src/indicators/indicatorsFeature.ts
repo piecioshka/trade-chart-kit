@@ -117,13 +117,14 @@ export class IndicatorsFeature {
 
   /**
    * Computes these indicators again, after data of the host they use changed; a change in the
-   * number of their outputs rebuilds every series. True when any of them is drawn.
+   * number of their outputs rebuilds every series. True when that drew anything: false for none
+   * of them on the chart, or for ones without outputs (their values stay empty).
    */
   refreshIndicators(ids: readonly string[]): boolean {
     const refreshed = this.refreshEntries(
       this.entries.filter(({ indicator }) => ids.includes(indicator.id)),
     );
-    return refreshed !== 'none';
+    return refreshed === 'data' || refreshed === 'rebuilt';
   }
 
   /** Draws everything again, after the level color changed say; true when on. */
@@ -209,11 +210,12 @@ export class IndicatorsFeature {
 
   /**
    * New data for the series of these entries (`data`), or a rebuild of every series when their
-   * output count changed (`rebuilt`); `none` for no entries.
+   * output count changed (`rebuilt`); `empty` when none of them has outputs, `none` for no
+   * entries.
    */
   private refreshEntries(
     entries: readonly IndicatorEntry[],
-  ): 'none' | 'data' | 'rebuilt' {
+  ): 'none' | 'empty' | 'data' | 'rebuilt' {
     const updates = entries.map((entry) => ({
       entry,
       outputs: this.compute(entry.indicator),
@@ -232,7 +234,8 @@ export class IndicatorsFeature {
       entry.tail = undefined;
       this.setOutputData(entry, outputs);
     });
-    return 'data';
+    // Indicators without outputs draw nothing, and their values stay empty.
+    return updates.some(({ outputs }) => outputs.length > 0) ? 'data' : 'empty';
   }
 
   /** The live bar of every indicator that follows the ticks. */
@@ -285,7 +288,8 @@ export class IndicatorsFeature {
     const param = this.crosshair;
     const point = param?.point;
     if (!param || !point || this.options.tool() !== 'cursor') return false;
-    // Drawings and alert lines sit on the price pane, and the point is in the pane's pixels.
+    // Drawings and alert lines sit on the price pane. The point is in the pixels of the pane
+    // it is over, from that pane's top-left corner, so only on the price pane does it match.
     const onPricePane = (param.paneIndex ?? 0) === 0;
     if (
       onPricePane &&

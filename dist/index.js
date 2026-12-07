@@ -3340,7 +3340,8 @@ var Ni = {
 		return this.indicators = e, this.enabled ? (this.render(), !0) : !1;
 	}
 	refreshIndicators(e) {
-		return this.refreshEntries(this.entries.filter(({ indicator: t }) => e.includes(t.id))) !== "none";
+		let t = this.refreshEntries(this.entries.filter(({ indicator: t }) => e.includes(t.id)));
+		return t === "data" || t === "rebuilt";
 	}
 	repaint() {
 		return this.enabled ? (this.render(), !0) : !1;
@@ -3389,7 +3390,7 @@ var Ni = {
 		}));
 		return t.length === 0 ? "none" : t.some(({ entry: e, outputs: t }) => t.length !== e.series.length) ? (this.render(), "rebuilt") : (t.forEach(({ entry: e, outputs: t }) => {
 			e.tail = void 0, this.setOutputData(e, t);
-		}), "data");
+		}), t.some(({ outputs: e }) => e.length > 0) ? "data" : "empty");
 	}
 	updateTails() {
 		let e = this.options.extensions.candles(), t = e.at(-1);

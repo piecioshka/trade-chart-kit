@@ -537,6 +537,16 @@ describe('IndicatorsFeature live updates', () => {
     expect(feature.setIndicators([indicator('a', 'overlay')])).toBe(false);
   });
 
+  it('tells that a refresh of indicators without outputs drew nothing', () => {
+    const { feature } = setUp();
+    feature.setIndicators([
+      indicator('empty', 'overlay', { compute: () => [] }),
+      indicator('a', 'overlay'),
+    ]);
+    expect(feature.refreshIndicators(['empty'])).toBe(false);
+    expect(feature.refreshIndicators(['empty', 'a'])).toBe(true);
+  });
+
   it('keeps the latest values on the newest bar, through ticks', () => {
     const { feature, setCandles } = setUp();
     feature.setIndicators([

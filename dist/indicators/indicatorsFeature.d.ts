@@ -39,7 +39,8 @@ export declare class IndicatorsFeature {
     setIndicators(list: readonly ChartIndicator[]): boolean;
     /**
      * Computes these indicators again, after data of the host they use changed; a change in the
-     * number of their outputs rebuilds every series. True when any of them is drawn.
+     * number of their outputs rebuilds every series. True when that drew anything: false for none
+     * of them on the chart, or for ones without outputs (their values stay empty).
      */
     refreshIndicators(ids: readonly string[]): boolean;
     /** Draws everything again, after the level color changed say; true when on. */
@@ -68,7 +69,8 @@ export declare class IndicatorsFeature {
     private gapTimes;
     /**
      * New data for the series of these entries (`data`), or a rebuild of every series when their
-     * output count changed (`rebuilt`); `none` for no entries.
+     * output count changed (`rebuilt`); `empty` when none of them has outputs, `none` for no
+     * entries.
      */
     private refreshEntries;
     /** The live bar of every indicator that follows the ticks. */

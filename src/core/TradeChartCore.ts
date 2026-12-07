@@ -302,8 +302,9 @@ export class TradeChartCore {
   /**
    * The drawing at a point of the main pane; null when drawings are off or nothing is there.
    * `x` and `y` are pixels from the top-left corner of `chart.chartElement()`, the frame of
-   * pointer hits and of `MouseEventParams.point`. A host with client coordinates subtracts
-   * `chartElement().getBoundingClientRect()` first.
+   * pointer hits. `MouseEventParams.point` is in the pixels of the pane it is over, from that
+   * pane's top-left corner: the same frame on the main pane while no left price scale shows. A
+   * host with client coordinates subtracts `chartElement().getBoundingClientRect()` first.
    */
   drawingAt(x: number, y: number): string | null {
     return this.drawings.drawingAt(x, y);
