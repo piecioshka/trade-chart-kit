@@ -22,6 +22,8 @@ export interface ChartLegendProps {
   rows?: ReactNode;
   /** How many entries `rows` has, shown on the expand button while collapsed. */
   rowCount?: number;
+  /** Shown after the values row while the legend is expanded. */
+  extra?: ReactNode;
 }
 
 /** Which parts of the values row show, like the usual legend settings. */
@@ -122,6 +124,12 @@ function Title(props: { title?: string; instrument?: string }) {
   );
 }
 
+/** The host's node after the values; nothing without one. */
+function Extra(props: { children: ReactNode }) {
+  if (props.children === undefined || props.children === null) return null;
+  return <div className="trade-chart-legend__extra">{props.children}</div>;
+}
+
 /**
  * Title, OHLC, change and volume of the bar under the pointer, and the lists of compared lines
  * and indicators under them.
@@ -145,6 +153,7 @@ export function ChartLegend(props: ChartLegendProps) {
             parts={ALL_PARTS}
           />
         )}
+        {!collapsed && <Extra>{props.extra}</Extra>}
         <button
           type="button"
           className="legend__collapse"

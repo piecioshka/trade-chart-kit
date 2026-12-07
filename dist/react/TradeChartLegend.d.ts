@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CompareEntry } from '../compare/types';
 import type { CrosshairInfo } from '../core/types';
 import type { ChartIndicator } from '../indicators/types';
@@ -14,6 +15,11 @@ export interface TradeChartLegendOptions {
     volume?: 'off' | 'on' | 'hidden';
     /** The values and the indicator list folded; without it the chart keeps its own state. */
     collapsed?: boolean;
+    /**
+     * A node for the bar the legend shows, rendered after the values row; called with the bar's
+     * time, or null while the legend shows no bar under the pointer.
+     */
+    extra?: (time: number | null) => ReactNode;
 }
 /** What a legend row reports back to the host. */
 export interface LegendRowEvents {

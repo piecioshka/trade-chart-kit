@@ -17,6 +17,8 @@ export interface ChartLegendProps {
     rows?: ReactNode;
     /** How many entries `rows` has, shown on the expand button while collapsed. */
     rowCount?: number;
+    /** Shown after the values row while the legend is expanded. */
+    extra?: ReactNode;
 }
 /** Which parts of the values row show, like the usual legend settings. */
 export interface LegendParts {

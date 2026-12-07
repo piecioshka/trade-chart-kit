@@ -57,6 +57,10 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
      * `cancelInteraction`, `clearMeasure`, `drawAtPointer` and `drawingAt`.
      */
     onReady?(core: TradeChartCore): void;
+    /** Names the chart for screen readers: the canvases get hidden and the holder a `group` role. */
+    ariaLabel?: string;
+    /** The id of the host's own text summary of the chart, used with `ariaLabel`. */
+    ariaDescribedBy?: string;
     className?: string;
 }
 /** The candlestick chart with its legend. The host sets the size through `className`. */

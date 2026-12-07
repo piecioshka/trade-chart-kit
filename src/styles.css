@@ -55,6 +55,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.trade-chart-legend__extra {
+  color: var(--fg-muted, #6b7280);
+}
+
 .legend__ohlc b {
   font-weight: 500;
 }

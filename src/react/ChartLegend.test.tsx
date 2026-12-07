@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChartIndicator } from '../indicators/types';
 import { DEFAULT_TEXTS } from '../types';
@@ -159,5 +159,92 @@ describe('TradeChart legend rows', () => {
     expect(container.querySelector('.legend__compare')).not.toBeNull();
     fireEvent.click(getByRole('button', { name: 'Expand legend (2)' }));
     expect(onLegendCollapse).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('TradeChart accessibility props', () => {
+  const props = {
+    candles: [],
+    timeframe: 60,
+    precision: 2,
+    legend: false as const,
+  };
+  const canvasBox = (container: HTMLElement) =>
+    container.querySelector('.trade-chart-host__canvas');
+
+  it('labels the canvas holder as a group and hides its canvases', () => {
+    const { container } = render(
+      <TradeChart {...props} ariaLabel="Price chart" ariaDescribedBy="sum" />,
+    );
+    const box = canvasBox(container);
+    const canvas = document.createElement('canvas');
+    box?.append(canvas);
+    expect(box?.getAttribute('role')).toBe('group');
+    expect(box?.getAttribute('aria-label')).toBe('Price chart');
+    expect(box?.getAttribute('aria-describedby')).toBe('sum');
+  });
+
+  it('hides canvases present at mount and added later', async () => {
+    const { container } = render(<TradeChart {...props} ariaLabel="Chart" />);
+    const box = canvasBox(container);
+    const later = document.createElement('canvas');
+    box?.append(later);
+    await waitFor(() => expect(later.getAttribute('aria-hidden')).toBe('true'));
+    const nested = document.createElement('div');
+    const deep = document.createElement('canvas');
+    nested.append(deep);
+    box?.append(nested);
+    await waitFor(() => expect(deep.getAttribute('aria-hidden')).toBe('true'));
+  });
+
+  it('hides canvases that exist when the label is set', () => {
+    const { container, rerender } = render(<TradeChart {...props} />);
+    const box = canvasBox(container);
+    const canvas = document.createElement('canvas');
+    box?.append(canvas);
+    rerender(<TradeChart {...props} ariaLabel="Chart" />);
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
+    expect(box?.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('leaves the markup alone without a label', async () => {
+    const { container } = render(<TradeChart {...props} />);
+    const box = canvasBox(container);
+    const canvas = document.createElement('canvas');
+    box?.append(canvas);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(box?.hasAttribute('role')).toBe(false);
+    expect(box?.hasAttribute('aria-label')).toBe(false);
+    expect(box?.hasAttribute('aria-describedby')).toBe(false);
+    expect(canvas.hasAttribute('aria-hidden')).toBe(false);
+  });
+});
+
+describe('TradeChart legend.extra', () => {
+  const candle = { time: 42, open: 1, high: 2, low: 1, close: 2, volume: 5 };
+
+  it('renders the node for the shown bar after the values row', () => {
+    const extra = vi.fn((time: number | null) => <i>bar {String(time)}</i>);
+    const { container } = render(
+      <TradeChart
+        candles={[candle]}
+        timeframe={60}
+        precision={2}
+        legend={{ extra }}
+      />,
+    );
+    const slot = container.querySelector('.trade-chart-legend__extra');
+    expect(slot?.textContent).toBe('bar null');
+    expect(extra).toHaveBeenCalledWith(null);
+    expect(
+      slot?.previousElementSibling?.classList.contains('legend__ohlc'),
+    ).toBe(true);
+  });
+
+  it('adds no element without extra', () => {
+    const { container } = render(
+      <TradeChart candles={[]} timeframe={60} precision={2} legend={{}} />,
+    );
+    expect(container.querySelector('.trade-chart-legend__extra')).toBeNull();
   });
 });

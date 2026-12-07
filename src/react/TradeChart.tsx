@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   DEFAULT_FEATURES,
   type ChartExtensions,
@@ -83,6 +83,10 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
    * `cancelInteraction`, `clearMeasure`, `drawAtPointer` and `drawingAt`.
    */
   onReady?(core: TradeChartCore): void;
+  /** Names the chart for screen readers: the canvases get hidden and the holder a `group` role. */
+  ariaLabel?: string;
+  /** The id of the host's own text summary of the chart, used with `ariaLabel`. */
+  ariaDescribedBy?: string;
   className?: string;
 }
 
@@ -131,6 +135,35 @@ function PaneHeads(props: {
     ));
 }
 
+/** The group role and names of the canvas holder; none without `ariaLabel`. */
+function labelProps(props: TradeChartProps) {
+  if (props.ariaLabel === undefined) return {};
+  return {
+    role: 'group',
+    'aria-label': props.ariaLabel,
+    'aria-describedby': props.ariaDescribedBy,
+  };
+}
+
+/** Hides the canvases from assistive technology, those added later too; no-op without a label. */
+function useHiddenCanvases(
+  ref: RefObject<HTMLElement | null>,
+  labelled: boolean,
+) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!labelled || !box) return undefined;
+    const hide = (root: ParentNode) =>
+      root
+        .querySelectorAll('canvas')
+        .forEach((canvas) => canvas.setAttribute('aria-hidden', 'true'));
+    hide(box);
+    const observer = new MutationObserver(() => hide(box));
+    observer.observe(box, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [ref, labelled]);
+}
+
 /** The candlestick chart with its legend. The host sets the size through `className`. */
 export function TradeChart(props: TradeChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -140,6 +173,7 @@ export function TradeChart(props: TradeChartProps) {
     props,
   );
   const { candles, legend } = props;
+  useHiddenCanvases(containerRef, props.ariaLabel !== undefined);
   const indicators = useStableList(props.indicators ?? NO_INDICATORS);
   // The chart draws panes only while the feature is on, so only then do they get headers.
   const drawn = props.features?.indicators ?? DEFAULT_FEATURES.indicators;
@@ -161,7 +195,11 @@ export function TradeChart(props: TradeChartProps) {
       onMouseMove={(event) => panes.onPointer(event.clientY)}
       onMouseLeave={() => panes.onPointer(null)}
     >
-      <div ref={containerRef} className="trade-chart-host__canvas" />
+      <div
+        ref={containerRef}
+        className="trade-chart-host__canvas"
+        {...labelProps(props)}
+      />
       {legend !== false && (
         <TradeChartLegend
           {...props}

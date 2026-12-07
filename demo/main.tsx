@@ -56,7 +56,11 @@ declare global {
 
 /** Module level, so it never re-applies its setter. */
 const FEATURES = { watermark: 'DEMO' };
-const LEGEND = { title: 'DEMO', instrument: 'Synthetic' };
+const LEGEND = {
+  title: 'DEMO',
+  instrument: 'Synthetic',
+  extra: (time: number | null) => (time === null ? null : <span>Bar</span>),
+};
 const REPO_URL = 'https://github.com/piecioshka/trade-chart-kit';
 
 function initialCount(): number {
@@ -345,6 +349,7 @@ function Playground() {
               drawings={drawings.drawings}
               selectedDrawingId={drawings.selected}
               tool={drawings.tool}
+              ariaLabel="Synthetic candlestick chart"
               legend={
                 settings.legend ? { ...LEGEND, ...analysis.legend } : false
               }
