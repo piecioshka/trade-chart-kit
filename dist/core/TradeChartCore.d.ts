@@ -68,7 +68,12 @@ export declare class TradeChartCore {
     setDrawings(drawings: readonly ChartDrawing[]): void;
     /** The drawing that shows its handles, or null for none. */
     setSelectedDrawing(id: string | null): void;
-    /** The drawing at a point of the main pane; null when drawings are off or nothing is there. */
+    /**
+     * The drawing at a point of the main pane; null when drawings are off or nothing is there.
+     * `x` and `y` are pixels from the top-left corner of `chart.chartElement()`, the frame of
+     * pointer hits and of `MouseEventParams.point`. A host with client coordinates subtracts
+     * `chartElement().getBoundingClientRect()` first.
+     */
     drawingAt(x: number, y: number): string | null;
     /** What a click does; changing it drops the points placed so far (`onPendingChange(0)`). */
     setTool(tool: Tool): void;
