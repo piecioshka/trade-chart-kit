@@ -27,6 +27,10 @@ export interface LegendRowProps {
      * and its change. Default `indicator`.
      */
     variant?: 'indicator' | 'volume' | 'compare';
+    /** Tooltip of the settings button; none without it. */
+    settingsTitle?: string;
+    /** Tooltip of the remove button; none without it. */
+    removeTitle?: string;
     /** Color of the swatch of a compared line. */
     color?: string;
     /** Percent change of a compared line. */
@@ -39,10 +43,11 @@ export declare function EyeButton(props: {
     texts: LegendRowTexts;
     onToggle(): void;
 }): import("react").JSX.Element;
-/** A settings or remove button, labelled `<text>: <full name>`. */
+/** A settings or remove button, labelled `<text>: <full name>`, with a tooltip when given. */
 export declare function ActionButton(props: {
     text: string;
     fullName: string;
+    title?: string;
     onClick(): void;
     children: ReactNode;
 }): import("react").JSX.Element;

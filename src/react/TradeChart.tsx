@@ -105,6 +105,8 @@ function PaneHeads(props: {
         showValues={false}
         hidden={false}
         texts={texts}
+        settingsTitle={texts.settings}
+        removeTitle={texts.remove}
         onToggle={() => chart.onIndicatorToggle?.(indicator.id)}
         onEdit={
           chart.onIndicatorEdit && (() => chart.onIndicatorEdit?.(indicator.id))

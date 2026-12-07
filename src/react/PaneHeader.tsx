@@ -44,6 +44,7 @@ export function PaneHeader(props: PaneHeaderProps) {
           <ActionButton
             text={props.texts.settings}
             fullName={props.fullName}
+            title={props.settingsTitle}
             onClick={props.onEdit}
           >
             <SettingsIcon />
@@ -52,6 +53,7 @@ export function PaneHeader(props: PaneHeaderProps) {
         <ActionButton
           text={props.texts.remove}
           fullName={props.fullName}
+          title={props.removeTitle}
           onClick={props.onRemove}
         >
           <CloseIcon />

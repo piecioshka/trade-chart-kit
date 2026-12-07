@@ -47,11 +47,30 @@ describe('LegendRow', () => {
     expect(eye.getAttribute('title')).toBe('Hide');
     expect(eye.getAttribute('aria-pressed')).toBe('false');
     expect(
-      screen.getByRole('button', { name: 'Settings: Line 14' }).title,
-    ).toBe('Settings');
-    expect(screen.getByRole('button', { name: 'Remove: Line 14' }).title).toBe(
-      'Remove',
+      screen.getByRole('button', { name: 'Settings: Line 14' }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove: Line 14' }),
+    ).not.toBeNull();
+  });
+
+  it('gives settings and remove a tooltip only when the caller passes one', () => {
+    const { rerender } = render(<LegendRow {...BASE} />);
+    const settings = () =>
+      screen.getByRole('button', { name: 'Settings: Line 14' });
+    const remove = () =>
+      screen.getByRole('button', { name: 'Remove: Line 14' });
+    expect(settings().hasAttribute('title')).toBe(false);
+    expect(remove().hasAttribute('title')).toBe(false);
+    rerender(
+      <LegendRow
+        {...BASE}
+        settingsTitle="Settings"
+        removeTitle="Remove: Line 14"
+      />,
     );
+    expect(settings().title).toBe('Settings');
+    expect(remove().title).toBe('Remove: Line 14');
   });
 
   it('formats the values compactly, or as prices with a precision', () => {
@@ -181,5 +200,20 @@ describe('PaneHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Remove: Line 14' }),
     ).not.toBeNull();
+  });
+
+  it('gives its settings and remove a tooltip only when passed one', () => {
+    const { rerender } = render(<PaneHeader {...BASE} />);
+    const settings = () =>
+      screen.getByRole('button', { name: 'Settings: Line 14' });
+    const remove = () =>
+      screen.getByRole('button', { name: 'Remove: Line 14' });
+    expect(settings().hasAttribute('title')).toBe(false);
+    expect(remove().hasAttribute('title')).toBe(false);
+    rerender(
+      <PaneHeader {...BASE} settingsTitle="Settings" removeTitle="Remove" />,
+    );
+    expect(settings().title).toBe('Settings');
+    expect(remove().title).toBe('Remove');
   });
 });

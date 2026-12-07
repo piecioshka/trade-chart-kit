@@ -437,6 +437,18 @@ const appended = (bars: readonly Candle[]): Candle[] => [
   bar((bars.at(-1)?.time ?? 0) + 60),
 ];
 
+describe('IndicatorsFeature turned off', () => {
+  it('has no pane elements and no crosshair values while off, though given indicators', () => {
+    const { feature } = setUp();
+    feature.sync(false);
+    feature.setIndicators([indicator('a', 'pane'), indicator('b', 'overlay')]);
+    expect(feature.paneElements()).toEqual([]);
+    expect(feature.crosshairMoved(fromPartial<MouseEventParams>({}))).toEqual(
+      {},
+    );
+  });
+});
+
 describe('IndicatorsFeature live updates', () => {
   it('builds the tail once per set of closed bars and runs it on every tick', () => {
     const { feature, series, setCandles } = setUp();

@@ -65,6 +65,7 @@ function CompareRows(props: TradeChartLegendProps) {
           color={entry.color}
           change={props.compareChanges[entry.key]}
           texts={props.texts}
+          removeTitle={props.texts.remove}
           onToggle={() => props.onCompareToggle?.(entry.key)}
           onRemove={() => props.onCompareRemove?.(entry.key)}
         />
@@ -91,6 +92,8 @@ function IndicatorRows(props: TradeChartLegendProps) {
           showValues={showValues}
           hidden={volume === 'hidden'}
           texts={texts}
+          settingsTitle={texts.settings}
+          removeTitle={texts.remove}
           onToggle={() => props.onVolumeToggle?.()}
           onEdit={props.onVolumeEdit}
           onRemove={() => props.onVolumeRemove?.()}
@@ -111,6 +114,8 @@ function IndicatorRows(props: TradeChartLegendProps) {
             indicator.placement === 'overlay' ? props.precision : undefined
           }
           texts={texts}
+          settingsTitle={texts.settings}
+          removeTitle={texts.remove}
           onToggle={() => props.onIndicatorToggle?.(indicator.id)}
           onEdit={bind(props.onIndicatorEdit, indicator.id)}
           onRemove={() => props.onIndicatorRemove?.(indicator.id)}

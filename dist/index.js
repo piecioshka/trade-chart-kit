@@ -4668,7 +4668,7 @@ function Oa(e) {
 		type: "button",
 		className: "legend__action",
 		"aria-label": `${e.text}: ${e.fullName}`,
-		title: e.text,
+		title: e.title,
 		onClick: e.onClick,
 		children: e.children
 	});
@@ -4741,12 +4741,14 @@ function Na(e) {
 			e.onEdit && /* @__PURE__ */ g(Oa, {
 				text: e.texts.settings,
 				fullName: e.fullName,
+				title: e.settingsTitle,
 				onClick: e.onEdit,
 				children: /* @__PURE__ */ g(Ta, {})
 			}),
 			/* @__PURE__ */ g(Oa, {
 				text: e.texts.remove,
 				fullName: e.fullName,
+				title: e.removeTitle,
 				onClick: e.onRemove,
 				children: /* @__PURE__ */ g(Ea, {})
 			})
@@ -4780,12 +4782,14 @@ function Pa(e) {
 				e.onEdit && /* @__PURE__ */ g(Oa, {
 					text: e.texts.settings,
 					fullName: e.fullName,
+					title: e.settingsTitle,
 					onClick: e.onEdit,
 					children: /* @__PURE__ */ g(Ta, {})
 				}),
 				/* @__PURE__ */ g(Oa, {
 					text: e.texts.remove,
 					fullName: e.fullName,
+					title: e.removeTitle,
 					onClick: e.onRemove,
 					children: /* @__PURE__ */ g(Ea, {})
 				})
@@ -4917,6 +4921,7 @@ function Ua(e) {
 			color: t.color,
 			change: e.compareChanges[t.key],
 			texts: e.texts,
+			removeTitle: e.texts.remove,
 			onToggle: () => e.onCompareToggle?.(t.key),
 			onRemove: () => e.onCompareRemove?.(t.key)
 		}, t.key))
@@ -4935,6 +4940,8 @@ function Wa(e) {
 			showValues: r,
 			hidden: a === "hidden",
 			texts: n,
+			settingsTitle: n.settings,
+			removeTitle: n.remove,
 			onToggle: () => e.onVolumeToggle?.(),
 			onEdit: e.onVolumeEdit,
 			onRemove: () => e.onVolumeRemove?.()
@@ -4948,6 +4955,8 @@ function Wa(e) {
 			hidden: t.hidden === !0,
 			precision: t.placement === "overlay" ? e.precision : void 0,
 			texts: n,
+			settingsTitle: n.settings,
+			removeTitle: n.remove,
 			onToggle: () => e.onIndicatorToggle?.(t.id),
 			onEdit: Ha(e.onIndicatorEdit, t.id),
 			onRemove: () => e.onIndicatorRemove?.(t.id)
@@ -5124,6 +5133,8 @@ function mo(e) {
 		showValues: !1,
 		hidden: !1,
 		texts: n,
+		settingsTitle: n.settings,
+		removeTitle: n.remove,
 		onToggle: () => t.onIndicatorToggle?.(i.id),
 		onEdit: t.onIndicatorEdit && (() => t.onIndicatorEdit?.(i.id)),
 		onRemove: () => t.onIndicatorRemove?.(i.id)
