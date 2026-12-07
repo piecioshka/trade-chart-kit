@@ -7,13 +7,13 @@ import { TradeChart } from './TradeChart';
 
 // The core needs a real canvas; the legend wiring is what these tests look at.
 vi.mock('./useTradeChart', () => ({
-  useTradeChart: () => ({ candle: null, time: null }),
+  useTradeChart: () => ({ candle: null, time: null, indicatorValues: {} }),
 }));
 
 afterEach(cleanup);
 
 const BASE: ChartLegendProps = {
-  info: { candle: null, time: null },
+  info: { candle: null, time: null, indicatorValues: {} },
   last: null,
   precision: 2,
   texts: DEFAULT_TEXTS.legend,
@@ -35,7 +35,7 @@ describe('ChartLegend', () => {
       volume: 1200,
     };
     const { container } = render(
-      <ChartLegend {...BASE} info={{ candle, time: 1 }} />,
+      <ChartLegend {...BASE} info={{ candle, time: 1, indicatorValues: {} }} />,
     );
     expect(flat(container.querySelector('.legend__ohlc'))).toBe(
       'O80.00H81.00L79.50C80.50+0.63%Vol1.20K',

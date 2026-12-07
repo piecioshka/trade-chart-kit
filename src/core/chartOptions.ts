@@ -23,6 +23,9 @@ export const BAR_SPACING = 1.5;
 /** Pixels per bar of the right margin, which stays as wide at every zoom. */
 export const MARGIN_BAR = 6;
 
+/** Stretch of the price pane against 1 of each pane under it. */
+export const MAIN_PANE_STRETCH = 3;
+
 /** The chart options a display sets; colors come with the palette. */
 export function displayOptions(
   display: ChartDisplay,

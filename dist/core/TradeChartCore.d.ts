@@ -42,6 +42,7 @@ export declare class TradeChartCore {
     private readonly crosshairHandlers;
     private readonly seriesHandlers;
     private priceVisible;
+    private tool;
     private input;
     private destroyed;
     constructor(container: HTMLElement, options: TradeChartOptions, events?: TradeChartEvents);
@@ -103,7 +104,7 @@ export declare class TradeChartCore {
     /**
      * The host's indicators, hidden ones included (they draw nothing and have no pane); nothing
      * is drawn while `features.indicators` is off. Every change of the bars but a tick or a new
-     * bar computes the visible ones again.
+     * bar computes the visible ones again; a tick or a new bar updates their live bar.
      */
     setIndicators(list: readonly ChartIndicator[]): void;
     /** Computes these indicators again now, after data of the host they use changed. */
@@ -147,13 +148,16 @@ export declare class TradeChartCore {
     private createWatermark;
     private createExtensions;
     /**
-     * The extensions, and the alerts, drawings and indicators features on them. Alerts and
-     * drawings register their pointer handlers here, before any host handler: a press on an alert
-     * line, a press that grabs a drawing and a double-click on a drawing are theirs alone.
+     * The extensions, and the alerts, drawings and indicators features on them. They register
+     * their pointer handlers here, in this order and before any host handler: a press on an alert
+     * line, a press that grabs a drawing and a double-click on a drawing are theirs alone, and an
+     * indicator line takes only a double-click neither of them took.
      */
     private createWiring;
-    /** The features outside the core, each on or off by `features`. */
+    /** The features outside the core, each on or off by `features`; true when indicators changed. */
     private syncFeatures;
+    /** Tells the host, after the indicators were drawn again outside a change of the bars. */
+    private indicatorsUpdated;
     /**
      * The extensions for one of the core's features: its primitive goes in at its rank, so alerts
      * stay under the drawings whichever was turned on first.

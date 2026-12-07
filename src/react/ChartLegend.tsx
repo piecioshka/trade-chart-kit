@@ -1,6 +1,6 @@
 import type { CrosshairInfo } from '../core/types';
 import type { Candle, ChartTexts } from '../types';
-import { formatPercent, formatVolume } from './format';
+import { formatPercent, formatVolume } from '../math/format';
 
 /** What the legend shows when there is no bar to describe. */
 const PLACEHOLDER = '-';

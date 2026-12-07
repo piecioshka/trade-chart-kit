@@ -41,7 +41,17 @@ export interface CrosshairInfo {
     candle: Candle | null;
     /** Bar time under the pointer, or null. */
     time: number | null;
+    /**
+     * Values of each visible indicator by id, one per output that has one: under the pointer
+     * while it is on a bar, else on the newest bar. Empty while `features.indicators` is off.
+     */
+    indicatorValues: Record<string, number[]>;
 }
+/**
+ * What an indicator update redrew: everything (`full`, after a rebuild or a refresh), the
+ * live bar of a bar just added (`bar`), or the live bar on a tick (`tick`).
+ */
+export type IndicatorsUpdateKind = 'full' | 'bar' | 'tick';
 /** Where the "+" by the price scale was clicked: the price and the point in container pixels. */
 export interface AlertPlusPoint {
     time: number;
@@ -84,6 +94,13 @@ export interface TradeChartEvents {
      * the chart goes away or the drawings go off).
      */
     onPendingChange?(count: number): void;
+    /**
+     * The indicators were drawn again; fired after the chart's own work for the update (series
+     * written, latest values stored) and before `onCrosshair` reports the latest values.
+     */
+    onIndicatorsUpdate?(kind: IndicatorsUpdateKind): void;
+    /** Double-click with the cursor near an indicator line, in the line's own pane. */
+    onIndicatorEdit?(id: string): void;
 }
 export interface ChartMarker {
     time: number;

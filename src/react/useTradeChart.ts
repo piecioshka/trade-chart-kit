@@ -6,7 +6,11 @@ import { CHART_PALETTES } from '../palette';
 import type { ChartAlert } from '../types';
 import type { TradeChartProps } from './TradeChart';
 
-const EMPTY_INFO: CrosshairInfo = { candle: null, time: null };
+const EMPTY_INFO: CrosshairInfo = {
+  candle: null,
+  time: null,
+  indicatorValues: {},
+};
 /** One empty list for every render, so a missing prop is always the same array. */
 const NO_ALERTS: readonly ChartAlert[] = Object.freeze([]);
 const NO_DRAWINGS: readonly ChartDrawing[] = Object.freeze([]);
@@ -70,6 +74,8 @@ export function useTradeChart(
         onDrawingMove: (id, points) =>
           latest.current.onDrawingMove?.(id, points),
         onPendingChange: (count) => latest.current.onPendingChange?.(count),
+        onIndicatorsUpdate: (kind) => latest.current.onIndicatorsUpdate?.(kind),
+        onIndicatorEdit: (id) => latest.current.onIndicatorEdit?.(id),
         alertLabel: first.alertLabel
           ? (alert) => latest.current.alertLabel?.(alert) ?? ''
           : undefined,

@@ -153,6 +153,7 @@ export type {
   ChartPriceLine,
   CoreFeatures,
   CrosshairInfo,
+  IndicatorsUpdateKind,
   PointerHit,
   PointerKind,
   TradeChartEvents,

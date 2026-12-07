@@ -37,7 +37,7 @@ export type { Tool } from './drawings/drawingTools';
 export { dashPattern } from './render/dash';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
-export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
+export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, IndicatorsUpdateKind, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
 export { candlesKind } from './core/candleUpdates';
 export type { ChartIndicator, IndicatorOutput, TailValue, } from './indicators/types';
 export { TradeChart } from './react/TradeChart';

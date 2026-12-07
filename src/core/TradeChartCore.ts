@@ -40,6 +40,7 @@ import { seriesMarkers } from './markers';
 import { LINE_STYLES } from './priceSeries';
 import {
   BAR_SPACING,
+  MAIN_PANE_STRETCH,
   MARGIN_BAR,
   SCALE_MODES,
   crosshairLabel,
@@ -65,6 +66,7 @@ import {
   type ChartMarker,
   type ChartPriceLine,
   type CoreFeatures,
+  type IndicatorsUpdateKind,
   type PointerHit,
   type TradeChartEvents,
   type TradeChartOptions,
@@ -73,7 +75,6 @@ import { HANDLE_SCALE, createWheelZoom, type WheelZoom } from './wheelControl';
 
 /** Bars from the oldest one at which the host is asked for older history. */
 const LOAD_MORE_THRESHOLD = 30;
-const MAIN_PANE_STRETCH = 3;
 const WATERMARK_SIZE = 56;
 const CONTAINER_CLASS = 'trade-chart';
 
@@ -122,6 +123,7 @@ export class TradeChartCore {
   private readonly crosshairHandlers = new HandlerList<[MouseEventParams]>();
   private readonly seriesHandlers = new HandlerList<[ISeriesApi<SeriesType>]>();
   private priceVisible = true;
+  private tool: Tool = 'cursor';
   private input: { stop(): void; release(): void } = {
     stop: () => undefined,
     release: () => undefined,
@@ -167,8 +169,12 @@ export class TradeChartCore {
     if (kind !== 'tick') this.setClock();
     if (kind === 'tick' || kind === 'append') this.layer.updateTail();
     else this.replaceData(previous.length, kind);
+    // Called here, not through `onCandles`: the indicators follow the price series, whatever
+    // order the handlers were added in.
+    const update = this.indicators.candlesChanged(kind);
     this.candleHandlers.emit(next, kind);
     this.reportLatestVisible(this.chart.timeScale().getVisibleLogicalRange());
+    if (update) this.events.onIndicatorsUpdate?.(update);
     this.emitLatest();
   }
 
@@ -178,7 +184,7 @@ export class TradeChartCore {
     this.palette = palette;
     this.applyPalette();
     this.alerts.refresh();
-    this.indicators.repaint();
+    if (this.indicators.repaint()) this.indicatorsUpdated('full');
   }
 
   setDisplay(display: Partial<ChartDisplay>): void {
@@ -232,7 +238,7 @@ export class TradeChartCore {
     this.syncWheel();
     this.applyExtras();
     this.renderWatermark();
-    this.syncFeatures();
+    if (this.syncFeatures()) this.indicatorsUpdated('full');
   }
 
   setMarkers(markers: readonly ChartMarker[]): void {
@@ -305,6 +311,7 @@ export class TradeChartCore {
 
   /** What a click does; changing it drops the points placed so far (`onPendingChange(0)`). */
   setTool(tool: Tool): void {
+    this.tool = tool;
     this.drawings.setTool(tool);
   }
 
@@ -349,15 +356,15 @@ export class TradeChartCore {
   /**
    * The host's indicators, hidden ones included (they draw nothing and have no pane); nothing
    * is drawn while `features.indicators` is off. Every change of the bars but a tick or a new
-   * bar computes the visible ones again.
+   * bar computes the visible ones again; a tick or a new bar updates their live bar.
    */
   setIndicators(list: readonly ChartIndicator[]): void {
-    this.indicators.setIndicators(list);
+    if (this.indicators.setIndicators(list)) this.indicatorsUpdated('full');
   }
 
   /** Computes these indicators again now, after data of the host they use changed. */
   refreshIndicators(ids: readonly string[]): void {
-    this.indicators.refreshIndicators(ids);
+    if (this.indicators.refreshIndicators(ids)) this.indicatorsUpdated('full');
   }
 
   /** The visible indicators' outputs on the loaded bars, for an export say. */
@@ -547,28 +554,41 @@ export class TradeChartCore {
   }
 
   /**
-   * The extensions, and the alerts, drawings and indicators features on them. Alerts and
-   * drawings register their pointer handlers here, before any host handler: a press on an alert
-   * line, a press that grabs a drawing and a double-click on a drawing are theirs alone.
+   * The extensions, and the alerts, drawings and indicators features on them. They register
+   * their pointer handlers here, in this order and before any host handler: a press on an alert
+   * line, a press that grabs a drawing and a double-click on a drawing are theirs alone, and an
+   * indicator line takes only a double-click neither of them took.
    */
   private createWiring(): Wiring {
     const extensions = this.createExtensions();
+    const alerts = this.createAlerts(extensions);
+    const drawings = this.createDrawings(extensions);
     return [
       extensions,
-      this.createAlerts(extensions),
-      this.createDrawings(extensions),
+      alerts,
+      drawings,
       new IndicatorsFeature({
         extensions,
         levelColor: () => this.palette.level,
+        events: () => this.events,
+        tool: () => this.tool,
+        drawingAt: (x, y) => drawings.drawingAt(x, y),
+        alertIdAt: (y) => alerts.alertIdAt(y),
       }),
     ];
   }
 
-  /** The features outside the core, each on or off by `features`. */
-  private syncFeatures(): void {
+  /** The features outside the core, each on or off by `features`; true when indicators changed. */
+  private syncFeatures(): boolean {
     this.alerts.sync(this.features.priceAlerts);
     this.drawings.sync(this.features.drawings);
-    this.indicators.sync(this.features.indicators);
+    return this.indicators.sync(this.features.indicators);
+  }
+
+  /** Tells the host, after the indicators were drawn again outside a change of the bars. */
+  private indicatorsUpdated(kind: IndicatorsUpdateKind): void {
+    this.events.onIndicatorsUpdate?.(kind);
+    this.emitLatest();
   }
 
   /**
@@ -839,6 +859,7 @@ export class TradeChartCore {
   };
 
   private readonly onCrosshairMove = (param: MouseEventParams): void => {
+    const indicatorValues = this.indicators.crosshairMoved(param);
     this.crosshairHandlers.emit(param);
     this.showFutureTime(param);
     const time = timeToSeconds(param.time);
@@ -851,6 +872,7 @@ export class TradeChartCore {
     this.events.onCrosshair?.({
       candle: candleOpenAt(this.candles, time),
       time,
+      indicatorValues,
     });
   };
 
@@ -879,6 +901,7 @@ export class TradeChartCore {
     this.events.onCrosshair?.({
       candle: this.candles.at(-1) ?? null,
       time: null,
+      indicatorValues: this.indicators.latestValues(),
     });
   }
 }

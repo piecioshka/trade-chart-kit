@@ -3,14 +3,33 @@ import {
   LineSeries,
   type IChartApi,
   type ISeriesApi,
+  type MouseEventParams,
   type PriceFormatCustom,
   type SeriesType,
 } from 'lightweight-charts';
-import type { ChartExtensions } from '../core/types';
+import { MAIN_PANE_STRETCH } from '../core/chartOptions';
 import { LINE_STYLES } from '../core/priceSeries';
+import type {
+  CandlesKind,
+  ChartExtensions,
+  IndicatorsUpdateKind,
+  TradeChartEvents,
+} from '../core/types';
+import type { Tool } from '../drawings/drawingTools';
 import { toLineWidth } from '../math/chartControllerMath';
-import { formatVolume } from '../react/format';
+import { formatVolume } from '../math/format';
 import { fitsPriceScale, indicatorScaleId } from './indicatorScale';
+import {
+  lastPoints,
+  latestValues,
+  livePoints,
+  liveSeriesPoint,
+  liveTail,
+  seriesNear,
+  seriesValues,
+  type LiveTail,
+  type LivePoint,
+} from './liveUpdates';
 import { seriesData, tintOf } from './seriesData';
 import type { ChartIndicator, IndicatorOutput } from './types';
 
@@ -21,21 +40,27 @@ const COMPACT_FORMAT: PriceFormatCustom = {
   minMove: 0.01,
 };
 
-/** Stretch of the price pane against 1 of each indicator pane. */
-const MAIN_PANE_STRETCH = 3;
-
 export interface IndicatorsFeatureOptions {
   extensions: Pick<
     ChartExtensions,
-    'chart' | 'addPane' | 'candles' | 'onCandles'
+    'chart' | 'addPane' | 'candles' | 'onPointer'
   >;
   /** The palette's `level` color, for levels without a color of their own. */
   levelColor(): string;
+  events(): Pick<TradeChartEvents, 'onIndicatorEdit'>;
+  /** The tool of the drawings: only the cursor opens an indicator. */
+  tool(): Tool;
+  /** The drawing at a point of the main pane; a double-click there is the drawing's. */
+  drawingAt(x: number, y: number): string | null;
+  /** The alert line at a height of the main pane; a double-click there is the alert's. */
+  alertIdAt(y: number): string | null;
 }
 
 interface IndicatorEntry {
   indicator: ChartIndicator;
   series: ISeriesApi<SeriesType>[];
+  /** The live bar's computer, built on the first tick of a set of closed bars. */
+  tail?: LiveTail;
 }
 
 /** An indicator and the pane it draws in. */
@@ -46,69 +71,109 @@ interface Placed {
 
 /**
  * Indicators of the host: their outputs as series on the price pane or in panes of their own
- * under it, recomputed on every change of the bars but a tick or a new bar. Nothing is drawn
- * and nothing is computed until `sync(true)`.
+ * under it. Other bars compute everything again; a tick or a new bar updates only the live bar
+ * of each line (from the indicator's tail when it has one). Nothing is drawn and nothing is
+ * computed until `sync(true)`. The core calls it directly on each change of the bars, after the
+ * price series took them, and reports the update to the host after that.
  */
 export class IndicatorsFeature {
   private indicators: readonly ChartIndicator[] = [];
   private entries: IndicatorEntry[] = [];
   /** Panes of the indicators under the main one, top to bottom. */
   private panes: { index: number; remove(): void }[] = [];
-  private detach: (() => void) | null = null;
+  private enabled = false;
+  /** Values of each visible indicator on the newest bar, by id. */
+  private latest: Record<string, number[]> = {};
+  /** The last crosshair move, for a double-click at its point. */
+  private crosshair: MouseEventParams | null = null;
 
-  constructor(private readonly options: IndicatorsFeatureOptions) {}
-
-  /** Draws or removes everything; the same state twice does nothing. */
-  sync(enabled: boolean): void {
-    if (enabled === (this.detach !== null)) return;
-    if (!enabled) {
-      this.detach?.();
-      this.detach = null;
-      this.clearSeries();
-      this.syncPanes(0);
-      return;
-    }
-    // A tick or a new bar keeps the bars before it.
-    this.detach = this.options.extensions.onCandles((_, kind) => {
-      if (kind === 'reset' || kind === 'prepend') this.render();
-    });
-    this.render();
+  constructor(private readonly options: IndicatorsFeatureOptions) {
+    // Registered after the alerts and the drawings: they take a double-click on theirs first.
+    options.extensions.onPointer('dblclick', () => this.onDoubleClick());
   }
 
-  /** The host's list; hidden ones stay in it but draw nothing. */
-  setIndicators(list: readonly ChartIndicator[]): void {
+  /** Draws or removes everything; true when the state changed. */
+  sync(enabled: boolean): boolean {
+    if (enabled === this.enabled) return false;
+    this.enabled = enabled;
+    if (enabled) {
+      this.render();
+      return true;
+    }
+    this.clearSeries();
+    this.syncPanes(0);
+    this.latest = {};
+    this.crosshair = null;
+    return true;
+  }
+
+  /** The host's list; hidden ones stay in it but draw nothing. True when anything was drawn. */
+  setIndicators(list: readonly ChartIndicator[]): boolean {
     this.indicators = list;
-    if (this.detach) this.render();
+    if (!this.enabled) return false;
+    this.render();
+    return true;
   }
 
   /**
    * Computes these indicators again, after data of the host they use changed; a change in the
-   * number of their outputs rebuilds every series.
+   * number of their outputs rebuilds every series. True when any of them is drawn.
    */
-  refreshIndicators(ids: readonly string[]): void {
-    const updates = this.entries
-      .filter(({ indicator }) => ids.includes(indicator.id))
-      .map((entry) => ({ entry, outputs: this.compute(entry.indicator) }));
-    if (updates.length === 0) return;
-    if (
-      updates.some(
-        ({ entry, outputs }) => outputs.length !== entry.series.length,
-      )
-    ) {
-      this.render();
-      return;
-    }
-    updates.forEach(({ entry, outputs }) => this.setOutputData(entry, outputs));
+  refreshIndicators(ids: readonly string[]): boolean {
+    const refreshed = this.refreshEntries(
+      this.entries.filter(({ indicator }) => ids.includes(indicator.id)),
+    );
+    return refreshed !== 'none';
   }
 
-  /** Draws everything again, after the level color changed say. */
-  repaint(): void {
-    if (this.detach) this.render();
+  /** Draws everything again, after the level color changed say; true when on. */
+  repaint(): boolean {
+    if (!this.enabled) return false;
+    this.render();
+    return true;
+  }
+
+  /**
+   * New bars of the core, after the price series took them: other bars compute everything
+   * again (`full`), a new bar recomputes the once-per-bar indicators and puts the live bar of
+   * the others (`bar`), a tick only the live bar (`tick`). Null while off.
+   */
+  candlesChanged(kind: CandlesKind): IndicatorsUpdateKind | null {
+    if (!this.enabled) return null;
+    if (kind === 'reset' || kind === 'prepend') {
+      this.render();
+      return 'full';
+    }
+    if (kind === 'append') {
+      const perBar = this.entries.filter(
+        ({ indicator }) => indicator.updates === 'bar',
+      );
+      if (this.refreshEntries(perBar) === 'rebuilt') return 'full';
+    }
+    this.updateTails();
+    return kind === 'append' ? 'bar' : 'tick';
+  }
+
+  /** The values of each visible indicator on the newest bar, by id; none while off. */
+  latestValues(): Record<string, number[]> {
+    return { ...this.latest };
+  }
+
+  /** The values of each visible indicator under the crosshair, by id; none while off. */
+  crosshairMoved(param: MouseEventParams): Record<string, number[]> {
+    if (!this.enabled) return {};
+    this.crosshair = param;
+    return Object.fromEntries(
+      this.entries.map(({ indicator, series }) => [
+        indicator.id,
+        seriesValues(series, param),
+      ]),
+    );
   }
 
   /** The visible indicators' outputs on the loaded bars; none while the feature is off. */
   outputs(): { id: string; outputs: IndicatorOutput[] }[] {
-    if (!this.detach) return [];
+    if (!this.enabled) return [];
     return this.visible().map((indicator) => ({
       id: indicator.id,
       outputs: this.compute(indicator),
@@ -142,10 +207,110 @@ export class IndicatorsFeature {
       : undefined;
   }
 
+  /**
+   * New data for the series of these entries (`data`), or a rebuild of every series when their
+   * output count changed (`rebuilt`); `none` for no entries.
+   */
+  private refreshEntries(
+    entries: readonly IndicatorEntry[],
+  ): 'none' | 'data' | 'rebuilt' {
+    const updates = entries.map((entry) => ({
+      entry,
+      outputs: this.compute(entry.indicator),
+    }));
+    if (updates.length === 0) return 'none';
+    if (
+      updates.some(
+        ({ entry, outputs }) => outputs.length !== entry.series.length,
+      )
+    ) {
+      this.render();
+      return 'rebuilt';
+    }
+    updates.forEach(({ entry, outputs }) => {
+      // The host's data changed: a tail built on the old data is stale.
+      entry.tail = undefined;
+      this.setOutputData(entry, outputs);
+    });
+    return 'data';
+  }
+
+  /** The live bar of every indicator that follows the ticks. */
+  private updateTails(): void {
+    const candles = this.options.extensions.candles();
+    const live = candles.at(-1);
+    if (!live) return;
+    this.entries.forEach((entry) => {
+      if (entry.indicator.updates === 'bar') return;
+      entry.tail = liveTail(entry.indicator, candles, entry.tail);
+      const points = livePoints(entry.tail, live, () =>
+        this.compute(entry.indicator),
+      );
+      this.remember(entry.indicator.id, points);
+      this.writeLive(entry, points, live.time);
+    });
+  }
+
+  private writeLive(
+    { indicator, series }: IndicatorEntry,
+    points: readonly LivePoint[],
+    liveTime: number,
+  ): void {
+    const tint = tintOf(indicator.opacity);
+    points.forEach((point, index) => {
+      const target = series[index];
+      const data =
+        target &&
+        liveSeriesPoint(
+          point,
+          target.seriesType(),
+          liveTime,
+          tint,
+          indicator.gaps === true,
+        );
+      if (target && data) target.update(data);
+    });
+  }
+
+  private remember(id: string, points: readonly LivePoint[]): void {
+    const lastTime = this.options.extensions.candles().at(-1)?.time;
+    this.latest[id] = latestValues(points, lastTime);
+  }
+
+  /**
+   * A double-click near an indicator line with the cursor, not on a drawing or an alert line
+   * of the price pane, opens that indicator.
+   */
+  private onDoubleClick(): boolean {
+    const param = this.crosshair;
+    const point = param?.point;
+    if (!param || !point || this.options.tool() !== 'cursor') return false;
+    // Drawings and alert lines sit on the price pane, and the point is in the pane's pixels.
+    const onPricePane = (param.paneIndex ?? 0) === 0;
+    if (
+      onPricePane &&
+      (this.options.drawingAt(point.x, point.y) !== null ||
+        this.options.alertIdAt(point.y) !== null)
+    )
+      return false;
+    const hovered = param.hoveredInfo?.series;
+    const entry =
+      this.entries.find(({ series }) =>
+        series.some((item) => seriesNear(item, param)),
+      ) ??
+      this.entries.find(({ series }) =>
+        series.some((item) => item === hovered),
+      );
+    if (!entry) return false;
+    this.options.events().onIndicatorEdit?.(entry.indicator.id);
+    return true;
+  }
+
   private setOutputData(
     entry: IndicatorEntry,
     outputs: IndicatorOutput[],
   ): void {
+    this.remember(entry.indicator.id, lastPoints(outputs));
     const tint = tintOf(entry.indicator.opacity);
     const gapTimes = this.gapTimes(entry.indicator);
     outputs.forEach((output, index) =>
@@ -159,6 +324,7 @@ export class IndicatorsFeature {
       .panes()
       .map((pane) => pane.getStretchFactor());
     this.clearSeries();
+    this.latest = {};
     const visible = this.visible();
     this.syncPanes(
       visible.filter(({ placement }) => placement === 'pane').length,
@@ -213,7 +379,9 @@ export class IndicatorsFeature {
   ): ISeriesApi<SeriesType>[] {
     const tint = tintOf(indicator.opacity);
     const gapTimes = this.gapTimes(indicator);
-    return this.compute(indicator).map((output, index) => {
+    const outputs = this.compute(indicator);
+    this.remember(indicator.id, lastPoints(outputs));
+    return outputs.map((output, index) => {
       const series = this.addOutput(indicator, output, pane);
       series.setData(seriesData(output, tint, gapTimes));
       if (index === 0 && output.kind === 'line')

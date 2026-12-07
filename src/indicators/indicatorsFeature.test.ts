@@ -6,18 +6,20 @@ import {
   type IChartApi,
   type IPaneApi,
   type ISeriesApi,
+  type MouseEventParams,
   type SeriesType,
   type Time,
 } from 'lightweight-charts';
 import { describe, expect, it, vi } from 'vitest';
-import type { CandlesKind } from '../core/types';
+import type { CandlesKind, PointerHit, PointerKind } from '../core/types';
+import type { Tool } from '../drawings/drawingTools';
 import type { Candle } from '../types';
 import { IndicatorsFeature } from './indicatorsFeature';
 import type { ChartIndicator, IndicatorOutput } from './types';
 
 const LEVEL = '#9598a1';
 
-const candles: Candle[] = Array.from({ length: 5 }, (_, index) => ({
+const initialCandles: Candle[] = Array.from({ length: 5 }, (_, index) => ({
   time: index * 60,
   open: 100,
   high: 110,
@@ -31,6 +33,7 @@ interface FakeSeries {
   options: Record<string, unknown>;
   pane: number;
   setData: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
   createPriceLine: ReturnType<typeof vi.fn>;
   api: ISeriesApi<SeriesType>;
 }
@@ -68,12 +71,18 @@ function fakeChart() {
         options,
         pane,
         setData: vi.fn(),
+        update: vi.fn(),
         createPriceLine: vi.fn(),
         api: fromPartial<ISeriesApi<SeriesType>>({}),
       };
       item.api = fromPartial<ISeriesApi<SeriesType>>({
         setData: item.setData,
+        update: item.update,
         createPriceLine: item.createPriceLine,
+        seriesType: () => (item.kind === 'histogram' ? 'Histogram' : 'Line'),
+        getPane: () => fromPartial<IPaneApi<Time>>({ paneIndex: () => pane }),
+        // A price is its own y, so a test picks the distance of a click.
+        priceToCoordinate: (price: number) => price,
       });
       series = [...series, item];
       return item.api;
@@ -102,31 +111,49 @@ function fakeChart() {
   return { chart, addPane, panes, series: () => series };
 }
 
-function setUp() {
+interface SetUpOptions {
+  tool?: Tool;
+  drawingAt?: string | null;
+  alertIdAt?: string | null;
+}
+
+function setUp(options: SetUpOptions = {}) {
   const fake = fakeChart();
-  let candleHandler: (
-    bars: readonly Candle[],
-    kind: CandlesKind,
-  ) => void = () => undefined;
+  let bars: readonly Candle[] = initialCandles;
+  let doubleClick: (hit: PointerHit) => boolean | void = () => undefined;
+  const events = { onIndicatorEdit: vi.fn() };
   const feature = new IndicatorsFeature({
     extensions: fromPartial({
       chart: fake.chart,
       addPane: fake.addPane,
-      candles: () => candles,
-      onCandles: (
-        handler: (bars: readonly Candle[], kind: CandlesKind) => void,
+      candles: () => bars,
+      onPointer: (
+        type: PointerKind,
+        handler: (hit: PointerHit) => boolean | void,
       ) => {
-        candleHandler = handler;
+        if (type === 'dblclick') doubleClick = handler;
         return () => undefined;
       },
     }),
     levelColor: () => LEVEL,
+    events: () => events,
+    tool: () => options.tool ?? 'cursor',
+    drawingAt: () => options.drawingAt ?? null,
+    alertIdAt: () => options.alertIdAt ?? null,
   });
   feature.sync(true);
   return {
     ...fake,
     feature,
-    emitCandles: (kind: CandlesKind) => candleHandler(candles, kind),
+    events,
+    /** New bars as the core gives them, and the feature's update for them. */
+    setCandles: (next: readonly Candle[], kind: CandlesKind) => {
+      bars = next;
+      return feature.candlesChanged(kind);
+    },
+    emitCandles: (kind: CandlesKind) => feature.candlesChanged(kind),
+    doubleClick: () =>
+      doubleClick(fromPartial<PointerHit>({ x: 10, y: 50 })) === true,
   };
 }
 
@@ -346,10 +373,11 @@ describe('IndicatorsFeature', () => {
     expect(series()[0]?.options.autoscaleInfoProvider).toBeUndefined();
   });
 
-  it('recomputes every visible indicator once on new bars, and not on a tick', () => {
+  it('recomputes every visible indicator once on other bars, and not on a tick of one with a tail', () => {
     const { feature, emitCandles } = setUp();
-    const a = indicator('a', 'overlay');
-    const b = indicator('b', 'pane');
+    const tail = () => () => [{ value: 1 }];
+    const a = indicator('a', 'overlay', { tail });
+    const b = indicator('b', 'pane', { tail });
     const hidden = indicator('c', 'pane', { hidden: true });
     feature.setIndicators([a, b, hidden]);
     [a, b].forEach((item) => vi.mocked(item.compute).mockClear());
@@ -386,5 +414,226 @@ describe('IndicatorsFeature', () => {
     feature.sync(true);
     expect(series()).toHaveLength(1);
     expect(panes).toHaveLength(2);
+  });
+});
+
+const bar = (time: number, close = 105): Candle => ({
+  time,
+  open: 100,
+  high: 110,
+  low: 90,
+  close,
+  volume: 1,
+});
+
+/** The bars with the live one ticked to a new close. */
+const ticked = (bars: readonly Candle[], close: number): Candle[] => [
+  ...bars.slice(0, -1),
+  bar(bars.at(-1)?.time ?? 0, close),
+];
+
+const appended = (bars: readonly Candle[]): Candle[] => [
+  ...bars,
+  bar((bars.at(-1)?.time ?? 0) + 60),
+];
+
+describe('IndicatorsFeature live updates', () => {
+  it('builds the tail once per set of closed bars and runs it on every tick', () => {
+    const { feature, series, setCandles } = setUp();
+    const live = vi.fn((candle: Candle) => [{ value: candle.close }]);
+    const tail = vi.fn(() => live);
+    const a = indicator('a', 'overlay', { tail });
+    feature.setIndicators([a]);
+    vi.mocked(a.compute).mockClear();
+    const first = ticked(initialCandles, 106);
+    expect(setCandles(first, 'tick')).toBe('tick');
+    const second = ticked(first, 107);
+    expect(setCandles(second, 'tick')).toBe('tick');
+    expect(tail).toHaveBeenCalledTimes(1);
+    expect(tail).toHaveBeenCalledWith(second.slice(0, -1));
+    expect(live).toHaveBeenCalledTimes(2);
+    expect(series()[0]?.update).toHaveBeenLastCalledWith({
+      time: 240,
+      value: 107,
+    });
+    expect(a.compute).not.toHaveBeenCalled();
+  });
+
+  it('builds the tail again on a new bar and puts the new live bar', () => {
+    const { feature, series, setCandles } = setUp();
+    const tail = vi.fn(() => (candle: Candle) => [{ value: candle.close }]);
+    feature.setIndicators([indicator('a', 'overlay', { tail })]);
+    setCandles(ticked(initialCandles, 106), 'tick');
+    const next = appended(initialCandles);
+    expect(setCandles(next, 'append')).toBe('bar');
+    expect(tail).toHaveBeenCalledTimes(2);
+    expect(tail).toHaveBeenLastCalledWith(next.slice(0, -1));
+    expect(series()[0]?.update).toHaveBeenLastCalledWith({
+      time: 300,
+      value: 105,
+    });
+  });
+
+  it('takes the last point of a full compute without a tail', () => {
+    const { feature, series, setCandles } = setUp();
+    feature.setIndicators([
+      indicator('a', 'overlay', {
+        compute: (bars) => [
+          lineOutput('main', {
+            points: bars.map(({ time, close }) => ({ time, value: close })),
+          }),
+        ],
+      }),
+    ]);
+    setCandles(ticked(initialCandles, 108), 'tick');
+    expect(series()[0]?.update).toHaveBeenCalledWith({
+      time: 240,
+      value: 108,
+    });
+  });
+
+  it('clears the live bar of a line with gaps when the tail has no value there', () => {
+    const { feature, series, setCandles } = setUp();
+    feature.setIndicators([
+      indicator('a', 'overlay', { gaps: true, tail: () => () => [null] }),
+    ]);
+    setCandles(ticked(initialCandles, 106), 'tick');
+    expect(series()[0]?.update).toHaveBeenCalledWith({ time: 240 });
+  });
+
+  it('leaves a once-per-bar indicator alone on ticks and recomputes it once on a new bar', () => {
+    const { feature, series, setCandles } = setUp();
+    const tail = vi.fn(() => () => [{ value: 1 }]);
+    const a = indicator('a', 'pane', { updates: 'bar', tail });
+    feature.setIndicators([a]);
+    vi.mocked(a.compute).mockClear();
+    const seriesA = series()[0];
+    seriesA?.setData.mockClear();
+    setCandles(ticked(initialCandles, 106), 'tick');
+    expect(a.compute).not.toHaveBeenCalled();
+    expect(seriesA?.update).not.toHaveBeenCalled();
+    expect(setCandles(appended(initialCandles), 'append')).toBe('bar');
+    expect(a.compute).toHaveBeenCalledTimes(1);
+    expect(seriesA?.setData).toHaveBeenCalledTimes(1);
+    expect(seriesA?.update).not.toHaveBeenCalled();
+    expect(tail).not.toHaveBeenCalled();
+  });
+
+  it('reports a full update for other bars, and nothing while off', () => {
+    const { feature, setCandles } = setUp();
+    feature.setIndicators([indicator('a', 'overlay')]);
+    expect(setCandles(initialCandles, 'reset')).toBe('full');
+    expect(setCandles(initialCandles, 'prepend')).toBe('full');
+    feature.sync(false);
+    expect(setCandles(ticked(initialCandles, 106), 'tick')).toBeNull();
+  });
+
+  it('tells whether a change of the list or a refresh drew anything', () => {
+    const { feature } = setUp();
+    expect(feature.setIndicators([indicator('a', 'overlay')])).toBe(true);
+    expect(feature.refreshIndicators(['a'])).toBe(true);
+    expect(feature.refreshIndicators(['b'])).toBe(false);
+    feature.sync(false);
+    expect(feature.setIndicators([indicator('a', 'overlay')])).toBe(false);
+  });
+
+  it('keeps the latest values on the newest bar, through ticks', () => {
+    const { feature, setCandles } = setUp();
+    feature.setIndicators([
+      indicator('a', 'overlay', {
+        compute: () => [
+          lineOutput('main', { points: [{ time: 240, value: 1 }] }),
+          lineOutput('old', { points: [{ time: 180, value: 2 }] }),
+        ],
+        tail: () => (live) => [{ value: live.close }, null],
+      }),
+      indicator('hidden', 'overlay', { hidden: true }),
+    ]);
+    expect(feature.latestValues()).toEqual({ a: [1] });
+    setCandles(ticked(initialCandles, 109), 'tick');
+    expect(feature.latestValues()).toEqual({ a: [109] });
+    feature.sync(false);
+    expect(feature.latestValues()).toEqual({});
+  });
+
+  it('reads the values under the crosshair from the series', () => {
+    const { feature, series } = setUp();
+    feature.setIndicators([
+      indicator('a', 'overlay', {
+        compute: () => [lineOutput('main'), lineOutput('signal')],
+      }),
+      indicator('b', 'pane'),
+    ]);
+    const [main, , other] = series();
+    const param = fromPartial<MouseEventParams>({
+      seriesData: new Map([
+        [main?.api, { time: 60, value: 3 }],
+        [other?.api, { time: 60, value: 4 }],
+      ]),
+    });
+    expect(feature.crosshairMoved(param)).toEqual({ a: [3], b: [4] });
+  });
+});
+
+describe('IndicatorsFeature double-click', () => {
+  /** The crosshair at y 50 of a pane, with each series at a value (its y). */
+  function hover(
+    feature: IndicatorsFeature,
+    data: [FakeSeries | undefined, number][],
+    paneIndex = 0,
+  ): void {
+    feature.crosshairMoved(
+      fromPartial<MouseEventParams>({
+        point: fromPartial({ x: 10, y: 50 }),
+        paneIndex,
+        seriesData: new Map(
+          data.map(([item, value]) => [item?.api, { time: 60, value }]),
+        ),
+      }),
+    );
+  }
+
+  it('opens the indicator whose line runs near the point in the clicked pane', () => {
+    const { feature, series, events, doubleClick } = setUp();
+    feature.setIndicators([indicator('a', 'overlay'), indicator('b', 'pane')]);
+    const [a, b] = series();
+    hover(feature, [
+      [a, 80],
+      [b, 54],
+    ]);
+    expect(doubleClick()).toBe(false);
+    expect(events.onIndicatorEdit).not.toHaveBeenCalled();
+    hover(feature, [[b, 54]], 1);
+    expect(doubleClick()).toBe(true);
+    expect(events.onIndicatorEdit).toHaveBeenCalledWith('b');
+    hover(feature, [[a, 44]]);
+    expect(doubleClick()).toBe(true);
+    expect(events.onIndicatorEdit).toHaveBeenLastCalledWith('a');
+  });
+
+  it('does nothing with another tool, on a drawing or on an alert line of the price pane', () => {
+    const cases: SetUpOptions[] = [
+      { tool: 'trend' },
+      { drawingAt: 'd1' },
+      { alertIdAt: 'alert-1' },
+    ];
+    cases.forEach((options) => {
+      const { feature, series, events, doubleClick } = setUp(options);
+      feature.setIndicators([indicator('a', 'overlay')]);
+      hover(feature, [[series()[0], 50]]);
+      expect(doubleClick()).toBe(false);
+      expect(events.onIndicatorEdit).not.toHaveBeenCalled();
+    });
+  });
+
+  it('opens a pane line though a drawing or an alert line is at the same point of the price pane', () => {
+    const { feature, series, events, doubleClick } = setUp({
+      alertIdAt: 'alert-1',
+      drawingAt: 'd1',
+    });
+    feature.setIndicators([indicator('b', 'pane')]);
+    hover(feature, [[series()[0], 50]], 1);
+    expect(doubleClick()).toBe(true);
+    expect(events.onIndicatorEdit).toHaveBeenCalledWith('b');
   });
 });
