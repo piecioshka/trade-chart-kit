@@ -3660,6 +3660,9 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	cancelInteraction() {
 		this.drawings.cancelInteraction();
 	}
+	clearMeasure() {
+		this.drawings.clearMeasure();
+	}
 	drawAtPointer(e) {
 		return this.drawings.drawAtPointer(e);
 	}

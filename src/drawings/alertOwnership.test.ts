@@ -572,6 +572,35 @@ describe('cancelInteraction', () => {
   });
 });
 
+describe('clearMeasure', () => {
+  it('removes the measure, and the lines take presses again', () => {
+    const ctx = setup();
+    ctx.shiftClick(100, 150);
+    expect(ctx.measure()).toBe('following');
+    ctx.drawings.clearMeasure();
+    expect(ctx.measure()).toBeUndefined();
+    expect(ctx.preview()).toBeNull();
+    ctx.fire('pointerdown', 100, LINE_Y, { button: 0 });
+    expect(ctx.options).toEqual({ handleScroll: false, handleScale: false });
+  });
+
+  it('keeps two pending points and reports nothing', () => {
+    const ctx = setup();
+    ctx.drawings.setTool('path');
+    ctx.click(px(10, 150).x, px(10, 150).y);
+    ctx.click(px(20, 160).x, px(20, 160).y);
+    expect(ctx.events.onPendingChange.mock.calls).toEqual([[1], [2]]);
+    ctx.drawings.clearMeasure();
+    expect(ctx.events.onPendingChange.mock.calls).toEqual([[1], [2]]);
+    expect(ctx.preview()?.points).toHaveLength(2);
+    ctx.drawings.finishPending();
+    expect(ctx.events.onDrawingAdd).toHaveBeenCalledWith('path', [
+      at(10, 150),
+      at(20, 160),
+    ]);
+  });
+});
+
 describe('ownership in the middle of a gesture', () => {
   it('a tool switch while an alert line is held ends its drag without a move', () => {
     const ctx = setup();

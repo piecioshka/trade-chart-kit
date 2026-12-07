@@ -113,7 +113,7 @@ const [tool, setTool] = useState<Tool>('trend');
 - `onPendingChange(count)` reports the points placed so far for the drawing in progress
 - `display.drawingMagnet` snaps points to the bar prices, Cmd/Ctrl flips it for one click
 - `texts.measureBars` translates the bar count of the measure
-- Esc on the chart drops the measure and the pending points; the core from `onReady` has the rest: `cancelInteraction()` (the same from anywhere, say a window Esc listener), `finishPending()` (end a path, for an Enter key), `cancelPending()`, `drawAtPointer('hline' | 'vline' | 'hray')` (a line under the pointer, `false` when it is off the chart) and `drawingAt(x, y)`
+- Esc on the chart drops both the measure and the pending points; the core from `onReady` has the rest: `clearMeasure()` (only the measure, keeping a half-placed drawing: the one for a window Esc listener, which also fires for Esc in a dialog, a text field or on a hidden tab), `cancelInteraction()` (both, as Esc on the chart), `finishPending()` (end a path, for an Enter key), `cancelPending()`, `drawAtPointer('hline' | 'vline' | 'hray')` (a line under the pointer, `false` when it is off the chart) and `drawingAt(x, y)`
 
 ### Without React
 

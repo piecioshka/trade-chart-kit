@@ -77,11 +77,17 @@ export declare class TradeChartCore {
     /** Drops the points placed so far for the drawing in progress. */
     cancelPending(): void;
     /**
-     * What Esc on the chart does, for a host that listens to Esc elsewhere (on the window, say):
-     * removes the measurement, so alert lines take presses again, and drops the pending points
-     * (`onPendingChange(0)` when there were any).
+     * What Esc on the chart does: removes the measurement, so alert lines take presses again, and
+     * drops the pending points (`onPendingChange(0)` when there were any). A host that listens to
+     * Esc on the window (pressed in a dialog, a text field or on a hidden tab) calls
+     * `clearMeasure()` instead, so a half-placed drawing survives.
      */
     cancelInteraction(): void;
+    /**
+     * Removes only the measurement, so alert lines take presses again; the pending points stay
+     * and `onPendingChange` is not called. For a host's Esc listener on the window.
+     */
+    clearMeasure(): void;
     /**
      * A one-point line where the pointer is, as Alt+H, V or J do; false when the pointer is not
      * over the main pane (the host may then switch to the tool instead).

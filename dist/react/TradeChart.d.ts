@@ -39,7 +39,7 @@ export interface TradeChartProps extends TradeChartEvents {
     layers?: readonly ((ext: ChartExtensions) => () => void)[];
     /**
      * The core, once created: for what is not a prop, such as `finishPending`, `cancelPending`,
-     * `cancelInteraction`, `drawAtPointer` and `drawingAt`.
+     * `cancelInteraction`, `clearMeasure`, `drawAtPointer` and `drawingAt`.
      */
     onReady?(core: TradeChartCore): void;
     className?: string;
