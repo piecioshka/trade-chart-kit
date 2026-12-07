@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { TradeChartCore } from '../core/TradeChartCore';
-import type { CrosshairInfo } from '../core/types';
+import type { ChartMarker, ChartPriceLine, CrosshairInfo } from '../core/types';
+import type { ChartDrawing } from '../drawings/model';
 import { CHART_PALETTES } from '../palette';
+import type { ChartAlert } from '../types';
 import type { TradeChartProps } from './TradeChart';
 
 const EMPTY_INFO: CrosshairInfo = { candle: null, time: null };
+/** One empty list for every render, so a missing prop is always the same array. */
+const NO_ALERTS: readonly ChartAlert[] = Object.freeze([]);
+const NO_DRAWINGS: readonly ChartDrawing[] = Object.freeze([]);
+const NO_MARKERS: readonly ChartMarker[] = Object.freeze([]);
+const NO_PRICE_LINES: readonly ChartPriceLine[] = Object.freeze([]);
 
 function paletteOf(theme: TradeChartProps['theme']) {
   if (theme === undefined || theme === 'dark') return CHART_PALETTES.dark;
@@ -108,12 +115,18 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
   useEffect(() => {
     if (props.features) core?.setFeatures(props.features);
   }, [core, props.features]);
-  useEffect(() => core?.setMarkers(props.markers ?? []), [core, props.markers]);
   useEffect(
-    () => core?.setPriceLines(props.priceLines ?? []),
+    () => core?.setMarkers(props.markers ?? NO_MARKERS),
+    [core, props.markers],
+  );
+  useEffect(
+    () => core?.setPriceLines(props.priceLines ?? NO_PRICE_LINES),
     [core, props.priceLines],
   );
-  useEffect(() => core?.setAlerts(props.alerts ?? []), [core, props.alerts]);
+  useEffect(
+    () => core?.setAlerts(props.alerts ?? NO_ALERTS),
+    [core, props.alerts],
+  );
   useEffect(
     () => core?.setSelectedAlert(props.selectedAlertId ?? null),
     [core, props.selectedAlertId],
@@ -129,7 +142,7 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
 /** The drawing props: the list, the selection and the tool. */
 function useDrawingProps(core: TradeChartCore | null, props: TradeChartProps) {
   useEffect(
-    () => core?.setDrawings(props.drawings ?? []),
+    () => core?.setDrawings(props.drawings ?? NO_DRAWINGS),
     [core, props.drawings],
   );
   useEffect(
