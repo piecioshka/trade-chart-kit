@@ -3979,9 +3979,9 @@ var Q = class {
 		this.items = [];
 	}
 }, la = {
-	footprint: 0,
 	priceAlerts: 1,
-	drawings: 2
+	drawings: 2,
+	footprint: 3
 }, ua = class {
 	items = [];
 	series = null;

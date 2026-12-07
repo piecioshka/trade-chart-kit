@@ -1,6 +1,11 @@
 import type { ISeriesPrimitive, Time } from 'lightweight-charts';
 import { describe, expect, it, vi } from 'vitest';
-import { HandlerList, PrimitiveRegistry, once } from './extensions';
+import {
+  HandlerList,
+  PRIMITIVE_RANK,
+  PrimitiveRegistry,
+  once,
+} from './extensions';
 
 const newPrimitive = (): ISeriesPrimitive<Time> => ({});
 
@@ -83,6 +88,21 @@ describe('PrimitiveRegistry ranks', () => {
     registry.attach(unranked);
     registry.attach(low, 1);
     expect(series.order).toEqual([low, high, unranked]);
+  });
+
+  it('draws the footprint over the drawings, the drawings over the alerts, whatever the order', () => {
+    const registry = new PrimitiveRegistry();
+    const series = listing();
+    registry.moveTo(series);
+    const footprint = newPrimitive();
+    const drawings = newPrimitive();
+    const alerts = newPrimitive();
+    const unranked = newPrimitive();
+    registry.attach(footprint, PRIMITIVE_RANK.footprint);
+    registry.attach(unranked);
+    registry.attach(alerts, PRIMITIVE_RANK.priceAlerts);
+    registry.attach(drawings, PRIMITIVE_RANK.drawings);
+    expect(series.order).toEqual([alerts, drawings, footprint, unranked]);
   });
 
   it('keeps the rank order on the next series', () => {
