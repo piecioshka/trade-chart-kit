@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragPoints, KIND_SPECS } from './model';
+import { defaultStyle, dragPoints, KIND_SPECS } from './model';
 
 describe('dragPoints', () => {
   const original = [
@@ -48,5 +48,17 @@ describe('long and short positions', () => {
   it('are placed with one click but stored with three points', () => {
     expect(KIND_SPECS.long).toMatchObject({ points: 3, clicks: 1 });
     expect(KIND_SPECS.short).toMatchObject({ points: 3, clicks: 1 });
+  });
+});
+
+describe('horizontal line text', () => {
+  it('starts empty, right above the line, in the line color', () => {
+    expect(defaultStyle('hline')).toMatchObject({
+      textColor: null,
+      bold: false,
+      italic: false,
+      textAlign: 'right',
+      textPosition: 'above',
+    });
   });
 });

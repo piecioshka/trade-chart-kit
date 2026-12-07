@@ -1,6 +1,7 @@
-import type { ChartExtensions } from '../core/types';
+import type { ChartExtensions, TradeChartEvents } from '../core/types';
+import { type DrawingToolsOptions, type Tool } from './drawingTools';
 import { DrawingsPrimitive } from './DrawingsPrimitive';
-import type { ChartDrawing } from './model';
+import type { ChartDrawing, DrawingKind } from './model';
 /** What the feature reads from the core at the moment it needs it. */
 export interface DrawingsContext {
     /** Length of a bar in seconds. */
@@ -11,17 +12,22 @@ export interface DrawingsContext {
     paneHeight: number;
     /** Width of the plot area in pixels, without the price scale. */
     paneWidth: number;
+    /** The drawing magnet; Cmd or Ctrl held turns it the other way around. */
+    magnet: boolean;
 }
 export interface DrawingsFeatureOptions {
-    extensions: Pick<ChartExtensions, 'attachPrimitive' | 'candles' | 'onCandles'>;
+    extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onCandles'> & DrawingToolsOptions['extensions'];
+    events(): TradeChartEvents;
     state(): DrawingsContext;
     /** Builds the primitive; replaceable in tests. */
     createPrimitive?(): DrawingsPrimitive;
 }
 /**
  * Drawings on the main pane: the host's list drawn over the candles, the selected one with its
- * handles, and the hit test that tells which drawing is under a point. Nothing is attached or
- * listened to until `sync(true)`.
+ * handles, the hit test that tells which drawing is under a point, and the tools that place,
+ * select and drag them. The pointer handlers are registered when the feature is created, so
+ * they run before any handler of the host; nothing is attached and every handler does nothing
+ * until `sync(true)`.
  */
 export declare class DrawingsFeature {
     private readonly options;
@@ -29,10 +35,22 @@ export declare class DrawingsFeature {
     private detach;
     private drawings;
     private selected;
+    private readonly tools;
     constructor(options: DrawingsFeatureOptions);
     /** Attaches or detaches the primitive; the same state twice does nothing. */
     sync(enabled: boolean): void;
+    private release;
+    private attach;
+    /** The host's list; during a drag the dragged drawing stays where the pointer has it. */
     setDrawings(drawings: readonly ChartDrawing[]): void;
+    /** Changing the tool drops the points placed so far. */
+    setTool(tool: Tool): void;
+    /** Ends an open path (Enter); with fewer than two points it does nothing. */
+    finishPending(): void;
+    /** Drops the points placed so far. */
+    cancelPending(): void;
+    /** A one-point line where the pointer is; false when the pointer is not over the chart. */
+    drawAtPointer(kind: DrawingKind): boolean;
     setSelected(id: string | null): void;
     /** The bar length and the weekends again, after the timeframe or the display changed. */
     refresh(): void;

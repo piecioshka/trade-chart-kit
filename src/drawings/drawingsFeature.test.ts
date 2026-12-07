@@ -76,16 +76,21 @@ function setUp() {
   });
   let primitive: DrawingsPrimitive | null = null;
   const feature = new DrawingsFeature({
-    extensions: {
+    // The tools' hooks are not used here: these cases drive no pointer.
+    extensions: fromPartial({
       attachPrimitive,
       candles: () => candles,
       onCandles: () => () => undefined,
-    },
+      onPointer: () => () => undefined,
+      onCrosshairMove: () => () => undefined,
+    }),
+    events: () => ({}),
     state: () => ({
       barSeconds: BAR,
       skipWeekends: false,
       paneHeight: PANE_HEIGHT,
       paneWidth: PANE_WIDTH,
+      magnet: false,
     }),
     createPrimitive: () => {
       primitive = new DrawingsPrimitive();

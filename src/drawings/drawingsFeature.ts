@@ -1,6 +1,11 @@
-import type { ChartExtensions } from '../core/types';
+import type { ChartExtensions, TradeChartEvents } from '../core/types';
+import {
+  DrawingTools,
+  type DrawingToolsOptions,
+  type Tool,
+} from './drawingTools';
 import { DrawingsPrimitive } from './DrawingsPrimitive';
-import type { ChartDrawing } from './model';
+import type { ChartDrawing, DrawingKind } from './model';
 
 /** What the feature reads from the core at the moment it needs it. */
 export interface DrawingsContext {
@@ -12,13 +17,14 @@ export interface DrawingsContext {
   paneHeight: number;
   /** Width of the plot area in pixels, without the price scale. */
   paneWidth: number;
+  /** The drawing magnet; Cmd or Ctrl held turns it the other way around. */
+  magnet: boolean;
 }
 
 export interface DrawingsFeatureOptions {
-  extensions: Pick<
-    ChartExtensions,
-    'attachPrimitive' | 'candles' | 'onCandles'
-  >;
+  extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onCandles'> &
+    DrawingToolsOptions['extensions'];
+  events(): TradeChartEvents;
   state(): DrawingsContext;
   /** Builds the primitive; replaceable in tests. */
   createPrimitive?(): DrawingsPrimitive;
@@ -26,26 +32,44 @@ export interface DrawingsFeatureOptions {
 
 /**
  * Drawings on the main pane: the host's list drawn over the candles, the selected one with its
- * handles, and the hit test that tells which drawing is under a point. Nothing is attached or
- * listened to until `sync(true)`.
+ * handles, the hit test that tells which drawing is under a point, and the tools that place,
+ * select and drag them. The pointer handlers are registered when the feature is created, so
+ * they run before any handler of the host; nothing is attached and every handler does nothing
+ * until `sync(true)`.
  */
 export class DrawingsFeature {
   private primitive: DrawingsPrimitive | null = null;
   private detach: (() => void) | null = null;
   private drawings: readonly ChartDrawing[] = [];
   private selected: string | null = null;
+  private readonly tools: DrawingTools;
 
-  constructor(private readonly options: DrawingsFeatureOptions) {}
+  constructor(private readonly options: DrawingsFeatureOptions) {
+    this.tools = new DrawingTools({
+      extensions: options.extensions,
+      events: () => options.events(),
+      state: () => options.state(),
+      primitive: () => this.primitive,
+      drawings: () => this.drawings,
+      keepDrawings: (drawings) => this.setDrawings(drawings),
+    });
+  }
 
   /** Attaches or detaches the primitive; the same state twice does nothing. */
   sync(enabled: boolean): void {
     if (enabled === (this.primitive !== null)) return;
-    if (!enabled) {
-      this.detach?.();
-      this.detach = null;
-      this.primitive = null;
-      return;
-    }
+    if (enabled) this.attach();
+    else this.release();
+  }
+
+  private release(): void {
+    this.tools.reset();
+    this.detach?.();
+    this.detach = null;
+    this.primitive = null;
+  }
+
+  private attach(): void {
     const { extensions } = this.options;
     const primitive = (this.options.createPrimitive ?? defaultPrimitive)();
     this.primitive = primitive;
@@ -60,12 +84,37 @@ export class DrawingsFeature {
     };
     this.setTimes(extensions.candles());
     this.refresh();
-    primitive.update({ drawings: this.drawings, selectedId: this.selected });
+    primitive.update({
+      drawings: this.drawings,
+      selectedId: this.selected,
+      interactive: this.tools.currentTool() === 'cursor',
+    });
   }
 
+  /** The host's list; during a drag the dragged drawing stays where the pointer has it. */
   setDrawings(drawings: readonly ChartDrawing[]): void {
     this.drawings = drawings;
-    this.primitive?.update({ drawings });
+    if (!this.tools.isDragging()) this.primitive?.update({ drawings });
+  }
+
+  /** Changing the tool drops the points placed so far. */
+  setTool(tool: Tool): void {
+    this.tools.setTool(tool);
+  }
+
+  /** Ends an open path (Enter); with fewer than two points it does nothing. */
+  finishPending(): void {
+    this.tools.finishPending();
+  }
+
+  /** Drops the points placed so far. */
+  cancelPending(): void {
+    this.tools.cancelPending();
+  }
+
+  /** A one-point line where the pointer is; false when the pointer is not over the chart. */
+  drawAtPointer(kind: DrawingKind): boolean {
+    return this.tools.drawAtPointer(kind);
   }
 
   setSelected(id: string | null): void {

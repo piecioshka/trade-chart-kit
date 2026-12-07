@@ -12,7 +12,8 @@ import {
 } from 'lightweight-charts';
 import { AlertsFeature } from '../alerts/alertsFeature';
 import { DrawingsFeature } from '../drawings/drawingsFeature';
-import type { ChartDrawing } from '../drawings/model';
+import type { Tool } from '../drawings/drawingTools';
+import type { ChartDrawing, DrawingKind } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import {
   DEFAULT_DISPLAY,
@@ -282,6 +283,31 @@ export class TradeChartCore {
     return this.drawings.drawingAt(x, y);
   }
 
+  /** What a click does; changing it drops the points placed so far (`onPendingChange(0)`). */
+  setTool(tool: Tool): void {
+    this.drawings.setTool(tool);
+  }
+
+  /** Ends an open path, as Enter does; with fewer than two points it does nothing. */
+  finishPending(): void {
+    this.drawings.finishPending();
+  }
+
+  /** Drops the points placed so far for the drawing in progress. */
+  cancelPending(): void {
+    this.drawings.cancelPending();
+  }
+
+  /**
+   * A one-point line where the pointer is, as Alt+H, V or J do; false when the pointer is not
+   * over the main pane (the host may then switch to the tool instead).
+   */
+  drawAtPointer(
+    kind: Extract<DrawingKind, 'hline' | 'vline' | 'hray'>,
+  ): boolean {
+    return this.drawings.drawAtPointer(kind);
+  }
+
   setAutoScale(autoScale: boolean): void {
     this.chart.priceScale('right').applyOptions({ autoScale });
     this.reportAutoScale();
@@ -459,8 +485,9 @@ export class TradeChartCore {
   }
 
   /**
-   * The extensions, and the alerts and drawings features on them. The alerts register their
-   * pointer handlers here, before any host handler: a press on an alert line is theirs alone.
+   * The extensions, and the alerts and drawings features on them. Both register their pointer
+   * handlers here, before any host handler: a press on an alert line, a press that grabs a
+   * drawing and a double-click on a drawing are theirs alone.
    */
   private createWiring(): [ChartExtensions, AlertsFeature, DrawingsFeature] {
     const extensions = this.createExtensions();
@@ -488,11 +515,13 @@ export class TradeChartCore {
   private createDrawings(extensions: ChartExtensions): DrawingsFeature {
     return new DrawingsFeature({
       extensions,
+      events: () => this.events,
       state: () => ({
         barSeconds: this.timeframeSeconds,
         skipWeekends: this.skipsWeekends(),
         paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
         paneWidth: this.chart.timeScale().width(),
+        magnet: this.display.drawingMagnet,
       }),
     });
   }

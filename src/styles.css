@@ -84,3 +84,28 @@
 .legend__collapse:hover {
   color: var(--fg, inherit);
 }
+
+/* A held drawing shows a grabbing hand, a held handle the cursor it had on hover. */
+.trade-chart[data-drag-cursor='grabbing'] * {
+  cursor: grabbing !important;
+}
+
+.trade-chart[data-drag-cursor='pointer'] * {
+  cursor: pointer !important;
+}
+
+.trade-chart[data-drag-cursor='ew-resize'] * {
+  cursor: ew-resize !important;
+}
+
+.trade-chart[data-drag-cursor='ns-resize'] * {
+  cursor: ns-resize !important;
+}
+
+.trade-chart[data-drag-cursor='nwse-resize'] * {
+  cursor: nwse-resize !important;
+}
+
+.trade-chart[data-drag-cursor='nesw-resize'] * {
+  cursor: nesw-resize !important;
+}

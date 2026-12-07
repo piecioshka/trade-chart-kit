@@ -55,6 +55,7 @@ export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {
   highLow: 'High and low',
   alertLines: 'Alert lines',
   alertInput: 'Alert input',
+  drawingMagnet: 'Drawing magnet',
 };
 
 interface NumberRange {

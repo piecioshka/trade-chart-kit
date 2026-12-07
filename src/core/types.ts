@@ -6,6 +6,7 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts';
+import type { DrawingKind, DrawingPoint, PatternBar } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import type {
   Candle,
@@ -95,6 +96,20 @@ export interface TradeChartEvents {
    * reads it once at creation), so a later change of the prop does not add or remove it.
    */
   alertLabel?(alert: ChartAlert): string;
+  /** A drawing tool placed its last point; `bars` are the copied bars of a bars pattern. */
+  onDrawingAdd?(
+    kind: DrawingKind,
+    points: DrawingPoint[],
+    bars?: PatternBar[],
+  ): void;
+  /** A click with the cursor on a drawing, or off every drawing (null). */
+  onDrawingSelect?(id: string | null): void;
+  /** Double-click on a drawing. */
+  onDrawingEdit?(id: string): void;
+  /** A drawing (or one of its points) was dragged to a new place; once, when the drag ends. */
+  onDrawingMove?(id: string, points: DrawingPoint[]): void;
+  /** Points placed so far for the drawing in progress; 0 when it ends or is dropped. */
+  onPendingChange?(count: number): void;
 }
 
 export interface ChartMarker {

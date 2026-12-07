@@ -72,6 +72,8 @@ export interface ChartDisplay {
      * to edit. When false the lines are drawn but every press reaches the host.
      */
     alertInput: boolean;
+    /** Drawing points snap to the open, high, low or close of their bar; Cmd or Ctrl flips it. */
+    drawingMagnet: boolean;
 }
 /** A price the host watches; the chart draws a line there. */
 export interface ChartAlert {

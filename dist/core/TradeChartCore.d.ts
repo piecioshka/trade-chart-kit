@@ -1,4 +1,5 @@
-import type { ChartDrawing } from '../drawings/model';
+import type { Tool } from '../drawings/drawingTools';
+import type { ChartDrawing, DrawingKind } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
 import { type LabelContext } from './chartOptions';
@@ -69,6 +70,17 @@ export declare class TradeChartCore {
     setSelectedDrawing(id: string | null): void;
     /** The drawing at a point of the main pane; null when drawings are off or nothing is there. */
     drawingAt(x: number, y: number): string | null;
+    /** What a click does; changing it drops the points placed so far (`onPendingChange(0)`). */
+    setTool(tool: Tool): void;
+    /** Ends an open path, as Enter does; with fewer than two points it does nothing. */
+    finishPending(): void;
+    /** Drops the points placed so far for the drawing in progress. */
+    cancelPending(): void;
+    /**
+     * A one-point line where the pointer is, as Alt+H, V or J do; false when the pointer is not
+     * over the main pane (the host may then switch to the tool instead).
+     */
+    drawAtPointer(kind: Extract<DrawingKind, 'hline' | 'vline' | 'hray'>): boolean;
     setAutoScale(autoScale: boolean): void;
     /** Scrolls back to the newest bar, keeping the zoom and the right margin. */
     scrollToLatest(): void;
@@ -101,8 +113,9 @@ export declare class TradeChartCore {
     private createWatermark;
     private createExtensions;
     /**
-     * The extensions, and the alerts and drawings features on them. The alerts register their
-     * pointer handlers here, before any host handler: a press on an alert line is theirs alone.
+     * The extensions, and the alerts and drawings features on them. Both register their pointer
+     * handlers here, before any host handler: a press on an alert line, a press that grabs a
+     * drawing and a double-click on a drawing are theirs alone.
      */
     private createWiring;
     private createAlerts;
