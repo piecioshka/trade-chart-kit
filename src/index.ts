@@ -52,6 +52,7 @@ export {
   zoomPriceRange,
 } from './math/chartControllerMath';
 export type { ClosedBars, PriceRange } from './math/chartControllerMath';
+export { formatSize } from './math/format';
 export { logicalToX, xToLogical } from './math/logicalPosition';
 export { createCrosshairBus } from './math/crosshairBus';
 export type { CrosshairBus } from './math/crosshairBus';
@@ -166,6 +167,7 @@ export type {
   TailValue,
 } from './indicators/types';
 export type { CompareEntry } from './compare/types';
+export type { FootprintBar, FootprintCell } from './footprint/types';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
 export { ChartLegend, LegendValues } from './react/ChartLegend';

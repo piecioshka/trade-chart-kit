@@ -28,6 +28,7 @@ One candlestick chart for every trading app, as a single React component.
 - ✏️ Drawings _(off by default; trend lines, rays, horizontal and vertical lines, channels, rectangles, Fibonacci, paths, brush, text, long and short positions and more, placed with the `tool` prop, selected and dragged by their handles, a magnet that snaps to the bar prices, Shift + click to measure bars, time and price; the host keeps the list through `onDrawingAdd`, `onDrawingMove`, `onDrawingSelect` and `onDrawingEdit`)_
 - 📈 Indicators of your own _(off by default; lines and histograms on the price or in panes under it, guide levels, live updates, legend rows with values under the crosshair, eye, settings and remove)_
 - 🔀 Compared instruments _(off by default; lines on the chart's bars with their change in view)_
+- 🦶 Volume footprint _(off by default; the chart type `footprint` writes the volume sold × bought at each price row inside the bars you give it, with the point of control outlined and the delta under the bar)_
 - 📏 Horizontal price lines _(color, title, width and dash; the same id replaces a line)_
 - 📐 Normal, logarithmic and percent price scales
 - 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash)_
@@ -233,6 +234,37 @@ export function CompareChart(props: {
 - `onCompareChange` reports each line's percent change from the first bar in view to the bar under the pointer (the newest one off the bars)
 - A `hidden: true` entry keeps its row, draws nothing and reports no change
 - The core's `comparedCloses()` gives the lines' closes on the loaded bars, for an export
+
+### Footprint
+
+Turn on `features.footprint`, give the chart the bars with their trades by price and set `chartType` to `footprint`. Each bar shows a row per price: the volume sold × bought, a bar as long as the row's volume tinted by the side that traded more, the busiest row outlined and the bar's delta underneath. Bars you give no trades for keep their plain candles. The chart widens its bars to 90 px while the type is on and brings the old spacing back when you leave it; with the feature off nothing of this runs.
+
+```tsx
+import { TradeChart, type Candle, type FootprintBar } from 'trade-chart-kit';
+
+const FEATURES = { footprint: true };
+
+export function FootprintChart(props: {
+  candles: readonly Candle[];
+  bars: readonly FootprintBar[];
+}) {
+  return (
+    <TradeChart
+      candles={props.candles}
+      timeframe={300}
+      precision={2}
+      chartType="footprint"
+      features={FEATURES}
+      footprint={props.bars}
+    />
+  );
+}
+```
+
+- A `FootprintBar` is `{ time, levels }`: the bar start in UNIX seconds and a `Map` from price to `{ buy, sell }` volume
+- Keep the bar objects the same between renders for bars that got no new trades: the list is passed on again only when an item changed, as with indicators
+- Without React, call `core.setFootprint(bars)`
+- `formatSize(value, tight?)` is the short size format of the cells (`1.5K`, `0.0034`)
 
 ### Without React
 

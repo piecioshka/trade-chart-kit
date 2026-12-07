@@ -24,6 +24,8 @@ export interface CoreFeatures {
     indicators: boolean;
     /** Instruments given with `setCompare`, drawn as lines on the price scale; default false. */
     compare: boolean;
+    /** The volume footprint given with `setFootprint`, drawn while the chart type is `footprint`; default false. */
+    footprint: boolean;
 }
 export declare const DEFAULT_FEATURES: CoreFeatures;
 export interface TradeChartOptions {

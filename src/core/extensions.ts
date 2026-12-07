@@ -44,7 +44,11 @@ export interface PrimitiveHost {
  * Where the core's own features sit among the primitives on the price series, bottom first.
  * A host's primitives have no rank and stay above them.
  */
-export const PRIMITIVE_RANK = { priceAlerts: 1, drawings: 2 } as const;
+export const PRIMITIVE_RANK = {
+  footprint: 0,
+  priceAlerts: 1,
+  drawings: 2,
+} as const;
 
 interface RankedPrimitive {
   primitive: ISeriesPrimitive<Time>;

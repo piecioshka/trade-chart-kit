@@ -15,6 +15,7 @@ export { PriceZoom } from './math/priceZoom';
 export { CHART_TYPES, CHART_TYPE_GROUPS, heikinAshi, isChartType, } from './math/chartTypes';
 export { FIGURE_SPACE, averageClose, candleUpdateKind, closedBarsOf, extrapolateTime, nextHeikinAshi, padPrice, sameClosedBars, scaleFormat, timeToSeconds, toLineWidth, zoomPriceRange, } from './math/chartControllerMath';
 export type { ClosedBars, PriceRange } from './math/chartControllerMath';
+export { formatSize } from './math/format';
 export { logicalToX, xToLogical } from './math/logicalPosition';
 export { createCrosshairBus } from './math/crosshairBus';
 export type { CrosshairBus } from './math/crosshairBus';
@@ -41,6 +42,7 @@ export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPr
 export { candlesKind } from './core/candleUpdates';
 export type { ChartIndicator, IndicatorOutput, TailValue, } from './indicators/types';
 export type { CompareEntry } from './compare/types';
+export type { FootprintBar, FootprintCell } from './footprint/types';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
 export { ChartLegend, LegendValues } from './react/ChartLegend';

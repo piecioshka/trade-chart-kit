@@ -3,6 +3,7 @@ import { TradeChartCore } from '../core/TradeChartCore';
 import type { ChartMarker, ChartPriceLine, CrosshairInfo } from '../core/types';
 import type { CompareEntry } from '../compare/types';
 import type { ChartDrawing } from '../drawings/model';
+import type { FootprintBar } from '../footprint/types';
 import type { ChartIndicator } from '../indicators/types';
 import { CHART_PALETTES } from '../palette';
 import type { ChartAlert } from '../types';
@@ -21,6 +22,7 @@ const NO_MARKERS: readonly ChartMarker[] = Object.freeze([]);
 const NO_PRICE_LINES: readonly ChartPriceLine[] = Object.freeze([]);
 const NO_INDICATORS: readonly ChartIndicator[] = Object.freeze([]);
 const NO_COMPARE: readonly CompareEntry[] = Object.freeze([]);
+const NO_FOOTPRINT: readonly FootprintBar[] = Object.freeze([]);
 const NO_CHANGES: Record<string, number> = Object.freeze({});
 
 function paletteOf(theme: TradeChartProps['theme']) {
@@ -181,7 +183,7 @@ function useDrawingProps(core: TradeChartCore | null, props: TradeChartProps) {
   useEffect(() => core?.setTool(props.tool ?? 'cursor'), [core, props.tool]);
 }
 
-/** The indicators and the compared lines. */
+/** The indicators, the compared lines and the footprint bars. */
 function useIndicatorProps(
   core: TradeChartCore | null,
   props: TradeChartProps,
@@ -191,6 +193,9 @@ function useIndicatorProps(
   const compare = useStableList(props.compare ?? NO_COMPARE);
   useEffect(() => core?.setIndicators(indicators), [core, indicators]);
   useEffect(() => core?.setCompare(compare), [core, compare]);
+  // A new list of the same bars (the host adds a trade to one) draws again; the same bars do not.
+  const footprint = useStableList(props.footprint ?? NO_FOOTPRINT);
+  useEffect(() => core?.setFootprint(footprint), [core, footprint]);
 }
 
 /** The price alerts and the selected one. */

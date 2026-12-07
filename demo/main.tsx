@@ -20,6 +20,7 @@ import {
 import '../src/styles.css';
 import { ActionsGroup, type ChartStatus } from './actions';
 import { DrawingsGroup, useDrawings } from './drawings';
+import { demoFootprint } from './footprint';
 import { IndicatorsGroup, useIndicators } from './indicators';
 import {
   LAST_TIME,
@@ -106,7 +107,8 @@ function useCandles(step: number) {
   };
   const regenerate = (next: number) =>
     show(generateCandles(ref.current.length || 500, lastTimeFor(next), next));
-  return { candles, addBar, tickLast, prepend, regenerate };
+  const footprint = useMemo(() => demoFootprint(candles), [candles]);
+  return { candles, footprint, addBar, tickLast, prepend, regenerate };
 }
 
 /** The core and what it reports, for the action buttons. */
@@ -348,6 +350,7 @@ function Playground() {
               }
               indicators={analysis.indicators}
               compare={analysis.compare}
+              footprint={data.footprint}
               layers={bridge.layers}
               {...bridge.events}
               {...alerts.handlers}

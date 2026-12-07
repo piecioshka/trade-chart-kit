@@ -37,6 +37,10 @@ describe('trade-chart-kit', () => {
     expect(kit.DRAWING_KINDS).toHaveLength(21);
   });
 
+  it('exports formatSize', () => {
+    expect(kit.formatSize(1500)).toBe('1.5K');
+  });
+
   it('exposes VERSION as a semver string', () => {
     expect(typeof kit.VERSION).toBe('string');
     expect(kit.VERSION).toMatch(/^\d+\.\d+\.\d+/);

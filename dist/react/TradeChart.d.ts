@@ -1,6 +1,7 @@
 import { type ChartExtensions, type ChartMarker, type ChartPriceLine, type CoreFeatures, type TradeChartEvents } from '../core/types';
 import type { CompareEntry } from '../compare/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
+import type { FootprintBar } from '../footprint/types';
 import type { ChartIndicator } from '../indicators/types';
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing } from '../drawings/model';
@@ -40,6 +41,11 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
     indicators?: readonly ChartIndicator[];
     /** Instruments drawn as lines when `features.compare` is on, each with a legend row. */
     compare?: readonly CompareEntry[];
+    /**
+     * Live bars of the volume footprint, newest last, drawn when `features.footprint` is on and
+     * `chartType` is `footprint`. Pass the same bar objects again for bars that got no trades.
+     */
+    footprint?: readonly FootprintBar[];
     /** Default shows OHLC, change and volume; `false` hides the legend. */
     legend?: TradeChartLegendOptions | false;
     /** The legend's fold button; with `legend.collapsed` the host keeps the state. */

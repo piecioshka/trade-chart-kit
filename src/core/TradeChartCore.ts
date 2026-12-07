@@ -16,6 +16,8 @@ import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
 import { CompareFeature } from '../compare/compareFeature';
 import type { CompareEntry } from '../compare/types';
+import { FootprintFeature } from '../footprint/footprintFeature';
+import type { FootprintBar } from '../footprint/types';
 import { IndicatorsFeature } from '../indicators/indicatorsFeature';
 import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
@@ -87,6 +89,7 @@ type Wiring = [
   DrawingsFeature,
   IndicatorsFeature,
   CompareFeature,
+  FootprintFeature,
 ];
 
 /**
@@ -113,6 +116,7 @@ export class TradeChartCore {
   private readonly drawings: DrawingsFeature;
   private readonly indicators: IndicatorsFeature;
   private readonly compare: CompareFeature;
+  private readonly footprint: FootprintFeature;
   private priceLines: IPriceLine[] = [];
   private readonly watermark: ReturnType<typeof createTextWatermark<Time>>;
   private wheel: WheelZoom | null = null;
@@ -166,6 +170,7 @@ export class TradeChartCore {
       this.drawings,
       this.indicators,
       this.compare,
+      this.footprint,
     ] = this.createWiring();
     this.setUp();
   }
@@ -183,6 +188,7 @@ export class TradeChartCore {
     const update = this.indicators.candlesChanged(kind);
     this.compare.candlesChanged(kind);
     this.candleHandlers.emit(next, kind);
+    this.footprint.refresh();
     this.reportLatestVisible(this.chart.timeScale().getVisibleLogicalRange());
     if (update) this.events.onIndicatorsUpdate?.(update);
     this.emitLatest();
@@ -193,6 +199,7 @@ export class TradeChartCore {
     if (JSON.stringify(palette) === JSON.stringify(this.palette)) return;
     this.palette = palette;
     this.applyPalette();
+    this.footprint.refresh();
     this.alerts.refresh();
     if (this.indicators.repaint()) this.indicatorsUpdated('full');
   }
@@ -234,12 +241,14 @@ export class TradeChartCore {
   setPrecision(precision: number): void {
     this.precision = precision;
     this.layer.applyFormat();
+    this.footprint.refresh();
   }
 
   setChartType(type: ChartType): void {
     if (type === this.chartType) return;
     this.chartType = type;
     this.layer.rebuild();
+    this.footprint.refresh();
   }
 
   setFeatures(features: Partial<CoreFeatures>): void {
@@ -265,6 +274,7 @@ export class TradeChartCore {
     this.priceVisible = visible;
     this.layer.applyLook();
     this.applyExtras();
+    this.footprint.refresh();
   }
 
   setPriceLines(lines: readonly ChartPriceLine[]): void {
@@ -297,6 +307,14 @@ export class TradeChartCore {
   /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
   alertIdAt(y: number): string | null {
     return this.alerts.alertIdAt(y);
+  }
+
+  /**
+   * The live bars of the volume footprint, newest last; drawn while `features.footprint` is on
+   * and the chart type is `footprint`.
+   */
+  setFootprint(bars: readonly FootprintBar[]): void {
+    this.footprint.setBars(bars);
   }
 
   /** The drawings on the main pane; nothing is drawn while `features.drawings` is off. */
@@ -519,6 +537,7 @@ export class TradeChartCore {
     this.drawings.sync(false);
     this.indicators.sync(false);
     this.compare.sync(false);
+    this.footprint.sync(false);
   }
 
   private setUp(): void {
@@ -608,6 +627,15 @@ export class TradeChartCore {
         alertIdAt: (y) => alerts.alertIdAt(y),
       }),
       new CompareFeature({ extensions, events: () => this.events }),
+      new FootprintFeature({
+        extensions: this.rankedExtensions(extensions, PRIMITIVE_RANK.footprint),
+        state: () => ({
+          chartType: this.chartType,
+          priceVisible: this.priceVisible,
+          precision: this.precision,
+          palette: this.palette,
+        }),
+      }),
     ];
   }
 
@@ -616,6 +644,7 @@ export class TradeChartCore {
     this.alerts.sync(this.features.priceAlerts);
     this.drawings.sync(this.features.drawings);
     this.compare.sync(this.features.compare);
+    this.footprint.sync(this.features.footprint);
     return this.indicators.sync(this.features.indicators);
   }
 

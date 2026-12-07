@@ -1,6 +1,7 @@
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
 import type { CompareEntry } from '../compare/types';
+import type { FootprintBar } from '../footprint/types';
 import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
@@ -32,6 +33,7 @@ export declare class TradeChartCore {
     private readonly drawings;
     private readonly indicators;
     private readonly compare;
+    private readonly footprint;
     private priceLines;
     private readonly watermark;
     private wheel;
@@ -69,6 +71,11 @@ export declare class TradeChartCore {
     setSelectedAlert(id: string | null): void;
     /** The alert whose line is at `y`; null when alerts are off or `y` is below the main pane. */
     alertIdAt(y: number): string | null;
+    /**
+     * The live bars of the volume footprint, newest last; drawn while `features.footprint` is on
+     * and the chart type is `footprint`.
+     */
+    setFootprint(bars: readonly FootprintBar[]): void;
     /** The drawings on the main pane; nothing is drawn while `features.drawings` is off. */
     setDrawings(drawings: readonly ChartDrawing[]): void;
     /** The drawing that shows its handles, or null for none. */

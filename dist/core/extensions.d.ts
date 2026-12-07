@@ -23,6 +23,7 @@ export interface PrimitiveHost {
  * A host's primitives have no rank and stay above them.
  */
 export declare const PRIMITIVE_RANK: {
+    readonly footprint: 0;
     readonly priceAlerts: 1;
     readonly drawings: 2;
 };
