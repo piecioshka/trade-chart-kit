@@ -1,12 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type {
-  ChartExtensions,
-  ChartMarker,
-  ChartPriceLine,
-  CoreFeatures,
-  TradeChartEvents,
+import {
+  DEFAULT_FEATURES,
+  type ChartExtensions,
+  type ChartMarker,
+  type ChartPriceLine,
+  type CoreFeatures,
+  type TradeChartEvents,
 } from '../core/types';
 import type { CompareEntry } from '../compare/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
@@ -29,6 +30,7 @@ import {
   type TradeChartLegendOptions,
 } from './TradeChartLegend';
 import { usePaneBoxes } from './usePaneBoxes';
+import { useStableList } from './useStableList';
 import { useTradeChartState } from './useTradeChart';
 
 export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
@@ -81,6 +83,13 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
 const NO_INDICATORS: readonly ChartIndicator[] = Object.freeze([]);
 const NO_COMPARE: readonly CompareEntry[] = Object.freeze([]);
 
+/** The visible indicators with a pane of their own. */
+function inOwnPanes(indicators: readonly ChartIndicator[]) {
+  return indicators.filter(
+    (indicator) => !indicator.hidden && indicator.placement === 'pane',
+  );
+}
+
 /** The headers of the visible pane indicators, in their panes. */
 function PaneHeads(props: {
   props: TradeChartProps;
@@ -125,10 +134,10 @@ export function TradeChart(props: TradeChartProps) {
     props,
   );
   const { candles, legend } = props;
-  const indicators = props.indicators ?? NO_INDICATORS;
-  const inPanes = indicators.filter(
-    (indicator) => !indicator.hidden && indicator.placement === 'pane',
-  );
+  const indicators = useStableList(props.indicators ?? NO_INDICATORS);
+  // The chart draws panes only while the feature is on, so only then do they get headers.
+  const drawn = props.features?.indicators ?? DEFAULT_FEATURES.indicators;
+  const inPanes = drawn ? inOwnPanes(indicators) : NO_INDICATORS;
   const panes = usePaneBoxes(core, containerRef, indicators, inPanes.length);
   const texts = { ...DEFAULT_TEXTS.legend, ...props.texts?.legend };
   const collapsed = (legend && legend.collapsed) ?? ownCollapsed;

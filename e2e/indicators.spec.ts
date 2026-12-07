@@ -166,3 +166,20 @@ test('the volume row has three states and folds with the list', async ({
   await legend(page).getByRole('button', { name: 'Remove: Vol' }).click();
   await expect(legend(page).locator('.legend__volume-name')).toHaveCount(0);
 });
+
+test('the pane header follows the indicators feature', async ({ page }) => {
+  await openDemo(page);
+  await check(page, 'Indicators', 'Oscillator');
+  const head = page.getByTestId('pane-name');
+  await expect(head).toBeVisible();
+  const feature = page.getByRole('checkbox', {
+    name: 'Indicators',
+    exact: true,
+  });
+  await feature.uncheck();
+  await expect.poll(() => paneCount(page)).toBe(1);
+  await expect(head).toHaveCount(0);
+  await feature.check();
+  await expect.poll(() => paneCount(page)).toBe(2);
+  await expectInLowerPane(page, head);
+});

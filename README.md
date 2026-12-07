@@ -159,14 +159,18 @@ const average: ChartIndicator = {
   ],
 };
 
+// Module constants (or `useMemo`) keep the objects the same between renders.
+const INDICATORS = [average];
+const FEATURES = { indicators: true };
+
 export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
   return (
     <TradeChart
       candles={candles}
       timeframe={3600}
       precision={2}
-      features={{ indicators: true }}
-      indicators={[average]}
+      features={FEATURES}
+      indicators={INDICATORS}
       legend={{ volume: 'on', showIndicatorValues: true }}
       onIndicatorToggle={(id) => console.log('show or hide', id)}
       onIndicatorEdit={(id) => console.log('open the settings of', id)}
@@ -176,6 +180,7 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 }
 ```
 
+- Keep each indicator the same object between renders: a new array of the same items changes nothing, but a new item makes the chart compute and draw everything again and fire `onIndicatorsUpdate('full')`
 - Every indicator gets a legend row (name, values under the crosshair or of the newest bar, eye, settings, remove), a hidden one too: `hidden: true` keeps the row but draws nothing and has no pane; a visible pane indicator also gets a header in its pane, with its buttons on hover
 - `onIndicatorEdit(id)` fires from the settings button, the name, and a double-click on the indicator's line
 - `levels`, `levelColor`, `levelWidth`, `levelDash`, `lineWidth`, `opacity`, `dash` and `gaps` style the drawing; `valueText` replaces the values in the row
@@ -190,19 +195,41 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 Turn on `features.compare` and give the chart other instruments' bars. Each is a line on the price pane at the chart's own bars, with a legend row that shows its change in view:
 
 ```tsx
-<TradeChart
-  candles={candles}
-  timeframe={3600}
-  precision={2}
-  features={{ compare: true }}
-  display={{ scaleMode: 'percent' }}
-  compare={[{ key: 'other', name: 'Other', color: '#9c27b0', candles: other }]}
-  onCompareChange={(changes) => console.log(changes.other)}
-  onCompareToggle={(key) => console.log('show or hide', key)}
-  onCompareRemove={(key) => console.log('remove', key)}
-/>
+import { useMemo, useState } from 'react';
+import { TradeChart, type Candle, type ChartDisplay } from 'trade-chart-kit';
+
+const FEATURES = { compare: true };
+const DISPLAY: Partial<ChartDisplay> = { scaleMode: 'percent' };
+
+export function CompareChart(props: {
+  candles: readonly Candle[];
+  other: readonly Candle[];
+}) {
+  const [change, setChange] = useState<number>();
+  // A new entry draws the line again, so it changes only with the other bars.
+  const compare = useMemo(
+    () => [
+      { key: 'other', name: 'Other', color: '#9c27b0', candles: props.other },
+    ],
+    [props.other],
+  );
+  return (
+    <TradeChart
+      candles={props.candles}
+      timeframe={3600}
+      precision={2}
+      features={FEATURES}
+      display={DISPLAY}
+      compare={compare}
+      onCompareChange={(changes) => setChange(changes.other)}
+      onCompareToggle={(key) => console.log('show or hide', key, change)}
+      onCompareRemove={(key) => console.log('remove', key)}
+    />
+  );
+}
 ```
 
+- Keep each entry the same object between renders, as with indicators: a new entry draws its line again and fires `onCompareChange`
 - `onCompareChange` reports each line's percent change from the first bar in view to the bar under the pointer (the newest one off the bars)
 - A `hidden: true` entry keeps its row, draws nothing and reports no change
 - The core's `comparedCloses()` gives the lines' closes on the loaded bars, for an export

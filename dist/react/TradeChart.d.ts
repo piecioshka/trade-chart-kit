@@ -1,4 +1,4 @@
-import type { ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, TradeChartEvents } from '../core/types';
+import { type ChartExtensions, type ChartMarker, type ChartPriceLine, type CoreFeatures, type TradeChartEvents } from '../core/types';
 import type { CompareEntry } from '../compare/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
 import type { ChartIndicator } from '../indicators/types';

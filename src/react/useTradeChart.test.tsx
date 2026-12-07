@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultStyle, type ChartDrawing } from '../drawings/model';
 import type { CompareEntry } from '../compare/types';
@@ -9,7 +9,9 @@ import { TradeChart, type TradeChartProps } from './TradeChart';
 /** The core's setters the React chart calls, recorded per created core. */
 const cores = vi.hoisted(() => {
   const created: Record<string, ReturnType<typeof vi.fn>>[] = [];
-  return { created };
+  /** What `indicatorPaneElements()` gives, for the pane headers. */
+  const paneElements: HTMLElement[] = [];
+  return { created, paneElements };
 });
 
 // The core needs a real canvas; the props it receives are what these tests look at.
@@ -17,7 +19,9 @@ vi.mock('../core/TradeChartCore', () => ({
   TradeChartCore: class {
     readonly extensions = {};
     constructor() {
-      const setters: Record<string, ReturnType<typeof vi.fn>> = {};
+      const setters: Record<string, ReturnType<typeof vi.fn>> = {
+        indicatorPaneElements: vi.fn(() => cores.paneElements),
+      };
       cores.created.push(setters);
       return new Proxy(this, {
         get(target, key, receiver) {
@@ -34,6 +38,7 @@ vi.mock('../core/TradeChartCore', () => ({
 afterEach(() => {
   cleanup();
   cores.created.splice(0);
+  cores.paneElements.splice(0);
 });
 
 const line = (id: string): ChartDrawing => ({
@@ -146,5 +151,50 @@ describe('TradeChart indicator and compare props', () => {
     rerender(<TradeChart {...BASE} indicators={first} precision={3} />);
     rerender(<TradeChart {...BASE} indicators={next} />);
     expect(calls('setIndicators')).toEqual([[first], [next]]);
+  });
+
+  it('does not pass a new array of the same items again, but a changed item', () => {
+    const a = indicator('a');
+    const entry: CompareEntry = {
+      key: 'x',
+      candles: [],
+      color: '#f00',
+      name: 'X',
+    };
+    const { rerender } = render(
+      <TradeChart {...BASE} indicators={[a]} compare={[entry]} />,
+    );
+    rerender(<TradeChart {...BASE} indicators={[a]} compare={[entry]} />);
+    expect(calls('setIndicators')).toHaveLength(1);
+    expect(calls('setCompare')).toHaveLength(1);
+    const changed = { ...a, hidden: true };
+    rerender(
+      <TradeChart
+        {...BASE}
+        indicators={[changed]}
+        compare={[{ ...entry, hidden: true }]}
+      />,
+    );
+    expect(calls('setIndicators')).toEqual([[[a]], [[changed]]]);
+    expect(calls('setCompare')).toHaveLength(2);
+  });
+
+  it('heads the panes only while the indicators feature is on', async () => {
+    cores.paneElements.push(document.createElement('div'));
+    const pane: ChartIndicator = { ...indicator('a'), placement: 'pane' };
+    const indicators = [pane];
+    const props = { ...BASE, indicators };
+    const { rerender } = render(
+      <TradeChart {...props} features={{ indicators: true }} />,
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('pane-name')).not.toBeNull(),
+    );
+    rerender(<TradeChart {...props} features={{ indicators: false }} />);
+    expect(screen.queryByTestId('pane-name')).toBeNull();
+    rerender(<TradeChart {...props} features={{ indicators: true }} />);
+    await waitFor(() =>
+      expect(screen.queryByTestId('pane-name')).not.toBeNull(),
+    );
   });
 });

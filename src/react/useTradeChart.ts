@@ -7,6 +7,7 @@ import type { ChartIndicator } from '../indicators/types';
 import { CHART_PALETTES } from '../palette';
 import type { ChartAlert } from '../types';
 import type { TradeChartProps } from './TradeChart';
+import { useStableList } from './useStableList';
 
 const EMPTY_INFO: CrosshairInfo = {
   candle: null,
@@ -185,14 +186,11 @@ function useIndicatorProps(
   core: TradeChartCore | null,
   props: TradeChartProps,
 ) {
-  useEffect(
-    () => core?.setIndicators(props.indicators ?? NO_INDICATORS),
-    [core, props.indicators],
-  );
-  useEffect(
-    () => core?.setCompare(props.compare ?? NO_COMPARE),
-    [core, props.compare],
-  );
+  // Each call rebuilds and fires events, so only other items pass the list on again.
+  const indicators = useStableList(props.indicators ?? NO_INDICATORS);
+  const compare = useStableList(props.compare ?? NO_COMPARE);
+  useEffect(() => core?.setIndicators(indicators), [core, indicators]);
+  useEffect(() => core?.setCompare(compare), [core, compare]);
 }
 
 /** The price alerts and the selected one. */
