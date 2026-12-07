@@ -1,5 +1,5 @@
 import type { ChartExtensions, TradeChartEvents } from '../core/types';
-import type { DrawingsPrimitive } from './DrawingsPrimitive';
+import { type DrawingsPrimitive } from './DrawingsPrimitive';
 import { type ChartDrawing, type DrawingKind } from './model';
 /** What a click on the chart does: select, add an alert, or place a drawing of a kind. */
 export type Tool = 'cursor' | 'alert' | DrawingKind;
@@ -11,7 +11,7 @@ export interface DrawingToolsContext {
     magnet: boolean;
 }
 export interface DrawingToolsOptions {
-    extensions: Pick<ChartExtensions, 'chart' | 'container' | 'candles' | 'onPointer' | 'onCrosshairMove' | 'priceAt' | 'timeAt' | 'priceSeries' | 'releaseInput'>;
+    extensions: Pick<ChartExtensions, 'chart' | 'container' | 'candles' | 'onPointer' | 'onCrosshairMove' | 'onKey' | 'priceAt' | 'timeAt' | 'priceSeries' | 'releaseInput'>;
     events(): TradeChartEvents;
     state(): DrawingToolsContext;
     /** The attached primitive, or null while the feature is off. */
@@ -20,12 +20,16 @@ export interface DrawingToolsOptions {
     drawings(): readonly ChartDrawing[];
     /** Shows a dragged drawing in its new place until the host passes its own list. */
     keepDrawings(drawings: readonly ChartDrawing[]): void;
+    /** Whether alert lines take presses (`alertInput()`) has changed. */
+    alertInputChanged(): void;
 }
 /**
  * The tool state machine on the main pane: placing points with a drawing tool and the preview
- * that follows the pointer, the brush, and with the cursor selecting, editing (double-click)
- * and dragging a drawing or one of its handles. The pointer handlers are registered when it is
- * created, before any handler of the host; they do nothing while the primitive is off.
+ * that follows the pointer, the brush, the `alert` tool, and with the cursor selecting, editing
+ * (double-click), dragging a drawing or one of its handles and the Shift + click measurement.
+ * It also decides whether alert lines take presses (`alertInput()`). The pointer and key
+ * handlers are registered when it is created, before any handler of the host; they do nothing
+ * while the primitive is off.
  */
 export declare class DrawingTools {
     private readonly options;
@@ -38,15 +42,41 @@ export declare class DrawingTools {
     /** Where the pointer was last seen on the chart. */
     private pointer;
     private drag;
+    private measure;
+    /** Whether alert lines take presses, as last reported. */
+    private alertInputValue;
     constructor(options: DrawingToolsOptions);
     currentTool(): Tool;
     setTool(tool: Tool): void;
+    /**
+     * Alert lines take presses only with the cursor and no measurement in progress: a drawing
+     * tool places its points on them, and the click that ends a measurement may land on one.
+     * While the feature is off nothing here takes a click, so the lines may.
+     */
+    alertInput(): boolean;
+    /** Reports a change of `alertInput()`, also after the feature went on or off. */
+    syncAlertInput(): void;
     isDragging(): boolean;
-    /** Ends whatever is in progress without a result, when the feature goes off. */
+    /**
+     * Ends whatever is in progress without a result, when the feature goes off or the chart goes
+     * away; pending points go without `onPendingChange`.
+     */
     reset(): void;
     /** Finishes a path that is still collecting points (Enter key). */
     finishPending(): void;
     cancelPending(): void;
+    private dropPending;
+    /** Removes the measurement, if there is one. */
+    clearMeasure(): void;
+    /** Starts, fixes or removes the measurement; the chart element shows its state for tests. */
+    private setMeasure;
+    /**
+     * Shift + click with the cursor starts a measurement, the next click fixes
+     * its end and the one after it, or Esc, removes it. It is never saved, so it
+     * is no drawing of the host. Returns whether the click was its own.
+     */
+    private measureClick;
+    private showMeasure;
     /** A line from the keyboard, where the pointer is; false when it is not over the chart. */
     drawAtPointer(kind: DrawingKind): boolean;
     private active;

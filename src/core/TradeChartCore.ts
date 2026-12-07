@@ -181,6 +181,7 @@ export class TradeChartCore {
   setTexts(texts: Partial<ChartTexts>): void {
     this.texts = mergeTexts(this.texts, texts);
     this.applyTexts();
+    this.drawings.refresh();
   }
 
   setTimeZone(timeZone: string): void {
@@ -192,6 +193,8 @@ export class TradeChartCore {
   setTimeframe(seconds: number): void {
     this.timeframeSeconds = seconds;
     this.setClock();
+    // A measurement taken on the old bars would stay on screen.
+    this.drawings.clearMeasure();
     this.drawings.refresh();
     this.chart.applyOptions({
       timeScale: { timeVisible: seconds < 86_400, secondsVisible: false },
@@ -509,6 +512,7 @@ export class TradeChartCore {
         paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
         paneWidth: this.chart.timeScale().width(),
       }),
+      inputAllowed: () => this.drawings.alertInput(),
     });
   }
 
@@ -522,7 +526,9 @@ export class TradeChartCore {
         paneHeight: this.chart.panes()[0]?.getHeight() ?? 0,
         paneWidth: this.chart.timeScale().width(),
         magnet: this.display.drawingMagnet,
+        measureBars: this.texts.measureBars,
       }),
+      alertInputChanged: () => this.alerts.refresh(),
     });
   }
 

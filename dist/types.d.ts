@@ -89,6 +89,8 @@ export interface ChartTexts {
     months: readonly string[];
     high: string;
     low: string;
+    /** How the measurement counts bars; `{count}` stands for the number. */
+    measureBars: string;
     legend: {
         open: string;
         high: string;

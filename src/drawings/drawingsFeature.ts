@@ -19,6 +19,8 @@ export interface DrawingsContext {
   paneWidth: number;
   /** The drawing magnet; Cmd or Ctrl held turns it the other way around. */
   magnet: boolean;
+  /** How a measurement counts bars; `{count}` stands for the number. */
+  measureBars: string;
 }
 
 export interface DrawingsFeatureOptions {
@@ -26,6 +28,8 @@ export interface DrawingsFeatureOptions {
     DrawingToolsOptions['extensions'];
   events(): TradeChartEvents;
   state(): DrawingsContext;
+  /** Whether alert lines take presses (`alertInput()`) has changed. */
+  alertInputChanged?(): void;
   /** Builds the primitive; replaceable in tests. */
   createPrimitive?(): DrawingsPrimitive;
 }
@@ -52,6 +56,7 @@ export class DrawingsFeature {
       primitive: () => this.primitive,
       drawings: () => this.drawings,
       keepDrawings: (drawings) => this.setDrawings(drawings),
+      alertInputChanged: () => options.alertInputChanged?.(),
     });
   }
 
@@ -60,6 +65,7 @@ export class DrawingsFeature {
     if (enabled === (this.primitive !== null)) return;
     if (enabled) this.attach();
     else this.release();
+    this.tools.syncAlertInput();
   }
 
   private release(): void {
@@ -77,6 +83,8 @@ export class DrawingsFeature {
     // A new tick keeps the bar times; any other change of the bars may move them.
     const stopCandles = extensions.onCandles((candles, kind) => {
       if (kind !== 'tick') this.setTimes(candles);
+      // A measurement taken on the old prices would stay on screen.
+      if (kind === 'reset') this.tools.clearMeasure();
     });
     this.detach = () => {
       stopCandles();
@@ -112,6 +120,16 @@ export class DrawingsFeature {
     this.tools.cancelPending();
   }
 
+  /** Removes the measurement, after the timeframe changed say. */
+  clearMeasure(): void {
+    this.tools.clearMeasure();
+  }
+
+  /** Whether alert lines take presses: with the cursor and no measurement following. */
+  alertInput(): boolean {
+    return this.tools.alertInput();
+  }
+
   /** A one-point line where the pointer is; false when the pointer is not over the chart. */
   drawAtPointer(kind: DrawingKind): boolean {
     return this.tools.drawAtPointer(kind);
@@ -122,10 +140,10 @@ export class DrawingsFeature {
     this.primitive?.update({ selectedId: id });
   }
 
-  /** The bar length and the weekends again, after the timeframe or the display changed. */
+  /** The bar length, the weekends and the texts again, after any of them changed. */
   refresh(): void {
-    const { barSeconds, skipWeekends } = this.options.state();
-    this.primitive?.update({ barSeconds, skipWeekends });
+    const { barSeconds, skipWeekends, measureBars } = this.options.state();
+    this.primitive?.update({ barSeconds, skipWeekends, measureBars });
   }
 
   /**

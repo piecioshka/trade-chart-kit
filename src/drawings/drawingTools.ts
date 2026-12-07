@@ -8,7 +8,7 @@ import { xToLogical } from '../math/logicalPosition';
 import { barEnd } from '../time/barTime';
 import type { Candle } from '../types';
 import { copyBars, moveByBars } from './barsPattern';
-import type { DrawingsPrimitive } from './DrawingsPrimitive';
+import { MEASURE_ID, type DrawingsPrimitive } from './DrawingsPrimitive';
 import { distance, fractionalTime, simplifyPath, type Px } from './geometry';
 import { snapPrice } from './magnet';
 import {
@@ -55,6 +55,7 @@ export interface DrawingToolsOptions {
     | 'candles'
     | 'onPointer'
     | 'onCrosshairMove'
+    | 'onKey'
     | 'priceAt'
     | 'timeAt'
     | 'priceSeries'
@@ -68,6 +69,15 @@ export interface DrawingToolsOptions {
   drawings(): readonly ChartDrawing[];
   /** Shows a dragged drawing in its new place until the host passes its own list. */
   keepDrawings(drawings: readonly ChartDrawing[]): void;
+  /** Whether alert lines take presses (`alertInput()`) has changed. */
+  alertInputChanged(): void;
+}
+
+/** The Shift + click measurement; it follows the pointer until `fixed`. */
+interface Measure {
+  a: DrawingPoint;
+  b: DrawingPoint;
+  fixed: boolean;
 }
 
 interface Drag {
@@ -99,9 +109,11 @@ function draft(
 
 /**
  * The tool state machine on the main pane: placing points with a drawing tool and the preview
- * that follows the pointer, the brush, and with the cursor selecting, editing (double-click)
- * and dragging a drawing or one of its handles. The pointer handlers are registered when it is
- * created, before any handler of the host; they do nothing while the primitive is off.
+ * that follows the pointer, the brush, the `alert` tool, and with the cursor selecting, editing
+ * (double-click), dragging a drawing or one of its handles and the Shift + click measurement.
+ * It also decides whether alert lines take presses (`alertInput()`). The pointer and key
+ * handlers are registered when it is created, before any handler of the host; they do nothing
+ * while the primitive is off.
  */
 export class DrawingTools {
   private tool: Tool = 'cursor';
@@ -113,20 +125,31 @@ export class DrawingTools {
   /** Where the pointer was last seen on the chart. */
   private pointer: { x: number; y: number } | null = null;
   private drag: Drag | null = null;
+  private measure: Measure | null = null;
+  /** Whether alert lines take presses, as last reported. */
+  private alertInputValue = true;
 
   constructor(private readonly options: DrawingToolsOptions) {
-    const { onPointer, onCrosshairMove } = options.extensions;
+    const { onPointer, onCrosshairMove, onKey } = options.extensions;
     // The chart drops a quick second click elsewhere as a failed double-click,
     // so drawing and selecting work on the DOM clicks instead of subscribeClick.
     onPointer('down', (hit) => this.active() && this.onPointerDown(hit));
     onPointer('click', (hit) => this.active() && this.onClick(hit));
     onPointer('dblclick', (hit) => this.active() && this.onDoubleClick(hit));
     onPointer('move', ({ x, y }) => {
-      this.pointer = { x, y };
+      if (this.active()) this.pointer = { x, y };
       return false;
     });
     onCrosshairMove((param) => {
       if (this.active()) this.handleCrosshair(param);
+    });
+    // Esc is left to the host as well (back to the cursor, say).
+    onKey((event) => {
+      if (this.active() && event.key === 'Escape') {
+        this.clearMeasure();
+        this.cancelPending();
+      }
+      return false;
     });
   }
 
@@ -137,19 +160,44 @@ export class DrawingTools {
   setTool(tool: Tool): void {
     this.tool = tool;
     this.options.primitive()?.update({ interactive: tool === 'cursor' });
+    this.clearMeasure();
+    this.syncAlertInput();
     this.endBrush(false);
     this.cancelPending();
+  }
+
+  /**
+   * Alert lines take presses only with the cursor and no measurement in progress: a drawing
+   * tool places its points on them, and the click that ends a measurement may land on one.
+   * While the feature is off nothing here takes a click, so the lines may.
+   */
+  alertInput(): boolean {
+    if (!this.active()) return true;
+    const following = this.measure !== null && !this.measure.fixed;
+    return this.tool === 'cursor' && !following;
+  }
+
+  /** Reports a change of `alertInput()`, also after the feature went on or off. */
+  syncAlertInput(): void {
+    const enabled = this.alertInput();
+    if (enabled === this.alertInputValue) return;
+    this.alertInputValue = enabled;
+    this.options.alertInputChanged();
   }
 
   isDragging(): boolean {
     return this.drag !== null;
   }
 
-  /** Ends whatever is in progress without a result, when the feature goes off. */
+  /**
+   * Ends whatever is in progress without a result, when the feature goes off or the chart goes
+   * away; pending points go without `onPendingChange`.
+   */
   reset(): void {
     this.stopDrag();
     this.endBrush(false);
-    this.cancelPending();
+    this.clearMeasure();
+    this.dropPending(false);
   }
 
   /** Finishes a path that is still collecting points (Enter key). */
@@ -159,12 +207,59 @@ export class DrawingTools {
   }
 
   cancelPending(): void {
+    this.dropPending(true);
+  }
+
+  private dropPending(report: boolean): void {
     this.previewKey = '';
     this.options.primitive()?.update({ preview: null });
     if (this.pending.length > 0) {
       this.pending = [];
-      this.options.events().onPendingChange?.(0);
+      if (report) this.options.events().onPendingChange?.(0);
     }
+  }
+
+  /** Removes the measurement, if there is one. */
+  clearMeasure(): void {
+    if (!this.measure) return;
+    this.setMeasure(null);
+    this.options.primitive()?.update({ preview: null });
+  }
+
+  /** Starts, fixes or removes the measurement; the chart element shows its state for tests. */
+  private setMeasure(measure: Measure | null): void {
+    this.measure = measure;
+    const { dataset } = this.options.extensions.container;
+    if (measure) dataset.measure = measure.fixed ? 'fixed' : 'following';
+    else delete dataset.measure;
+    this.syncAlertInput();
+  }
+
+  /**
+   * Shift + click with the cursor starts a measurement, the next click fixes
+   * its end and the one after it, or Esc, removes it. It is never saved, so it
+   * is no drawing of the host. Returns whether the click was its own.
+   */
+  private measureClick(event: MouseEvent, point: DrawingPoint): boolean {
+    const measure = this.measure;
+    if (event.shiftKey || (measure && !measure.fixed)) {
+      const at = this.magnetized(point, event);
+      if (!measure || measure.fixed)
+        this.setMeasure({ a: at, b: at, fixed: false });
+      else this.setMeasure({ a: measure.a, b: at, fixed: true });
+      this.showMeasure();
+      return true;
+    }
+    this.clearMeasure();
+    return false;
+  }
+
+  private showMeasure(): void {
+    if (!this.measure) return;
+    this.previewKey = '';
+    this.options.primitive()?.update({
+      preview: draft(MEASURE_ID, 'measure', [this.measure.a, this.measure.b]),
+    });
   }
 
   /** A line from the keyboard, where the pointer is; false when it is not over the chart. */
@@ -471,11 +566,16 @@ export class DrawingTools {
     const point = this.pointAtCoordinate(x, y);
     if (!point) return false;
     if (this.tool === 'cursor') {
+      // The measurement's own clicks select nothing.
+      if (this.measureClick(event, point)) return true;
       this.options.events().onDrawingSelect?.(this.hitAt(x, y));
       return false;
     }
-    // The alert tool is not a drawing.
-    if (this.tool === 'alert') return false;
+    // The alert tool is not a drawing; the magnet does not move its price.
+    if (this.tool === 'alert') {
+      this.options.events().onAlertAdd?.(point.price);
+      return true;
+    }
     this.addPendingPoint(this.tool, this.magnetized(point, event));
     return true;
   }
@@ -568,6 +668,16 @@ export class DrawingTools {
 
   private handleCrosshair(param: MouseEventParams): void {
     this.hoverDrawing(param);
+    if (this.measure && !this.measure.fixed) {
+      const point = this.pointAt(param);
+      if (point) {
+        this.measure = {
+          ...this.measure,
+          b: this.magnetized(point, param.sourceEvent),
+        };
+        this.showMeasure();
+      }
+    }
     if (this.pending.length === 0) return;
     const point = this.pointAt(param);
     this.showPreview(

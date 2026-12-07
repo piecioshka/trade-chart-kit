@@ -46,6 +46,11 @@ export interface AlertsFeatureOptions {
   >;
   events(): TradeChartEvents;
   state(): AlertsState;
+  /**
+   * Whether the lines may take presses besides `display.alertInput` (both must allow); the
+   * drawings say no while a drawing tool or a following measurement owns the clicks.
+   */
+  inputAllowed?(): boolean;
   /** Builds the plugin; replaceable in tests. */
   createPlugin?(options: UserPriceAlertsOptions): AlertsPlugin;
 }
@@ -79,8 +84,8 @@ export function visibleAlerts(
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line
  * is theirs alone: the chart does not pan and later handlers see neither the press, nor its
- * release, nor the click that follows. With `display.alertInput` off, or with a modifier key
- * held, nothing is taken: the lines are only drawn.
+ * release, nor the click that follows. With `display.alertInput` off, `inputAllowed()` false,
+ * or with a modifier key held, nothing is taken: the lines are only drawn.
  */
 export class AlertsFeature {
   private plugin: AlertsPlugin | null = null;
@@ -161,9 +166,10 @@ export class AlertsFeature {
     const plugin = this.plugin;
     if (!plugin) return;
     const { palette, display } = this.options.state();
-    plugin.setInputEnabled(display.alertInput);
+    const enabled = this.inputEnabled();
+    plugin.setInputEnabled(enabled);
     // A press held when the input goes off: the plugin has ended its drag, the chart pans again.
-    if (!display.alertInput && this.held && !this.heldReleased) {
+    if (!enabled && this.held && !this.heldReleased) {
       this.heldReleased = true;
       this.options.extensions.releaseInput();
     }
@@ -201,7 +207,8 @@ export class AlertsFeature {
   }
 
   private inputEnabled(): boolean {
-    return this.options.state().display.alertInput;
+    const allowed = this.options.inputAllowed?.() ?? true;
+    return this.options.state().display.alertInput && allowed;
   }
 
   private inPlot(x: number): boolean {

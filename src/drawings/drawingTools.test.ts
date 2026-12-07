@@ -109,6 +109,7 @@ interface Env {
   fake: ReturnType<typeof fakeChart>;
   pointer: ReturnType<typeof pointerLists>;
   crosshair: HandlerList<[MouseEventParams]>;
+  key: HandlerList<[KeyboardEvent], boolean | void>;
   events: ReturnType<typeof drawingEvents>;
   magnet: boolean;
   release(): void;
@@ -142,6 +143,7 @@ function createFeature(env: Env): DrawingsFeature {
       onCandles: () => () => undefined,
       onPointer: (type, handler) => pointer[type].add(handler),
       onCrosshairMove: (handler) => crosshair.add(handler),
+      onKey: (handler) => env.key.add(handler),
       priceAt,
       timeAt: (x) => Math.round(x / BAR_PX) * BAR,
       priceSeries: () => fake.series,
@@ -154,6 +156,7 @@ function createFeature(env: Env): DrawingsFeature {
       paneHeight: PANE_HEIGHT,
       paneWidth: PANE_WIDTH,
       magnet: env.magnet,
+      measureBars: '{count} bars',
     }),
     createPrimitive: () => {
       env.primitive = new DrawingsPrimitive();
@@ -176,7 +179,7 @@ function listenLikeCore(env: Env) {
   const listener = listenDom({
     container: env.container,
     pointer: env.pointer,
-    key: new HandlerList(),
+    key: env.key,
     wheel: new HandlerList(),
     hit: (event): PointerHit => ({
       x: event.clientX,
@@ -262,6 +265,7 @@ function setup(list: ChartDrawing[] = []) {
     fake: fakeChart(element),
     pointer: pointerLists(),
     crosshair: new HandlerList(),
+    key: new HandlerList(),
     events: drawingEvents(),
     magnet: false,
     release: () => undefined,
@@ -325,6 +329,15 @@ describe('placing drawings', () => {
     expect(events.onPendingChange).toHaveBeenLastCalledWith(0);
     expect(shown().preview).toBeNull();
     expect(events.onDrawingAdd).not.toHaveBeenCalled();
+  });
+
+  it('pending points go without onPendingChange when the feature goes off', () => {
+    const { feature, events, place, shown } = setup();
+    feature.setTool('trend');
+    place([10, 100]);
+    expect(shown().preview).not.toBeNull();
+    feature.sync(false);
+    expect(events.onPendingChange.mock.calls).toEqual([[1]]);
   });
 
   it('long places on one click with three points', () => {
@@ -466,6 +479,20 @@ describe('the drawing magnet', () => {
     click(far.x, far.y);
     expect(events.onDrawingAdd).toHaveBeenLastCalledWith('hline', [
       at(10, 150),
+    ]);
+  });
+
+  it('reaches 30 px from a level and not 31', () => {
+    const { feature, events, click, setMagnet } = setup();
+    setMagnet(true);
+    feature.setTool('hline');
+    click(px(10, 140).x, px(10, 140).y);
+    expect(events.onDrawingAdd).toHaveBeenLastCalledWith('hline', [
+      at(10, 110),
+    ]);
+    click(px(10, 141).x, px(10, 141).y);
+    expect(events.onDrawingAdd).toHaveBeenLastCalledWith('hline', [
+      at(10, 141),
     ]);
   });
 });

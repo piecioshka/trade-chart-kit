@@ -153,6 +153,8 @@ export interface ChartTexts {
   months: readonly string[];
   high: string;
   low: string;
+  /** How the measurement counts bars; `{count}` stands for the number. */
+  measureBars: string;
   legend: {
     open: string;
     high: string;
@@ -183,6 +185,7 @@ export const DEFAULT_TEXTS: ChartTexts = {
   ],
   high: 'High',
   low: 'Low',
+  measureBars: '{count} bars',
   legend: {
     open: 'O',
     high: 'H',

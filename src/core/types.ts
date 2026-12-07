@@ -91,6 +91,8 @@ export interface TradeChartEvents {
   onAlertSelect?(id: string | null): void;
   /** Double-click on an alert line. */
   onAlertEdit?(id: string): void;
+  /** A click with the `alert` tool on the main pane: the price under the pointer, no magnet. */
+  onAlertAdd?(price: number): void;
   /**
    * Text of the hover label; default `Alert <price>`. Read when the chart is created (React
    * reads it once at creation), so a later change of the prop does not add or remove it.
@@ -108,7 +110,10 @@ export interface TradeChartEvents {
   onDrawingEdit?(id: string): void;
   /** A drawing (or one of its points) was dragged to a new place; once, when the drag ends. */
   onDrawingMove?(id: string, points: DrawingPoint[]): void;
-  /** Points placed so far for the drawing in progress; 0 when it ends or is dropped. */
+  /**
+   * Points placed so far for the drawing in progress; 0 when it ends or is dropped (not when
+   * the chart goes away or the drawings go off).
+   */
   onPendingChange?(count: number): void;
 }
 

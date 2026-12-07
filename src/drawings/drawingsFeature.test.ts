@@ -11,7 +11,7 @@ import type {
 } from 'lightweight-charts';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FEATURES } from '../core/types';
-import type { Candle } from '../types';
+import { DEFAULT_TEXTS, type Candle } from '../types';
 import { DrawingsFeature } from './drawingsFeature';
 import { DrawingsPrimitive } from './DrawingsPrimitive';
 import { defaultStyle, type ChartDrawing, type DrawingKind } from './model';
@@ -64,6 +64,7 @@ function fakeChart() {
 
 function setUp() {
   const { chart, series } = fakeChart();
+  const texts = { measureBars: DEFAULT_TEXTS.measureBars };
   const attachPrimitive = vi.fn((primitive: ISeriesPrimitive<Time>) => {
     primitive.attached?.(
       fromPartial<SeriesAttachedParameter<Time>>({
@@ -83,6 +84,7 @@ function setUp() {
       onCandles: () => () => undefined,
       onPointer: () => () => undefined,
       onCrosshairMove: () => () => undefined,
+      onKey: () => () => undefined,
     }),
     events: () => ({}),
     state: () => ({
@@ -91,6 +93,7 @@ function setUp() {
       paneHeight: PANE_HEIGHT,
       paneWidth: PANE_WIDTH,
       magnet: false,
+      measureBars: texts.measureBars,
     }),
     createPrimitive: () => {
       primitive = new DrawingsPrimitive();
@@ -101,7 +104,7 @@ function setUp() {
     if (!primitive) throw new Error('no primitive');
     return primitive;
   };
-  return { feature, attachPrimitive, getPrimitive };
+  return { feature, attachPrimitive, getPrimitive, texts };
 }
 
 /** Draws the primitive once on a context that records what it does. */
@@ -193,6 +196,16 @@ describe('DrawingsFeature', () => {
     expect(render(getPrimitive()).arc).toBe(2);
     feature.setSelected(null);
     expect(render(getPrimitive()).arc).toBe(0);
+  });
+
+  it('the measure text uses texts.measureBars', () => {
+    const { feature, getPrimitive, texts } = setUp();
+    expect(DEFAULT_TEXTS.measureBars).toBe('{count} bars');
+    feature.sync(true);
+    expect(getPrimitive().current().measureBars).toBe('{count} bars');
+    texts.measureBars = '{count} candles';
+    feature.refresh();
+    expect(getPrimitive().current().measureBars).toBe('{count} candles');
   });
 
   it('keeps the list and the selection for a primitive attached later', () => {

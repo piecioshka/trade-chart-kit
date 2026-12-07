@@ -14,11 +14,15 @@ export interface DrawingsContext {
     paneWidth: number;
     /** The drawing magnet; Cmd or Ctrl held turns it the other way around. */
     magnet: boolean;
+    /** How a measurement counts bars; `{count}` stands for the number. */
+    measureBars: string;
 }
 export interface DrawingsFeatureOptions {
     extensions: Pick<ChartExtensions, 'attachPrimitive' | 'onCandles'> & DrawingToolsOptions['extensions'];
     events(): TradeChartEvents;
     state(): DrawingsContext;
+    /** Whether alert lines take presses (`alertInput()`) has changed. */
+    alertInputChanged?(): void;
     /** Builds the primitive; replaceable in tests. */
     createPrimitive?(): DrawingsPrimitive;
 }
@@ -49,10 +53,14 @@ export declare class DrawingsFeature {
     finishPending(): void;
     /** Drops the points placed so far. */
     cancelPending(): void;
+    /** Removes the measurement, after the timeframe changed say. */
+    clearMeasure(): void;
+    /** Whether alert lines take presses: with the cursor and no measurement following. */
+    alertInput(): boolean;
     /** A one-point line where the pointer is; false when the pointer is not over the chart. */
     drawAtPointer(kind: DrawingKind): boolean;
     setSelected(id: string | null): void;
-    /** The bar length and the weekends again, after the timeframe or the display changed. */
+    /** The bar length, the weekends and the texts again, after any of them changed. */
     refresh(): void;
     /**
      * The drawing at a point of the main pane, or null: also while the feature is off, and
