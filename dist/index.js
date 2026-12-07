@@ -2549,7 +2549,7 @@ var Nr = class {
 			y: t
 		}), !1)), n((e) => {
 			this.active() && this.handleCrosshair(e);
-		}), r((e) => (this.active() && e.key === "Escape" && (this.clearMeasure(), this.cancelPending()), !1));
+		}), r((e) => (this.active() && e.key === "Escape" && this.cancelInteraction(), !1));
 	}
 	currentTool() {
 		return this.tool;
@@ -2577,6 +2577,9 @@ var Nr = class {
 	}
 	cancelPending() {
 		this.dropPending(!0);
+	}
+	cancelInteraction() {
+		this.clearMeasure(), this.cancelPending();
 	}
 	dropPending(e) {
 		this.previewKey = "", this.options.primitive()?.update({ preview: null }), this.pending.length > 0 && (this.pending = [], e && this.options.events().onPendingChange?.(0));
@@ -2876,6 +2879,9 @@ var Fr = class {
 	}
 	cancelPending() {
 		this.tools.cancelPending();
+	}
+	cancelInteraction() {
+		this.tools.cancelInteraction();
 	}
 	clearMeasure() {
 		this.tools.clearMeasure();
@@ -3650,6 +3656,9 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	}
 	cancelPending() {
 		this.drawings.cancelPending();
+	}
+	cancelInteraction() {
+		this.drawings.cancelInteraction();
 	}
 	drawAtPointer(e) {
 		return this.drawings.drawAtPointer(e);

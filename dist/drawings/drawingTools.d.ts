@@ -65,6 +65,8 @@ export declare class DrawingTools {
     /** Finishes a path that is still collecting points (Enter key). */
     finishPending(): void;
     cancelPending(): void;
+    /** What Esc does: removes the measurement and drops the pending points. */
+    cancelInteraction(): void;
     private dropPending;
     /** Removes the measurement, if there is one. */
     clearMeasure(): void;
@@ -73,7 +75,9 @@ export declare class DrawingTools {
     /**
      * Shift + click with the cursor starts a measurement, the next click fixes
      * its end and the one after it, or Esc, removes it. It is never saved, so it
-     * is no drawing of the host. Returns whether the click was its own.
+     * is no drawing of the host. Returns whether the click was its own: the
+     * starting and the fixing click are taken, so no host `onPointer('click')`
+     * handler sees them.
      */
     private measureClick;
     private showMeasure;

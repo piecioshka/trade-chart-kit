@@ -120,6 +120,11 @@ export class DrawingsFeature {
     this.tools.cancelPending();
   }
 
+  /** Removes the measurement and drops the pending points, as Esc on the chart does. */
+  cancelInteraction(): void {
+    this.tools.cancelInteraction();
+  }
+
   /** Removes the measurement, after the timeframe changed say. */
   clearMeasure(): void {
     this.tools.clearMeasure();

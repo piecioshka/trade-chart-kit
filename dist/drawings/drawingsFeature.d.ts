@@ -53,6 +53,8 @@ export declare class DrawingsFeature {
     finishPending(): void;
     /** Drops the points placed so far. */
     cancelPending(): void;
+    /** Removes the measurement and drops the pending points, as Esc on the chart does. */
+    cancelInteraction(): void;
     /** Removes the measurement, after the timeframe changed say. */
     clearMeasure(): void;
     /** Whether alert lines take presses: with the cursor and no measurement following. */

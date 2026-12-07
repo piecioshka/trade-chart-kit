@@ -534,3 +534,66 @@ describe('alert lines with the cursor', () => {
     expect(ctx.events.onAlertMove).not.toHaveBeenCalled();
   });
 });
+
+describe('cancelInteraction', () => {
+  it('clears a following measure, and the lines take presses again', () => {
+    const ctx = setup();
+    ctx.shiftClick(100, 150);
+    expect(ctx.measure()).toBe('following');
+    ctx.drawings.cancelInteraction();
+    expect(ctx.measure()).toBeUndefined();
+    expect(ctx.preview()).toBeNull();
+    ctx.fire('pointerdown', 100, LINE_Y, { button: 0 });
+    expect(ctx.options).toEqual({ handleScroll: false, handleScale: false });
+    ctx.fire('pointermove', 100, LINE_Y + 50);
+    ctx.fire('pointerup', 100, LINE_Y + 50);
+    expect(ctx.events.onAlertMove).toHaveBeenCalledWith('a', ALERT_PRICE - 50);
+  });
+
+  it('clears a fixed measure', () => {
+    const ctx = setup();
+    ctx.shiftClick(100, 150);
+    ctx.click(200, 150);
+    expect(ctx.measure()).toBe('fixed');
+    ctx.drawings.cancelInteraction();
+    expect(ctx.measure()).toBeUndefined();
+    expect(ctx.preview()).toBeNull();
+  });
+
+  it('reports dropped points once, and nothing with none pending', () => {
+    const ctx = setup();
+    ctx.drawings.cancelInteraction();
+    expect(ctx.events.onPendingChange).not.toHaveBeenCalled();
+    ctx.drawings.setTool('trend');
+    ctx.click(px(10, 150).x, px(10, 150).y);
+    ctx.drawings.cancelInteraction();
+    expect(ctx.preview()).toBeNull();
+    expect(ctx.events.onPendingChange.mock.calls).toEqual([[1], [0]]);
+  });
+});
+
+describe('ownership in the middle of a gesture', () => {
+  it('a tool switch while an alert line is held ends its drag without a move', () => {
+    const ctx = setup();
+    ctx.fire('pointerdown', 100, LINE_Y, { button: 0 });
+    ctx.fire('pointermove', 100, LINE_Y + 50);
+    expect(ctx.options).toEqual({ handleScroll: false, handleScale: false });
+    ctx.drawings.setTool('trend');
+    expect(ctx.options).toEqual({ handleScroll: true, handleScale: true });
+    ctx.fire('pointerup', 100, LINE_Y + 50);
+    expect(ctx.events.onAlertMove).not.toHaveBeenCalled();
+  });
+
+  it('a following measure fixed on the "+" spot adds no alert', () => {
+    const plusX = 790;
+    const ctx = setup();
+    ctx.shiftClick(100, 150);
+    ctx.click(plusX, 200);
+    expect(ctx.measure()).toBe('fixed');
+    expect(ctx.events.onAlertPlus).not.toHaveBeenCalled();
+    // With nothing following, the same spot is the "+".
+    ctx.click(100, 150);
+    ctx.click(plusX, 200);
+    expect(ctx.events.onAlertPlus).toHaveBeenCalledTimes(1);
+  });
+});

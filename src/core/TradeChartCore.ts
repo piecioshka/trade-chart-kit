@@ -302,6 +302,15 @@ export class TradeChartCore {
   }
 
   /**
+   * What Esc on the chart does, for a host that listens to Esc elsewhere (on the window, say):
+   * removes the measurement, so alert lines take presses again, and drops the pending points
+   * (`onPendingChange(0)` when there were any).
+   */
+  cancelInteraction(): void {
+    this.drawings.cancelInteraction();
+  }
+
+  /**
    * A one-point line where the pointer is, as Alt+H, V or J do; false when the pointer is not
    * over the main pane (the host may then switch to the tool instead).
    */

@@ -145,10 +145,7 @@ export class DrawingTools {
     });
     // Esc is left to the host as well (back to the cursor, say).
     onKey((event) => {
-      if (this.active() && event.key === 'Escape') {
-        this.clearMeasure();
-        this.cancelPending();
-      }
+      if (this.active() && event.key === 'Escape') this.cancelInteraction();
       return false;
     });
   }
@@ -210,6 +207,12 @@ export class DrawingTools {
     this.dropPending(true);
   }
 
+  /** What Esc does: removes the measurement and drops the pending points. */
+  cancelInteraction(): void {
+    this.clearMeasure();
+    this.cancelPending();
+  }
+
   private dropPending(report: boolean): void {
     this.previewKey = '';
     this.options.primitive()?.update({ preview: null });
@@ -238,7 +241,9 @@ export class DrawingTools {
   /**
    * Shift + click with the cursor starts a measurement, the next click fixes
    * its end and the one after it, or Esc, removes it. It is never saved, so it
-   * is no drawing of the host. Returns whether the click was its own.
+   * is no drawing of the host. Returns whether the click was its own: the
+   * starting and the fixing click are taken, so no host `onPointer('click')`
+   * handler sees them.
    */
   private measureClick(event: MouseEvent, point: DrawingPoint): boolean {
     const measure = this.measure;
