@@ -5,6 +5,7 @@ import type { ChartIndicator } from '../indicators/types';
 import { DEFAULT_TEXTS } from '../types';
 import { ChartLegend, type ChartLegendProps } from './ChartLegend';
 import { TradeChart } from './TradeChart';
+import { TradeChartLegend } from './TradeChartLegend';
 
 // The core needs a real canvas; the legend wiring is what these tests look at.
 vi.mock('./useTradeChart', () => ({
@@ -220,6 +221,56 @@ describe('TradeChart accessibility props', () => {
   });
 });
 
+describe('legend.extra time', () => {
+  const bar = (time: number) => ({
+    time,
+    open: 1,
+    high: 2,
+    low: 1,
+    close: 2,
+    volume: 5,
+  });
+  const base = {
+    options: {},
+    precision: 2,
+    texts: DEFAULT_TEXTS.legend,
+    indicators: [],
+    compare: [],
+    compareChanges: {},
+    collapsed: false,
+    onCollapse: () => undefined,
+  };
+
+  it('gets the bar under the pointer, else the newest, null without bars', () => {
+    const extra = vi.fn(() => null);
+    const options = { extra };
+    const hover = { candle: bar(7), time: 7, indicatorValues: {} };
+    const rest = { candle: null, time: null, indicatorValues: {} };
+    render(
+      <TradeChartLegend
+        {...base}
+        options={options}
+        info={hover}
+        last={bar(9)}
+      />,
+    );
+    expect(extra).toHaveBeenLastCalledWith(7);
+    render(
+      <TradeChartLegend
+        {...base}
+        options={options}
+        info={rest}
+        last={bar(9)}
+      />,
+    );
+    expect(extra).toHaveBeenLastCalledWith(9);
+    render(
+      <TradeChartLegend {...base} options={options} info={rest} last={null} />,
+    );
+    expect(extra).toHaveBeenLastCalledWith(null);
+  });
+});
+
 describe('TradeChart legend.extra', () => {
   const candle = { time: 42, open: 1, high: 2, low: 1, close: 2, volume: 5 };
 
@@ -234,8 +285,8 @@ describe('TradeChart legend.extra', () => {
       />,
     );
     const slot = container.querySelector('.trade-chart-legend__extra');
-    expect(slot?.textContent).toBe('bar null');
-    expect(extra).toHaveBeenCalledWith(null);
+    expect(slot?.textContent).toBe('bar 42');
+    expect(extra).toHaveBeenCalledWith(42);
     expect(
       slot?.previousElementSibling?.classList.contains('legend__ohlc'),
     ).toBe(true);

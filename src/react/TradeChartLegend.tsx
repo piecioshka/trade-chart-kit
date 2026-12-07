@@ -19,8 +19,8 @@ export interface TradeChartLegendOptions {
   /** The values and the indicator list folded; without it the chart keeps its own state. */
   collapsed?: boolean;
   /**
-   * A node for the bar the legend shows, rendered after the values row; called with the bar's
-   * time, or null while the legend shows no bar under the pointer.
+   * A node for the bar the legend shows, rendered after the values row; called with the time of
+   * the bar the legend shows (under the pointer, else the newest); null only without bars.
    */
   extra?: (time: number | null) => ReactNode;
 }
@@ -148,7 +148,9 @@ export function TradeChartLegend(props: TradeChartLegendProps) {
       compareRows={<CompareRows {...props} />}
       rows={count > 0 ? <IndicatorRows {...props} /> : undefined}
       rowCount={count}
-      extra={props.options.extra?.(props.info.candle?.time ?? null)}
+      extra={props.options.extra?.(
+        (props.info.candle ?? props.last)?.time ?? null,
+      )}
     />
   );
 }

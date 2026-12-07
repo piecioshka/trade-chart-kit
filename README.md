@@ -189,7 +189,7 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 - `legend.volume` is `off`, `on` or `hidden` (the row stays, with the eye pressed), with `onVolumeToggle`, `onVolumeEdit` and `onVolumeRemove`; `legend.showIndicatorParams` switches between `fullName` and `name`; `legend.collapsed` with `onLegendCollapse` keeps the fold state in the host
 - `texts.legend.show`, `hide`, `settings` and `remove` label the buttons as `"<text>: <fullName>"`
 - `onIndicatorsUpdate(kind)` reports each redraw (`full`, `bar` or `tick`), and the core from `onReady` has `refreshIndicators(ids)` (compute these again after data of yours changed) and `indicatorOutputs()` (for an export)
-- `legend.extra(time)` returns a node (a badge, say) shown after the values row, in `.trade-chart-legend__extra`; `time` is the shown bar's time, or null while no bar is under the pointer
+- `legend.extra(time)` returns a node (a badge, say) shown after the values row, in `.trade-chart-legend__extra`; `time` is the time of the bar the legend shows (under the pointer, else the newest), null only without bars
 - `ariaLabel` gives the chart's holder a `group` role and that name, `ariaDescribedBy` the id of the host's own text summary; the canvases are then hidden from screen readers, those added later too. Without `ariaLabel` the markup stays as it was
 - A host with its own legend composes the exported `LegendRow` and `PaneHeader`
 

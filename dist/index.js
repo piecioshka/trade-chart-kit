@@ -5192,7 +5192,7 @@ function ro(e) {
 		compareRows: /* @__PURE__ */ g(to, { ...e }),
 		rows: n > 0 ? /* @__PURE__ */ g(no, { ...e }) : void 0,
 		rowCount: n,
-		extra: e.options.extra?.(e.info.candle?.time ?? null)
+		extra: e.options.extra?.((e.info.candle ?? e.last)?.time ?? null)
 	});
 }
 // src/react/dynamicStyle.ts
