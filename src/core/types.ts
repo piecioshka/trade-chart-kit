@@ -37,6 +37,8 @@ export interface CoreFeatures {
   drawings: boolean;
   /** Indicators given with `setIndicators`, on the price pane and in panes under it; default false. */
   indicators: boolean;
+  /** Instruments given with `setCompare`, drawn as lines on the price scale; default false. */
+  compare: boolean;
 }
 
 export const DEFAULT_FEATURES: CoreFeatures = {
@@ -49,6 +51,7 @@ export const DEFAULT_FEATURES: CoreFeatures = {
   priceAlerts: false,
   drawings: false,
   indicators: false,
+  compare: false,
 };
 
 export interface TradeChartOptions {
@@ -136,6 +139,12 @@ export interface TradeChartEvents {
   onIndicatorsUpdate?(kind: IndicatorsUpdateKind): void;
   /** Double-click with the cursor near an indicator line, in the line's own pane. */
   onIndicatorEdit?(id: string): void;
+  /**
+   * Percent change of each drawn compared line, by entry key, as the chart shows it: from the
+   * first bar in view to the bar under the pointer (the newest one off the bars). Fired on new
+   * lines and bars, a range change and a pointer move to another bar.
+   */
+  onCompareChange?(changes: Record<string, number>): void;
 }
 
 export interface ChartMarker {

@@ -36,6 +36,7 @@ export const FEATURE_TOGGLES: Record<FeatureToggle, string> = {
   priceAlerts: 'Price alerts',
   drawings: 'Drawings',
   indicators: 'Indicators',
+  compare: 'Compare',
 };
 
 export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {

@@ -165,6 +165,7 @@ export type {
   IndicatorOutput,
   TailValue,
 } from './indicators/types';
+export type { CompareEntry } from './compare/types';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
 export { ChartLegend, LegendValues } from './react/ChartLegend';

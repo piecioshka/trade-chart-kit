@@ -1,5 +1,6 @@
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
+import type { CompareEntry } from '../compare/types';
 import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
 import { type Candle, type ChartAlert, type ChartDisplay, type ChartTexts, type ChartType } from '../types';
@@ -30,6 +31,7 @@ export declare class TradeChartCore {
     private readonly alerts;
     private readonly drawings;
     private readonly indicators;
+    private readonly compare;
     private priceLines;
     private readonly watermark;
     private wheel;
@@ -110,6 +112,19 @@ export declare class TradeChartCore {
     setIndicators(list: readonly ChartIndicator[]): void;
     /** Computes these indicators again now, after data of the host they use changed. */
     refreshIndicators(ids: readonly string[]): void;
+    /**
+     * The instruments drawn as lines next to the price; a hidden one draws nothing. Their closes
+     * sit on the chart's own bars. Nothing is drawn while `features.compare` is off.
+     */
+    setCompare(entries: readonly CompareEntry[]): void;
+    /** The closes of the drawn compared lines on the loaded bars, for an export say. */
+    comparedCloses(): {
+        key: string;
+        points: {
+            time: number;
+            value: number;
+        }[];
+    }[];
     /** The visible indicators' outputs on the loaded bars, for an export say. */
     indicatorOutputs(): {
         id: string;
@@ -144,6 +159,7 @@ export declare class TradeChartCore {
     };
     /** Takes the chart off the container; a second call does nothing. */
     destroy(): void;
+    private detachFeatures;
     private setUp;
     private priceLook;
     private createWatermark;

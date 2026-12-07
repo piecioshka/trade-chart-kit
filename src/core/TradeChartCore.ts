@@ -14,6 +14,8 @@ import { AlertsFeature } from '../alerts/alertsFeature';
 import { DrawingsFeature } from '../drawings/drawingsFeature';
 import type { Tool } from '../drawings/drawingTools';
 import type { ChartDrawing, DrawingKind } from '../drawings/model';
+import { CompareFeature } from '../compare/compareFeature';
+import type { CompareEntry } from '../compare/types';
 import { IndicatorsFeature } from '../indicators/indicatorsFeature';
 import type { ChartIndicator, IndicatorOutput } from '../indicators/types';
 import type { ChartPalette } from '../palette';
@@ -84,6 +86,7 @@ type Wiring = [
   AlertsFeature,
   DrawingsFeature,
   IndicatorsFeature,
+  CompareFeature,
 ];
 
 /**
@@ -109,6 +112,7 @@ export class TradeChartCore {
   private readonly alerts: AlertsFeature;
   private readonly drawings: DrawingsFeature;
   private readonly indicators: IndicatorsFeature;
+  private readonly compare: CompareFeature;
   private priceLines: IPriceLine[] = [];
   private readonly watermark: ReturnType<typeof createTextWatermark<Time>>;
   private wheel: WheelZoom | null = null;
@@ -156,8 +160,13 @@ export class TradeChartCore {
       autoScale: false,
     });
     this.watermark = this.createWatermark();
-    [this.extensions, this.alerts, this.drawings, this.indicators] =
-      this.createWiring();
+    [
+      this.extensions,
+      this.alerts,
+      this.drawings,
+      this.indicators,
+      this.compare,
+    ] = this.createWiring();
     this.setUp();
   }
 
@@ -172,6 +181,7 @@ export class TradeChartCore {
     // Called here, not through `onCandles`: the indicators follow the price series, whatever
     // order the handlers were added in.
     const update = this.indicators.candlesChanged(kind);
+    this.compare.candlesChanged(kind);
     this.candleHandlers.emit(next, kind);
     this.reportLatestVisible(this.chart.timeScale().getVisibleLogicalRange());
     if (update) this.events.onIndicatorsUpdate?.(update);
@@ -368,6 +378,22 @@ export class TradeChartCore {
     if (this.indicators.refreshIndicators(ids)) this.indicatorsUpdated('full');
   }
 
+  /**
+   * The instruments drawn as lines next to the price; a hidden one draws nothing. Their closes
+   * sit on the chart's own bars. Nothing is drawn while `features.compare` is off.
+   */
+  setCompare(entries: readonly CompareEntry[]): void {
+    this.compare.setCompare(entries);
+  }
+
+  /** The closes of the drawn compared lines on the loaded bars, for an export say. */
+  comparedCloses(): {
+    key: string;
+    points: { time: number; value: number }[];
+  }[] {
+    return this.compare.comparedCloses();
+  }
+
   /** The visible indicators' outputs on the loaded bars, for an export say. */
   indicatorOutputs(): { id: string; outputs: IndicatorOutput[] }[] {
     return this.indicators.outputs();
@@ -471,9 +497,7 @@ export class TradeChartCore {
     this.input.stop();
     this.wheel?.detach();
     this.wheel = null;
-    this.alerts.sync(false);
-    this.drawings.sync(false);
-    this.indicators.sync(false);
+    this.detachFeatures();
     this.layer.detach();
     this.core.detach();
     this.markers.detach();
@@ -488,6 +512,13 @@ export class TradeChartCore {
     ].forEach((list) => list.clear());
     this.chart.remove();
     this.container.classList.remove(CONTAINER_CLASS);
+  }
+
+  private detachFeatures(): void {
+    this.alerts.sync(false);
+    this.drawings.sync(false);
+    this.indicators.sync(false);
+    this.compare.sync(false);
   }
 
   private setUp(): void {
@@ -576,6 +607,7 @@ export class TradeChartCore {
         drawingAt: (x, y) => drawings.drawingAt(x, y),
         alertIdAt: (y) => alerts.alertIdAt(y),
       }),
+      new CompareFeature({ extensions, events: () => this.events }),
     ];
   }
 
@@ -583,6 +615,7 @@ export class TradeChartCore {
   private syncFeatures(): boolean {
     this.alerts.sync(this.features.priceAlerts);
     this.drawings.sync(this.features.drawings);
+    this.compare.sync(this.features.compare);
     return this.indicators.sync(this.features.indicators);
   }
 
@@ -857,10 +890,12 @@ export class TradeChartCore {
       this.events.onNeedMore?.();
     this.reportLatestVisible(range);
     this.core.setRange(range);
+    this.compare.rangeChanged();
   };
 
   private readonly onCrosshairMove = (param: MouseEventParams): void => {
     const indicatorValues = this.indicators.crosshairMoved(param);
+    this.compare.crosshairMoved(param);
     this.crosshairHandlers.emit(param);
     this.showFutureTime(param);
     const time = timeToSeconds(param.time);

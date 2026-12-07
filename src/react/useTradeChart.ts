@@ -76,6 +76,7 @@ export function useTradeChart(
         onPendingChange: (count) => latest.current.onPendingChange?.(count),
         onIndicatorsUpdate: (kind) => latest.current.onIndicatorsUpdate?.(kind),
         onIndicatorEdit: (id) => latest.current.onIndicatorEdit?.(id),
+        onCompareChange: (changes) => latest.current.onCompareChange?.(changes),
         alertLabel: first.alertLabel
           ? (alert) => latest.current.alertLabel?.(alert) ?? ''
           : undefined,

@@ -40,6 +40,7 @@ export { DEFAULT_FEATURES } from './core/types';
 export type { AlertPlusPoint, CandlesKind, ChartExtensions, ChartMarker, ChartPriceLine, CoreFeatures, CrosshairInfo, IndicatorsUpdateKind, PointerHit, PointerKind, TradeChartEvents, TradeChartOptions, } from './core/types';
 export { candlesKind } from './core/candleUpdates';
 export type { ChartIndicator, IndicatorOutput, TailValue, } from './indicators/types';
+export type { CompareEntry } from './compare/types';
 export { TradeChart } from './react/TradeChart';
 export type { TradeChartProps } from './react/TradeChart';
 export { ChartLegend, LegendValues } from './react/ChartLegend';
