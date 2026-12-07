@@ -60,6 +60,43 @@ describe('PrimitiveRegistry', () => {
   });
 });
 
+describe('PrimitiveRegistry ranks', () => {
+  /** A series that lists what is attached to it, bottom first. */
+  const listing = () => {
+    const order: ISeriesPrimitive<Time>[] = [];
+    return {
+      order,
+      attachPrimitive: (item: ISeriesPrimitive<Time>) => order.push(item),
+      detachPrimitive: (item: ISeriesPrimitive<Time>) =>
+        order.splice(order.indexOf(item), 1),
+    };
+  };
+
+  it('puts a lower rank under the ones attached before it', () => {
+    const registry = new PrimitiveRegistry();
+    const series = listing();
+    registry.moveTo(series);
+    const low = newPrimitive();
+    const high = newPrimitive();
+    const unranked = newPrimitive();
+    registry.attach(high, 2);
+    registry.attach(unranked);
+    registry.attach(low, 1);
+    expect(series.order).toEqual([low, high, unranked]);
+  });
+
+  it('keeps the rank order on the next series', () => {
+    const registry = new PrimitiveRegistry();
+    const low = newPrimitive();
+    const high = newPrimitive();
+    registry.attach(high, 2);
+    registry.attach(low, 1);
+    const series = listing();
+    registry.moveTo(series);
+    expect(series.order).toEqual([low, high]);
+  });
+});
+
 describe('once', () => {
   it('runs the action on the first call only', () => {
     const action = vi.fn();

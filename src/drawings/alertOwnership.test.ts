@@ -16,7 +16,11 @@ import { AlertsFeature } from '../alerts/alertsFeature';
 import { UserPriceAlerts } from '../alerts/plugin/user-price-alerts';
 import { pointerLists } from '../core/coreChart';
 import { listenDom } from '../core/domEvents';
-import { HandlerList } from '../core/extensions';
+import {
+  HandlerList,
+  PRIMITIVE_RANK,
+  PrimitiveRegistry,
+} from '../core/extensions';
 import type { PointerHit } from '../core/types';
 import { CHART_PALETTES } from '../palette';
 import { DEFAULT_DISPLAY, type Candle, type ChartDisplay } from '../types';
@@ -165,12 +169,22 @@ function extensionsOf(env: Env) {
   };
 }
 
-/** Both features wired to each other and created in the core's order: alerts first. */
-function createFeatures(env: Env) {
+/** What attaches a feature's primitive at its rank, as `TradeChartCore` wires it. */
+type RankedAttach = (
+  rank: number,
+) => (item: ISeriesPrimitive<Time>) => () => void;
+
+/**
+ * Both features wired to each other and created in the core's order: alerts first. With
+ * `ranked`, each feature attaches at its rank, as in the core.
+ */
+function createFeatures(env: Env, ranked?: RankedAttach) {
   const extensions = extensionsOf(env);
+  const withRank = (rank: number) =>
+    ranked ? { ...extensions, attachPrimitive: ranked(rank) } : extensions;
   let drawings: DrawingsFeature | null = null;
   const alerts = new AlertsFeature({
-    extensions,
+    extensions: withRank(PRIMITIVE_RANK.priceAlerts),
     events: () => env.events,
     state: () => ({
       palette: CHART_PALETTES.dark,
@@ -183,7 +197,7 @@ function createFeatures(env: Env) {
     createPlugin: (options) => new UserPriceAlerts(options),
   });
   drawings = new DrawingsFeature({
-    extensions,
+    extensions: withRank(PRIMITIVE_RANK.drawings),
     events: () => env.events,
     state: () => ({
       barSeconds: BAR,
@@ -598,6 +612,58 @@ describe('clearMeasure', () => {
       at(10, 150),
       at(20, 160),
     ]);
+  });
+});
+
+describe('primitive order', () => {
+  /** The features on a registry whose series lists what is attached, bottom first. */
+  function ranked() {
+    const { container, element } = mount();
+    const env: Env = {
+      container,
+      fake: fakeChart(element),
+      pointer: pointerLists(),
+      key: new HandlerList(),
+      crosshair: new HandlerList(),
+      events: chartEvents(),
+      display: { ...DEFAULT_DISPLAY },
+      release: () => undefined,
+      primitive: null,
+    };
+    const attach = attachTo(env.fake);
+    const order: ISeriesPrimitive<Time>[] = [];
+    const detachers = new Map<ISeriesPrimitive<Time>, () => void>();
+    const registry = new PrimitiveRegistry();
+    registry.moveTo({
+      attachPrimitive: (item) => {
+        order.push(item);
+        detachers.set(item, attach(item));
+      },
+      detachPrimitive: (item) => {
+        order.splice(order.indexOf(item), 1);
+        detachers.get(item)?.();
+      },
+    });
+    const features = createFeatures(
+      env,
+      (rank) => (item) => registry.attach(item, rank),
+    );
+    const names = () =>
+      order.map((item) =>
+        item instanceof DrawingsPrimitive ? 'drawings' : 'alerts',
+      );
+    return { ...features, names };
+  }
+
+  it('keeps alerts under the drawings whichever goes on first', () => {
+    const atSetUp = ranked();
+    atSetUp.alerts.sync(true);
+    atSetUp.drawings.sync(true);
+    const later = ranked();
+    later.drawings.sync(true);
+    later.alerts.sync(true);
+    expect(atSetUp.names()).toEqual(['alerts', 'drawings']);
+    expect(later.names()).toEqual(atSetUp.names());
   });
 });
 

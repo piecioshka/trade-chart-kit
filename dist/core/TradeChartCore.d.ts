@@ -135,6 +135,11 @@ export declare class TradeChartCore {
      * drawing and a double-click on a drawing are theirs alone.
      */
     private createWiring;
+    /**
+     * The extensions for one of the core's features: its primitive goes in at its rank, so alerts
+     * stay under the drawings whichever was turned on first.
+     */
+    private rankedExtensions;
     private createAlerts;
     private createDrawings;
     private listen;

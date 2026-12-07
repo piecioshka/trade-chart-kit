@@ -3222,40 +3222,57 @@ var Q = class {
 	clear() {
 		this.items = [];
 	}
-}, hi = class {
-	primitives = /* @__PURE__ */ new Set();
+}, hi = {
+	priceAlerts: 1,
+	drawings: 2
+}, gi = class {
+	items = [];
 	series = null;
-	attach(e) {
-		return this.primitives.has(e) || (this.primitives.add(e), this.series?.attachPrimitive(e)), () => {
-			this.primitives.delete(e) && this.series?.detachPrimitive(e);
+	attach(e, t = 1e400) {
+		return this.has(e) || this.insert({
+			primitive: e,
+			rank: t
+		}), () => {
+			this.has(e) && (this.items = this.items.filter((t) => t.primitive !== e), this.series?.detachPrimitive(e));
 		};
 	}
 	moveTo(e) {
 		if (e === this.series) return;
 		let t = this.series;
-		this.primitives.forEach((n) => {
+		this.items.forEach(({ primitive: n }) => {
 			t?.detachPrimitive(n), e.attachPrimitive(n);
 		}), this.series = e;
 	}
 	detachAll() {
-		this.primitives.forEach((e) => this.series?.detachPrimitive(e)), this.primitives.clear(), this.series = null;
+		this.items.forEach(({ primitive: e }) => this.series?.detachPrimitive(e)), this.items = [], this.series = null;
+	}
+	has(e) {
+		return this.items.some((t) => t.primitive === e);
+	}
+	insert(e) {
+		let t = this.items.findIndex((t) => t.rank > e.rank), n = t === -1 ? [] : this.items.slice(t), r = t === -1 ? this.items : this.items.slice(0, t);
+		n.forEach(({ primitive: e }) => this.series?.detachPrimitive(e)), this.items = [
+			...r,
+			e,
+			...n
+		], [e, ...n].forEach(({ primitive: e }) => this.series?.attachPrimitive(e));
 	}
 };
-function gi(e) {
+function _i(e) {
 	let t = !1;
 	return () => {
 		t || (t = !0, e());
 	};
 }
 // src/core/coreChart.ts
-var _i = () => ({
+var vi = () => ({
 	down: new Q(),
 	move: new Q(),
 	up: new Q(),
 	click: new Q(),
 	dblclick: new Q()
 });
-function vi(e, t) {
+function yi(e, t) {
 	let n = 0, r = e.length - 1, i = -1;
 	for (; n <= r;) {
 		let a = Math.floor((n + r) / 2);
@@ -3263,11 +3280,11 @@ function vi(e, t) {
 	}
 	return i;
 }
-function yi(e, t) {
-	let n = e[vi(e, t)];
+function bi(e, t) {
+	let n = e[yi(e, t)];
 	return n?.time === t ? n : null;
 }
-function bi(e, t) {
+function xi(e, t) {
 	return u(e, {
 		autoSize: !0,
 		crosshair: { mode: i.Normal },
@@ -3283,7 +3300,7 @@ function bi(e, t) {
 		} }
 	});
 }
-function xi(e, t = {}) {
+function Si(e, t = {}) {
 	return {
 		...e,
 		...t,
@@ -3294,7 +3311,7 @@ function xi(e, t = {}) {
 	};
 }
 // src/core/domEvents.ts
-function Si(e) {
+function Ci(e) {
 	let { container: t, pointer: n } = e, r = t.ownerDocument, i = r.defaultView, a = !1, o = !1, s = () => {
 		a = !1, o && (o = !1, e.lockInput(!1));
 	}, c = (t, r) => n[t].count() > 0 && n[t].handled(e.hit(r)), l = (t) => {
@@ -3308,14 +3325,14 @@ function Si(e) {
 		(t.contains(r.activeElement) || t.matches(":hover")) && e.key.handled(n);
 	}, p = [
 		$(t, "pointerdown", l, !0),
-		Ci(r, "pointerup", u),
-		Ci(r, "pointercancel", s),
-		...i ? [wi(i, "blur", s)] : [],
+		wi(r, "pointerup", u),
+		wi(r, "pointercancel", s),
+		...i ? [Ti(i, "blur", s)] : [],
 		$(t, "pointermove", (e) => c("move", e)),
 		$(t, "pointerleave", () => e.pointerLeft()),
 		$(t, "click", (e) => c("click", e)),
 		$(t, "dblclick", (e) => c("dblclick", e)),
-		Ci(r, "keydown", f),
+		wi(r, "keydown", f),
 		$(t, "wheel", d, {
 			capture: !0,
 			passive: !1
@@ -3329,21 +3346,21 @@ function Si(e) {
 function $(e, t, n, r) {
 	return e.addEventListener(t, n, r), () => e.removeEventListener(t, n, r);
 }
-function Ci(e, t, n) {
-	return e.addEventListener(t, n), () => e.removeEventListener(t, n);
-}
 function wi(e, t, n) {
 	return e.addEventListener(t, n), () => e.removeEventListener(t, n);
 }
+function Ti(e, t, n) {
+	return e.addEventListener(t, n), () => e.removeEventListener(t, n);
+}
 // src/core/priceLayer.ts
-var Ti = class {
+var Ei = class {
 	chart;
 	look;
 	onSeriesChange;
 	candleSeries;
 	typeSeries = null;
 	volume = null;
-	primitives = new hi();
+	primitives = new gi();
 	roundPrices = new yt();
 	roundPricesAttached = !1;
 	heikinAshiTail = new Qr();
@@ -3356,8 +3373,8 @@ var Ti = class {
 	volumeSeries() {
 		return this.volume;
 	}
-	attachPrimitive(e) {
-		return this.primitives.attach(e);
+	attachPrimitive(e, t) {
+		return this.primitives.attach(e, t);
 	}
 	colors() {
 		let { display: e, palette: t } = this.look();
@@ -3441,7 +3458,7 @@ var Ti = class {
 			priceLineVisible: !1
 		}, 0), this.applyVolumeMargins(), this.volume.setData(t.map((e) => Z(e, n)))));
 	}
-}, Ei = {
+}, Di = {
 	volume: !0,
 	wheelZoom: !0,
 	highLow: !0,
@@ -3450,19 +3467,19 @@ var Ti = class {
 	watermark: null,
 	priceAlerts: !1,
 	drawings: !1
-}, Di = {
+}, Oi = {
 	mouseWheel: !1,
 	pinch: !0,
 	axisPressedMouseMove: !0,
 	axisDoubleClickReset: !0
-}, Oi = .8, ki = (e) => ({
+}, ki = .8, Ai = (e) => ({
 	from: e.from - .5,
 	to: e.to + .5
-}), Ai = (e) => ({
+}), ji = (e) => ({
 	from: e.from + .5,
 	to: e.to - .5
 });
-function ji(e, { clientX: t, clientY: n }) {
+function Mi(e, { clientX: t, clientY: n }) {
 	let r = e.panes().findIndex((e) => {
 		let t = e.getHTMLElement()?.getBoundingClientRect();
 		return t !== void 0 && n >= t.top && n < t.bottom;
@@ -3471,20 +3488,20 @@ function ji(e, { clientX: t, clientY: n }) {
 	let i = e.priceScale("right", r);
 	return t < e.chartElement().getBoundingClientRect().right - i.width() ? null : i;
 }
-function Mi(e, t, n) {
-	let r = ji(e, n);
+function Ni(e, t, n) {
+	let r = Mi(e, n);
 	if (!r) return !1;
 	let i = Math.max(-100, Math.min(100, n.deltaY));
 	return i !== 0 && t.zoom(r, Math.exp(i * Nt)), !0;
 }
-function Ni(e, t) {
+function Pi(e, t) {
 	let n = e.chartElement(), r = e.timeScale(), i = new Ct();
 	e.applyOptions({
-		handleScale: Di,
+		handleScale: Oi,
 		timeScale: { fixRightEdge: !1 }
 	});
 	let a = () => Ut(t.lastIndex(), t.rightOffset()), o = null, s = () => o ?? r.getVisibleLogicalRange(), c = (e) => {
-		let t = Ai(e);
+		let t = ji(e);
 		o = t, requestAnimationFrame(() => {
 			requestAnimationFrame(() => {
 				o === t && (o = null);
@@ -3499,7 +3516,7 @@ function Ni(e, t) {
 		let o = e.priceScale("left").width();
 		return qt(i, t - n.getBoundingClientRect().left - o, a);
 	}, u = (e, t) => {
-		let n = Vt(e.deltaY, e.deltaMode) * Oi / r.options().barSpacing;
+		let n = Vt(e.deltaY, e.deltaMode) * ki / r.options().barSpacing;
 		c(Kt({
 			from: t.from + n,
 			to: t.to + n
@@ -3509,16 +3526,16 @@ function Ni(e, t) {
 		if (n === "pan" && e.deltaX !== 0) return !1;
 		let r = s(), i = t.lastIndex();
 		if (r === null || i < 0 || e.deltaY === 0) return !1;
-		let o = ki(r);
+		let o = Ai(r);
 		if (n === "pan") return u(e, o), !0;
 		let d = n === "zoom-cursor" ? l(e.clientX, o) ?? i : i, f = Vt(e.deltaY, e.deltaMode);
 		return c(Gt(o, d, f, {
 			min: -.5,
 			maxRight: a()
 		})), !0;
-	}, f = (t) => !Mi(e, i, t) && !d(t) ? !1 : (t.preventDefault(), t.stopPropagation(), !0), p = (e) => {
+	}, f = (t) => !Ni(e, i, t) && !d(t) ? !1 : (t.preventDefault(), t.stopPropagation(), !0), p = (e) => {
 		if (e === null || o !== null || t.lastIndex() < 0) return;
-		let n = ki(e), r = Kt(n, a());
+		let n = Ai(e), r = Kt(n, a());
 		r.to !== n.to && c(r);
 	};
 	return r.subscribeVisibleLogicalRangeChange(p), {
@@ -3529,7 +3546,7 @@ function Ni(e, t) {
 	};
 }
 // src/core/TradeChartCore.ts
-var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
+var Fi = 30, Ii = 3, Li = 56, Ri = "trade-chart", zi = class {
 	container;
 	events;
 	extensions;
@@ -3553,7 +3570,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	wheel = null;
 	autoScale = !0;
 	latestVisible = null;
-	pointerHandlers = _i();
+	pointerHandlers = vi();
 	keyHandlers = new Q();
 	wheelHandlers = new Q();
 	candleHandlers = new Q();
@@ -3569,10 +3586,10 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		this.container = e, this.events = n, this.palette = t.palette, this.display = {
 			...de,
 			...t.display
-		}, this.texts = xi(fe, t.texts), this.timeZone = t.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone, this.timeframeSeconds = t.timeframeSeconds, this.precision = t.precision, this.chartType = t.chartType ?? "candles", this.features = {
-			...Ei,
+		}, this.texts = Si(fe, t.texts), this.timeZone = t.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone, this.timeframeSeconds = t.timeframeSeconds, this.precision = t.precision, this.chartType = t.chartType ?? "candles", this.features = {
+			...Di,
 			...t.features
-		}, this.chart = bi(e, this.display.marginRight), this.layer = new Ti(this.chart, () => this.priceLook(), (e) => this.seriesHandlers.emit(e)), this.core = new oi(this.layer.candleSeries), this.markers = d(this.layer.candleSeries, [], { autoScale: !1 }), this.watermark = this.createWatermark(), [this.extensions, this.alerts, this.drawings] = this.createWiring(), this.setUp();
+		}, this.chart = xi(e, this.display.marginRight), this.layer = new Ei(this.chart, () => this.priceLook(), (e) => this.seriesHandlers.emit(e)), this.core = new oi(this.layer.candleSeries), this.markers = d(this.layer.candleSeries, [], { autoScale: !1 }), this.watermark = this.createWatermark(), [this.extensions, this.alerts, this.drawings] = this.createWiring(), this.setUp();
 	}
 	setCandles(e) {
 		let t = this.candles, n = Lr(t, e);
@@ -3588,7 +3605,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		}, "offSessionBars" in e && this.setClock(), this.applyDisplay(), this.alerts.refresh(), this.drawings.refresh(), ("upColor" in e || "downColor" in e) && this.applyPalette();
 	}
 	setTexts(e) {
-		this.texts = xi(this.texts, e), this.applyTexts(), this.drawings.refresh();
+		this.texts = Si(this.texts, e), this.applyTexts(), this.drawings.refresh();
 	}
 	setTimeZone(e) {
 		this.timeZone = e, this.setClock(), this.applyLocalization();
@@ -3679,7 +3696,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 			this.scrollToLatest();
 			return;
 		}
-		let n = Math.max(0, vi(this.candles, e)), r = this.chart.timeScale().getVisibleLogicalRange(), i = r ? (r.to - r.from) / 2 : 50;
+		let n = Math.max(0, yi(this.candles, e)), r = this.chart.timeScale().getVisibleLogicalRange(), i = r ? (r.to - r.from) / 2 : 50;
 		this.chart.timeScale().setVisibleLogicalRange({
 			from: n - i,
 			to: n + i
@@ -3690,7 +3707,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		e.resetTimeScale(), e.applyOptions({ barSpacing: ui }), e.scrollToPosition(this.marginBars(ui), !1), this.setAutoScale(!0);
 	}
 	showCrosshairAt(e) {
-		let t = e === null ? void 0 : this.candles[vi(this.candles, e)];
+		let t = e === null ? void 0 : this.candles[yi(this.candles, e)];
 		t ? this.chart.setCrosshairPosition(t.close, T(t.time), this.layer.candleSeries) : this.chart.clearCrosshairPosition();
 	}
 	formatCrosshairTime(e, t = this.labelContext()) {
@@ -3727,10 +3744,10 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 			this.candleHandlers,
 			this.crosshairHandlers,
 			this.seriesHandlers
-		].forEach((e) => e.clear()), this.chart.remove(), this.container.classList.remove(Li));
+		].forEach((e) => e.clear()), this.chart.remove(), this.container.classList.remove(Ri));
 	}
 	setUp() {
-		this.container.classList.add(Li), this.input = this.listen(), this.core.attach(this.chart), this.layer.sync(), this.applyPalette(), this.applyDisplay(), this.alerts.sync(this.features.priceAlerts), this.drawings.sync(this.features.drawings), this.layer.rebuild(), this.applyTexts(), this.setTimeframe(this.timeframeSeconds), this.setTimeZone(this.timeZone), this.syncWheel(), this.chart.subscribeCrosshairMove(this.onCrosshairMove), this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
+		this.container.classList.add(Ri), this.input = this.listen(), this.core.attach(this.chart), this.layer.sync(), this.applyPalette(), this.applyDisplay(), this.alerts.sync(this.features.priceAlerts), this.drawings.sync(this.features.drawings), this.layer.rebuild(), this.applyTexts(), this.setTimeframe(this.timeframeSeconds), this.setTimeZone(this.timeZone), this.syncWheel(), this.chart.subscribeCrosshairMove(this.onCrosshairMove), this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
 	}
 	priceLook() {
 		return {
@@ -3783,9 +3800,15 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 			this.createDrawings(e)
 		];
 	}
+	rankedExtensions(e, t) {
+		return {
+			...e,
+			attachPrimitive: (e) => this.layer.attachPrimitive(e, t)
+		};
+	}
 	createAlerts(e) {
 		return new rr({
-			extensions: e,
+			extensions: this.rankedExtensions(e, hi.priceAlerts),
 			events: () => this.events,
 			state: () => ({
 				palette: this.palette,
@@ -3799,7 +3822,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	}
 	createDrawings(e) {
 		return new Fr({
-			extensions: e,
+			extensions: this.rankedExtensions(e, hi.drawings),
 			events: () => this.events,
 			state: () => ({
 				barSeconds: this.timeframeSeconds,
@@ -3813,7 +3836,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		});
 	}
 	listen() {
-		return Si({
+		return Ci({
 			container: this.container,
 			pointer: this.pointerHandlers,
 			key: this.keyHandlers,
@@ -3828,7 +3851,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		});
 	}
 	lockInput(e) {
-		let t = !this.wheel || Di;
+		let t = !this.wheel || Oi;
 		this.chart.applyOptions({
 			handleScroll: !e,
 			handleScale: !e && t
@@ -3846,9 +3869,9 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	}
 	addPane(e = 1) {
 		let t = this.chart.addPane(!0);
-		return t.setStretchFactor(e), this.chart.panes()[0]?.setStretchFactor(Fi), this.core.addGrid(this.chart), {
+		return t.setStretchFactor(e), this.chart.panes()[0]?.setStretchFactor(Ii), this.core.addGrid(this.chart), {
 			index: t.paneIndex(),
-			remove: gi(() => {
+			remove: _i(() => {
 				this.destroyed || this.chart.removePane(t.paneIndex());
 			})
 		};
@@ -3926,12 +3949,12 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 			lines: [{
 				text: e ?? "",
 				color: this.palette.watermark,
-				fontSize: Ii
+				fontSize: Li
 			}]
 		});
 	}
 	syncWheel() {
-		this.features.wheelZoom !== (this.wheel !== null) && (this.wheel ? (this.wheel.detach(), this.wheel = null) : this.wheel = Ni(this.chart, {
+		this.features.wheelZoom !== (this.wheel !== null) && (this.wheel ? (this.wheel.detach(), this.wheel = null) : this.wheel = Pi(this.chart, {
 			lastIndex: () => this.candles.length - 1,
 			rightOffset: () => this.marginBars()
 		}));
@@ -3945,13 +3968,13 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 		t !== this.latestVisible && (this.latestVisible = t, this.events.onLatestVisible?.(t));
 	}
 	onRange = (e) => {
-		e && e.from < Pi && this.candles.length > 0 && this.events.onNeedMore?.(), this.reportLatestVisible(e), this.core.setRange(e);
+		e && e.from < Fi && this.candles.length > 0 && this.events.onNeedMore?.(), this.reportLatestVisible(e), this.core.setRange(e);
 	};
 	onCrosshairMove = (e) => {
 		this.crosshairHandlers.emit(e), this.showFutureTime(e);
 		let t = N(e.time);
 		e.sourceEvent && t !== null && this.events.onCrosshairTime?.(t), t === null || !e.point ? this.emitLatest() : this.events.onCrosshair?.({
-			candle: yi(this.candles, t),
+			candle: bi(this.candles, t),
 			time: t
 		});
 	};
@@ -3976,7 +3999,7 @@ var Pi = 30, Fi = 3, Ii = 56, Li = "trade-chart", Ri = class {
 	}
 };
 // src/react/format.ts
-function zi(e) {
+function Bi(e) {
 	for (let [t, n] of [
 		[1e9, "B"],
 		[1e6, "M"],
@@ -3984,74 +4007,74 @@ function zi(e) {
 	]) if (Math.abs(e) >= t) return `${(e / t).toFixed(2)}${n}`;
 	return e.toFixed(2);
 }
-function Bi(e) {
+function Vi(e) {
 	return `${e >= 0 ? "+" : ""}${e.toFixed(2)}%`;
 }
 // src/react/ChartLegend.tsx
-var Vi = "-";
-function Hi(e) {
-	let t = e.value === void 0 ? Vi : e.value.toFixed(e.digits);
+var Hi = "-";
+function Ui(e) {
+	let t = e.value === void 0 ? Hi : e.value.toFixed(e.digits);
 	return /* @__PURE__ */ g("span", { children: [
 		e.label,
 		" ",
 		/* @__PURE__ */ h("b", { children: t })
 	] });
 }
-function Ui({ candle: e, precision: t, texts: n, parts: r }) {
+function Wi({ candle: e, precision: t, texts: n, parts: r }) {
 	let i = e ? e.close - e.open : 0, a = e?.open ? i / e.open * 100 : 0;
 	return /* @__PURE__ */ g("div", {
 		className: "legend__ohlc",
 		"data-direction": i >= 0 ? "up" : "down",
 		children: [
 			r.ohlc && /* @__PURE__ */ g(ne, { children: [
-				/* @__PURE__ */ h(Hi, {
+				/* @__PURE__ */ h(Ui, {
 					label: n.open,
 					value: e?.open,
 					digits: t
 				}),
-				/* @__PURE__ */ h(Hi, {
+				/* @__PURE__ */ h(Ui, {
 					label: n.high,
 					value: e?.high,
 					digits: t
 				}),
-				/* @__PURE__ */ h(Hi, {
+				/* @__PURE__ */ h(Ui, {
 					label: n.low,
 					value: e?.low,
 					digits: t
 				}),
-				/* @__PURE__ */ h(Hi, {
+				/* @__PURE__ */ h(Ui, {
 					label: n.close,
 					value: e?.close,
 					digits: t
 				})
 			] }),
-			r.change && /* @__PURE__ */ h("b", { children: e ? Bi(a) : Vi }),
+			r.change && /* @__PURE__ */ h("b", { children: e ? Vi(a) : Hi }),
 			r.volume && /* @__PURE__ */ g("span", { children: [
 				n.volume,
 				" ",
-				/* @__PURE__ */ h("b", { children: e ? zi(e.volume) : Vi })
+				/* @__PURE__ */ h("b", { children: e ? Bi(e.volume) : Hi })
 			] })
 		]
 	});
 }
-var Wi = {
+var Gi = {
 	ohlc: !0,
 	change: !0,
 	volume: !0
 };
-function Gi(e) {
+function Ki(e) {
 	let t = {
-		...Wi,
+		...Gi,
 		...e.parts
 	};
-	return !e.candle || !(t.ohlc || t.change || t.volume) ? null : /* @__PURE__ */ h(Ui, {
+	return !e.candle || !(t.ohlc || t.change || t.volume) ? null : /* @__PURE__ */ h(Wi, {
 		candle: e.candle,
 		precision: e.precision,
 		texts: e.texts,
 		parts: t
 	});
 }
-function Ki(e) {
+function qi(e) {
 	return e.title === void 0 && e.instrument === void 0 ? null : /* @__PURE__ */ g("div", {
 		className: "legend__title",
 		children: [e.title !== void 0 && /* @__PURE__ */ h("strong", { children: e.title }), e.instrument !== void 0 && /* @__PURE__ */ g("span", {
@@ -4060,22 +4083,22 @@ function Ki(e) {
 		})]
 	});
 }
-function qi(e) {
+function Ji(e) {
 	let { collapsed: t } = e, n = t ? e.texts.expand : e.texts.collapse;
 	return /* @__PURE__ */ h("div", {
 		className: "legend",
 		children: /* @__PURE__ */ g("div", {
 			className: "legend__head",
 			children: [
-				/* @__PURE__ */ h(Ki, {
+				/* @__PURE__ */ h(qi, {
 					title: e.title,
 					instrument: e.instrument
 				}),
-				!t && /* @__PURE__ */ h(Ui, {
+				!t && /* @__PURE__ */ h(Wi, {
 					candle: e.info.candle ?? e.last,
 					precision: e.precision,
 					texts: e.texts,
-					parts: Wi
+					parts: Gi
 				}),
 				/* @__PURE__ */ h("button", {
 					type: "button",
@@ -4091,20 +4114,20 @@ function qi(e) {
 	});
 }
 // src/react/useTradeChart.ts
-var Ji = {
+var Yi = {
 	candle: null,
 	time: null
 };
-function Yi(e) {
+function Xi(e) {
 	return e === void 0 || e === "dark" ? ce.dark : e === "light" ? ce.light : e;
 }
-function Xi(e, t) {
-	let [n, r] = ie(Ji), [i, a] = ie(null), o = re(t);
+function Zi(e, t) {
+	let [n, r] = ie(Yi), [i, a] = ie(null), o = re(t);
 	return o.current = t, _(() => {
 		let t = e.current;
 		if (!t) return;
-		let n = o.current, i = new Ri(t, {
-			palette: Yi(n.theme),
+		let n = o.current, i = new zi(t, {
+			palette: Xi(n.theme),
 			display: n.display,
 			texts: n.texts,
 			timeZone: n.timeZone,
@@ -4136,10 +4159,10 @@ function Xi(e, t) {
 		return a(i), n.onReady?.(i), () => {
 			s.forEach((e) => e()), a(null), i.destroy();
 		};
-	}, [e]), Zi(i, t), n;
+	}, [e]), Qi(i, t), n;
 }
-function Zi(e, t) {
-	_(() => e?.setPalette(Yi(t.theme)), [e, t.theme]), _(() => {
+function Qi(e, t) {
+	_(() => e?.setPalette(Xi(t.theme)), [e, t.theme]), _(() => {
 		t.timeZone !== void 0 && e?.setTimeZone(t.timeZone);
 	}, [e, t.timeZone]), _(() => e?.setTimeframe(t.timeframe), [e, t.timeframe]), _(() => e?.setPrecision(t.precision), [e, t.precision]), _(() => {
 		t.chartType !== void 0 && e?.setChartType(t.chartType);
@@ -4149,20 +4172,20 @@ function Zi(e, t) {
 		t.texts && e?.setTexts(t.texts);
 	}, [e, t.texts]), _(() => {
 		t.features && e?.setFeatures(t.features);
-	}, [e, t.features]), _(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), _(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), _(() => e?.setAlerts(t.alerts ?? []), [e, t.alerts]), _(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]), Qi(e, t), _(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), _(() => e?.setCandles(t.candles), [e, t.candles]);
+	}, [e, t.features]), _(() => e?.setMarkers(t.markers ?? []), [e, t.markers]), _(() => e?.setPriceLines(t.priceLines ?? []), [e, t.priceLines]), _(() => e?.setAlerts(t.alerts ?? []), [e, t.alerts]), _(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]), $i(e, t), _(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), _(() => e?.setCandles(t.candles), [e, t.candles]);
 }
-function Qi(e, t) {
+function $i(e, t) {
 	_(() => e?.setDrawings(t.drawings ?? []), [e, t.drawings]), _(() => e?.setSelectedDrawing(t.selectedDrawingId ?? null), [e, t.selectedDrawingId]), _(() => e?.setTool(t.tool ?? "cursor"), [e, t.tool]);
 }
 // src/react/TradeChart.tsx
-function $i(e) {
-	let t = re(null), [n, r] = ie(!1), i = Xi(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null;
+function ea(e) {
+	let t = re(null), [n, r] = ie(!1), i = Zi(t, e), { candles: a, legend: o } = e, s = a.at(-1) ?? null;
 	return /* @__PURE__ */ g("div", {
 		className: ["trade-chart-host", e.className].filter(Boolean).join(" "),
 		children: [/* @__PURE__ */ h("div", {
 			ref: t,
 			className: "trade-chart-host__canvas"
-		}), o !== !1 && /* @__PURE__ */ h(qi, {
+		}), o !== !1 && /* @__PURE__ */ h(Ji, {
 			info: i,
 			last: s,
 			precision: e.precision,
@@ -4178,5 +4201,5 @@ function $i(e) {
 	});
 }
 // src/index.ts
-var ea = "0.0.9";
-export { sn as BARS_MODES, gn as BRUSH_TOLERANCE, ft as BarCountdownPrimitive, ce as CHART_PALETTES, Tt as CHART_TYPES, wt as CHART_TYPE_GROUPS, qi as ChartLegend, te as DARK_ALERT_COLORS, de as DEFAULT_DISPLAY, Ei as DEFAULT_FEATURES, fe as DEFAULT_TEXTS, un as DRAWING_KINDS, hn as FIB_EXTENSION_LEVELS, mn as FIB_LEVELS, Ye as FIGURE_SPACE, ln as FIXED_COLOR_KINDS, pn as FONT_SIZES, It as FUTURE_SHARE, pt as FutureTimeLabel, ue as HIGH_LOW_RANGES, gt as HighLowLines, R as KIND_SPECS, m as LIGHT_ALERT_COLORS, dn as LINE_DASHES, fn as LINE_WIDTHS, Gi as LegendValues, Pt as MAX_WHEEL_STEP, Ft as MIN_VISIBLE_BARS, cn as OWN_COLOR_KINDS, _n as PATH_MIN_POINTS, Nn as PATTERN_MIN_BARS, Hn as POSITION_BARS, Ct as PriceZoom, yt as RoundPricesPrimitive, rn as SessionBreaksPrimitive, an as TEXT_ALIGNS, on as TEXT_POSITIONS, Je as TimeLabels, $i as TradeChart, Ri as TradeChartCore, ee as UserPriceAlerts, ea as VERSION, Nt as WHEEL_ZOOM, Mt as WHEEL_ZOOM_RATE, $t as WeekendsPrimitive, rt as averageClose, qn as averageRange, je as barEnd, Ae as barStart, O as barsAfter, mt as barsInRange, at as candleUpdateKind, Lr as candlesKind, Kt as clampRight, et as closedBarsOf, y as colorWithOpacity, Xn as constrainPoints, b as contrastText, Pn as copyBars, jt as createCrosshairBus, qt as cursorLogical, w as dashPattern, xn as defaultStyle, Sn as dragPoints, it as extrapolateTime, Vn as flipPoints, ut as formatCountdown, ye as formatDateTime, Qn as formatDuration, Mn as fractionalTime, Ut as futureLimit, bn as hasLineText, tn as hasSessionBreaks, Dt as heikinAshi, De as hidesWeekends, ht as highLow, Et as isChartType, yn as isDrawingKind, Ln as isLineMode, Kn as isPositionKind, L as isWeekend, dt as labelTextColor, ge as localDayStart, Cn as logicalToTime, kt as logicalToX, Zn as measureStats, Bn as mirrorPoints, se as mix, zn as moveByBars, nt as nextHeikinAshi, Xe as padPrice, Rn as placeBars, Jn as positionPoints, Yn as positionStats, vt as roundPrices, tt as sameClosedBars, Ze as scaleFormat, nn as sessionBreakIndexes, er as snapPrice, We as ticksKey, D as timeAfter, Ue as timeTicks, z as timeToLogical, N as timeToSeconds, M as toLineWidth, T as toTime, Xi as useTradeChart, Ht as wheelIntent, Vt as wheelPixels, Zt as withoutWeekends, At as xToLogical, he as zoneOffsetSeconds, $e as zoomPriceRange, Gt as zoomSpan };
+var ta = "0.0.9";
+export { sn as BARS_MODES, gn as BRUSH_TOLERANCE, ft as BarCountdownPrimitive, ce as CHART_PALETTES, Tt as CHART_TYPES, wt as CHART_TYPE_GROUPS, Ji as ChartLegend, te as DARK_ALERT_COLORS, de as DEFAULT_DISPLAY, Di as DEFAULT_FEATURES, fe as DEFAULT_TEXTS, un as DRAWING_KINDS, hn as FIB_EXTENSION_LEVELS, mn as FIB_LEVELS, Ye as FIGURE_SPACE, ln as FIXED_COLOR_KINDS, pn as FONT_SIZES, It as FUTURE_SHARE, pt as FutureTimeLabel, ue as HIGH_LOW_RANGES, gt as HighLowLines, R as KIND_SPECS, m as LIGHT_ALERT_COLORS, dn as LINE_DASHES, fn as LINE_WIDTHS, Ki as LegendValues, Pt as MAX_WHEEL_STEP, Ft as MIN_VISIBLE_BARS, cn as OWN_COLOR_KINDS, _n as PATH_MIN_POINTS, Nn as PATTERN_MIN_BARS, Hn as POSITION_BARS, Ct as PriceZoom, yt as RoundPricesPrimitive, rn as SessionBreaksPrimitive, an as TEXT_ALIGNS, on as TEXT_POSITIONS, Je as TimeLabels, ea as TradeChart, zi as TradeChartCore, ee as UserPriceAlerts, ta as VERSION, Nt as WHEEL_ZOOM, Mt as WHEEL_ZOOM_RATE, $t as WeekendsPrimitive, rt as averageClose, qn as averageRange, je as barEnd, Ae as barStart, O as barsAfter, mt as barsInRange, at as candleUpdateKind, Lr as candlesKind, Kt as clampRight, et as closedBarsOf, y as colorWithOpacity, Xn as constrainPoints, b as contrastText, Pn as copyBars, jt as createCrosshairBus, qt as cursorLogical, w as dashPattern, xn as defaultStyle, Sn as dragPoints, it as extrapolateTime, Vn as flipPoints, ut as formatCountdown, ye as formatDateTime, Qn as formatDuration, Mn as fractionalTime, Ut as futureLimit, bn as hasLineText, tn as hasSessionBreaks, Dt as heikinAshi, De as hidesWeekends, ht as highLow, Et as isChartType, yn as isDrawingKind, Ln as isLineMode, Kn as isPositionKind, L as isWeekend, dt as labelTextColor, ge as localDayStart, Cn as logicalToTime, kt as logicalToX, Zn as measureStats, Bn as mirrorPoints, se as mix, zn as moveByBars, nt as nextHeikinAshi, Xe as padPrice, Rn as placeBars, Jn as positionPoints, Yn as positionStats, vt as roundPrices, tt as sameClosedBars, Ze as scaleFormat, nn as sessionBreakIndexes, er as snapPrice, We as ticksKey, D as timeAfter, Ue as timeTicks, z as timeToLogical, N as timeToSeconds, M as toLineWidth, T as toTime, Zi as useTradeChart, Ht as wheelIntent, Vt as wheelPixels, Zt as withoutWeekends, At as xToLogical, he as zoneOffsetSeconds, $e as zoomPriceRange, Gt as zoomSpan };

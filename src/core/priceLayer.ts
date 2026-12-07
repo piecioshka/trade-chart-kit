@@ -73,8 +73,12 @@ export class PriceLayer {
     return this.volume;
   }
 
-  attachPrimitive(primitive: ISeriesPrimitive<Time>): () => void {
-    return this.primitives.attach(primitive);
+  /** A primitive of an extension; `rank` orders it (see `PrimitiveRegistry`). */
+  attachPrimitive(
+    primitive: ISeriesPrimitive<Time>,
+    rank?: number,
+  ): () => void {
+    return this.primitives.attach(primitive, rank);
   }
 
   colors(): PriceColors {

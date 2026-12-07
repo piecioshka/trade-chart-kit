@@ -41,21 +41,35 @@ export interface PrimitiveHost {
 }
 
 /**
- * Primitives of extensions on the price series. The series is rebuilt when the chart type
- * changes, so they move from the old one to the new one.
+ * Where the core's own features sit among the primitives on the price series, bottom first.
+ * A host's primitives have no rank and stay above them.
+ */
+export const PRIMITIVE_RANK = { priceAlerts: 1, drawings: 2 } as const;
+
+interface RankedPrimitive {
+  primitive: ISeriesPrimitive<Time>;
+  rank: number;
+}
+
+/**
+ * Primitives of extensions on the price series, in rank order (a later one draws over an
+ * earlier one): attaching one below primitives already there detaches and reattaches those, so
+ * the order does not depend on the order of the calls. The series is rebuilt when the chart
+ * type changes, so they move from the old one to the new one.
  */
 export class PrimitiveRegistry {
-  private readonly primitives = new Set<ISeriesPrimitive<Time>>();
+  private items: RankedPrimitive[] = [];
   private series: PrimitiveHost | null = null;
 
-  /** Attaches a primitive; one already attached stays as it is, and the remover still works. */
-  attach(primitive: ISeriesPrimitive<Time>): () => void {
-    if (!this.primitives.has(primitive)) {
-      this.primitives.add(primitive);
-      this.series?.attachPrimitive(primitive);
-    }
+  /**
+   * Attaches a primitive, without a rank above every ranked one; one already attached stays as
+   * it is, and the remover still works.
+   */
+  attach(primitive: ISeriesPrimitive<Time>, rank = Infinity): () => void {
+    if (!this.has(primitive)) this.insert({ primitive, rank });
     return () => {
-      if (!this.primitives.delete(primitive)) return;
+      if (!this.has(primitive)) return;
+      this.items = this.items.filter((item) => item.primitive !== primitive);
       this.series?.detachPrimitive(primitive);
     };
   }
@@ -64,7 +78,7 @@ export class PrimitiveRegistry {
   moveTo(series: PrimitiveHost): void {
     if (series === this.series) return;
     const previous = this.series;
-    this.primitives.forEach((primitive) => {
+    this.items.forEach(({ primitive }) => {
       previous?.detachPrimitive(primitive);
       series.attachPrimitive(primitive);
     });
@@ -73,11 +87,27 @@ export class PrimitiveRegistry {
 
   /** Detaches everything; `chart.remove()` does not call `detached()` on its own. */
   detachAll(): void {
-    this.primitives.forEach((primitive) =>
+    this.items.forEach(({ primitive }) =>
       this.series?.detachPrimitive(primitive),
     );
-    this.primitives.clear();
+    this.items = [];
     this.series = null;
+  }
+
+  private has(primitive: ISeriesPrimitive<Time>): boolean {
+    return this.items.some((item) => item.primitive === primitive);
+  }
+
+  /** Puts the item after every one of its rank or lower; the ones above it go on again. */
+  private insert(item: RankedPrimitive): void {
+    const index = this.items.findIndex((other) => other.rank > item.rank);
+    const above = index === -1 ? [] : this.items.slice(index);
+    const below = index === -1 ? this.items : this.items.slice(0, index);
+    above.forEach(({ primitive }) => this.series?.detachPrimitive(primitive));
+    this.items = [...below, item, ...above];
+    [item, ...above].forEach(({ primitive }) =>
+      this.series?.attachPrimitive(primitive),
+    );
   }
 }
 

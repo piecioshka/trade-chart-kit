@@ -34,7 +34,8 @@ export declare class PriceLayer {
     /** The series that draws the price. */
     priceSeries(): ISeriesApi<SeriesType>;
     volumeSeries(): ISeriesApi<'Histogram'> | null;
-    attachPrimitive(primitive: ISeriesPrimitive<Time>): () => void;
+    /** A primitive of an extension; `rank` orders it (see `PrimitiveRegistry`). */
+    attachPrimitive(primitive: ISeriesPrimitive<Time>, rank?: number): () => void;
     colors(): PriceColors;
     /** Every bar sent again. */
     setData(): void;

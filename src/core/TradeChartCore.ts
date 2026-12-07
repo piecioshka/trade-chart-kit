@@ -54,7 +54,7 @@ import {
   type Veto,
 } from './coreChart';
 import { listenDom } from './domEvents';
-import { HandlerList, once } from './extensions';
+import { HandlerList, PRIMITIVE_RANK, once } from './extensions';
 import { PriceLayer, type PriceLook } from './priceLayer';
 import {
   DEFAULT_FEATURES,
@@ -524,9 +524,24 @@ export class TradeChartCore {
     ];
   }
 
+  /**
+   * The extensions for one of the core's features: its primitive goes in at its rank, so alerts
+   * stay under the drawings whichever was turned on first.
+   */
+  private rankedExtensions(
+    extensions: ChartExtensions,
+    rank: number,
+  ): ChartExtensions {
+    return {
+      ...extensions,
+      attachPrimitive: (primitive) =>
+        this.layer.attachPrimitive(primitive, rank),
+    };
+  }
+
   private createAlerts(extensions: ChartExtensions): AlertsFeature {
     return new AlertsFeature({
-      extensions,
+      extensions: this.rankedExtensions(extensions, PRIMITIVE_RANK.priceAlerts),
       events: () => this.events,
       state: () => ({
         palette: this.palette,
@@ -541,7 +556,7 @@ export class TradeChartCore {
 
   private createDrawings(extensions: ChartExtensions): DrawingsFeature {
     return new DrawingsFeature({
-      extensions,
+      extensions: this.rankedExtensions(extensions, PRIMITIVE_RANK.drawings),
       events: () => this.events,
       state: () => ({
         barSeconds: this.timeframeSeconds,
