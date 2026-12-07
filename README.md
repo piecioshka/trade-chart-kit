@@ -25,6 +25,7 @@ One candlestick chart for every trading app, as a single React component.
 - 🔗 Crosshair sync between several charts _(a shared bus passes the pointer time)_
 - 📍 Markers on bars _(arrows, circles, squares or plain text labels)_
 - 🔔 Price alerts _(off by default; a "+" by the price scale adds a line, drag it to move, click the × in its label to remove, double-click to edit; the host keeps the list; `display.alertInput: false` leaves every press to the host, and a press with a modifier key always reaches it)_
+- ✏️ Drawings _(off by default; trend lines, rays, horizontal and vertical lines, channels, rectangles, Fibonacci, paths, brush, text, long and short positions and more, placed with the `tool` prop, selected and dragged by their handles, a magnet that snaps to the bar prices, Shift + click to measure bars, time and price; the host keeps the list through `onDrawingAdd`, `onDrawingMove`, `onDrawingSelect` and `onDrawingEdit`)_
 - 📏 Horizontal price lines _(color, title, width and dash; the same id replaces a line)_
 - 📐 Normal, logarithmic and percent price scales
 - 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash)_
@@ -61,6 +62,58 @@ export function Chart({ candles }: { candles: readonly Candle[] }) {
   );
 }
 ```
+
+### Drawings
+
+Turn on `features.drawings` and keep the drawings in your own state. A click with a drawing tool reports the finished drawing, a drag with the cursor reports the new points:
+
+```tsx
+import {
+  TradeChart,
+  defaultStyle,
+  type ChartDrawing,
+  type Tool,
+} from 'trade-chart-kit';
+
+const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
+const [selected, setSelected] = useState<string | null>(null);
+const [tool, setTool] = useState<Tool>('trend');
+
+<TradeChart
+  candles={candles}
+  timeframe={3600}
+  precision={2}
+  features={{ drawings: true, priceAlerts: true }}
+  tool={tool}
+  drawings={drawings}
+  selectedDrawingId={selected}
+  onDrawingAdd={(kind, points, bars) =>
+    setDrawings((list) => [
+      ...list,
+      {
+        id: crypto.randomUUID(),
+        kind,
+        points,
+        bars,
+        style: defaultStyle(kind),
+        text: '',
+      },
+    ])
+  }
+  onDrawingMove={(id, points) =>
+    setDrawings((list) => list.map((d) => (d.id === id ? { ...d, points } : d)))
+  }
+  onDrawingSelect={setSelected}
+  onDrawingEdit={(id) => openEditor(id)}
+  onAlertAdd={(price) => addAlert(price)}
+/>;
+```
+
+- `tool` is `cursor` (select, drag, Shift + click to measure), `alert` (a click reports `onAlertAdd(price)`) or a drawing kind
+- `onPendingChange(count)` reports the points placed so far for the drawing in progress
+- `display.drawingMagnet` snaps points to the bar prices, Cmd/Ctrl flips it for one click
+- `texts.measureBars` translates the bar count of the measure
+- Esc on the chart drops the measure and the pending points; the core from `onReady` has the rest: `cancelInteraction()` (the same from anywhere, say a window Esc listener), `finishPending()` (end a path, for an Enter key), `cancelPending()`, `drawAtPointer('hline' | 'vline' | 'hray')` (a line under the pointer, `false` when it is off the chart) and `drawingAt(x, y)`
 
 ### Without React
 

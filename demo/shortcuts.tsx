@@ -6,6 +6,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['T', 'Switch the page and chart theme'],
   ['R', 'Reset the view'],
   ['L', 'Scroll to the newest bar'],
+  ['Enter', 'End the path being drawn'],
 ];
 
 const GESTURES: readonly (readonly [string, string])[] = [
@@ -17,6 +18,9 @@ const GESTURES: readonly (readonly [string, string])[] = [
   ['Drag the price axis', 'Stretch or squeeze the prices'],
   ['Double click the price axis', 'Back to auto scale'],
   ['Pinch', 'Zoom on a touch screen'],
+  ['Shift + click', 'Measure from here, a click fixes it'],
+  ['Esc on the chart', 'Drop the measure and the points placed so far'],
+  ['Double click a drawing', 'Edit the drawing'],
 ];
 
 function List({ rows }: { rows: readonly (readonly [string, string])[] }) {

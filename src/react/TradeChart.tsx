@@ -9,6 +9,8 @@ import type {
   TradeChartEvents,
 } from '../core/types';
 import type { TradeChartCore } from '../core/TradeChartCore';
+import type { Tool } from '../drawings/drawingTools';
+import type { ChartDrawing } from '../drawings/model';
 import type { ChartPalette } from '../palette';
 import {
   DEFAULT_TEXTS,
@@ -39,12 +41,22 @@ export interface TradeChartProps extends TradeChartEvents {
   alerts?: readonly ChartAlert[];
   /** The alert drawn as selected; the host stores what `onAlertSelect` reports. */
   selectedAlertId?: string | null;
+  /** Drawings to draw; shown and edited when `features.drawings` is on. */
+  drawings?: readonly ChartDrawing[];
+  /** The drawing with its handles; the host stores what `onDrawingSelect` reports. */
+  selectedDrawingId?: string | null;
+  /** What a click on the chart does; default `cursor`. A change drops the points placed so far. */
+  tool?: Tool;
   /** False hides the price, as the legend's eye button does; default true. */
   priceVisible?: boolean;
   /** Default shows OHLC, change and volume; `false` hides the legend. */
   legend?: { title?: string; instrument?: string } | false;
   /** Each is called with the extensions after creation and returns its detach. */
   layers?: readonly ((ext: ChartExtensions) => () => void)[];
+  /**
+   * The core, once created: for what is not a prop, such as `finishPending`, `cancelPending`,
+   * `cancelInteraction`, `drawAtPointer` and `drawingAt`.
+   */
   onReady?(core: TradeChartCore): void;
   className?: string;
 }

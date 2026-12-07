@@ -55,6 +55,14 @@ export function useTradeChart(
         onAlertMove: (id, price) => latest.current.onAlertMove?.(id, price),
         onAlertSelect: (id) => latest.current.onAlertSelect?.(id),
         onAlertEdit: (id) => latest.current.onAlertEdit?.(id),
+        onAlertAdd: (price) => latest.current.onAlertAdd?.(price),
+        onDrawingAdd: (kind, points, bars) =>
+          latest.current.onDrawingAdd?.(kind, points, bars),
+        onDrawingSelect: (id) => latest.current.onDrawingSelect?.(id),
+        onDrawingEdit: (id) => latest.current.onDrawingEdit?.(id),
+        onDrawingMove: (id, points) =>
+          latest.current.onDrawingMove?.(id, points),
+        onPendingChange: (count) => latest.current.onPendingChange?.(count),
         alertLabel: first.alertLabel
           ? (alert) => latest.current.alertLabel?.(alert) ?? ''
           : undefined,
@@ -110,9 +118,23 @@ function useCoreProps(core: TradeChartCore | null, props: TradeChartProps) {
     () => core?.setSelectedAlert(props.selectedAlertId ?? null),
     [core, props.selectedAlertId],
   );
+  useDrawingProps(core, props);
   useEffect(
     () => core?.setPriceVisible(props.priceVisible ?? true),
     [core, props.priceVisible],
   );
   useEffect(() => core?.setCandles(props.candles), [core, props.candles]);
+}
+
+/** The drawing props: the list, the selection and the tool. */
+function useDrawingProps(core: TradeChartCore | null, props: TradeChartProps) {
+  useEffect(
+    () => core?.setDrawings(props.drawings ?? []),
+    [core, props.drawings],
+  );
+  useEffect(
+    () => core?.setSelectedDrawing(props.selectedDrawingId ?? null),
+    [core, props.selectedDrawingId],
+  );
+  useEffect(() => core?.setTool(props.tool ?? 'cursor'), [core, props.tool]);
 }

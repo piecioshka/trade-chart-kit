@@ -19,6 +19,7 @@ import {
 // The demo stands in for a consumer, which imports the stylesheet itself.
 import '../src/styles.css';
 import { ActionsGroup, type ChartStatus } from './actions';
+import { DrawingsGroup, useDrawings } from './drawings';
 import {
   LAST_TIME,
   STEP,
@@ -150,14 +151,16 @@ function useAlerts() {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const counter = useRef(0);
-  const handlers = useMemo(
-    () => ({
-      onAlertPlus: ({ price }: { price: number }) => {
-        counter.current += 1;
-        const id = `alert-${counter.current}`;
-        setEditing(false);
-        setAlerts((previous) => [...previous, { id, price }]);
-      },
+  const handlers = useMemo(() => {
+    const add = (price: number) => {
+      counter.current += 1;
+      const id = `alert-${counter.current}`;
+      setEditing(false);
+      setAlerts((previous) => [...previous, { id, price }]);
+    };
+    return {
+      onAlertPlus: ({ price }: { price: number }) => add(price),
+      onAlertAdd: (price: number) => add(price),
       onAlertMove: (id: string, price: number) => {
         setEditing(false);
         setAlerts((previous) =>
@@ -173,9 +176,8 @@ function useAlerts() {
         setSelected(id);
       },
       onAlertEdit: () => setEditing(true),
-    }),
-    [],
-  );
+    };
+  }, []);
   return { alerts, selected, editing, handlers };
 }
 
@@ -288,6 +290,7 @@ function Playground() {
   const data = useCandles(settings.timeframe);
   const bridge = useCoreBridge();
   const alerts = useAlerts();
+  const drawings = useDrawings();
   const [mounted, setMounted] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { candles } = data;
@@ -307,6 +310,7 @@ function Playground() {
     t: switchTheme,
     r: () => bridge.core()?.resetView(),
     l: () => bridge.core()?.scrollToLatest(),
+    enter: () => bridge.core()?.finishPending(),
   });
 
   return (
@@ -334,10 +338,14 @@ function Playground() {
               priceVisible={settings.priceVisible}
               alerts={alerts.alerts}
               selectedAlertId={alerts.selected}
+              drawings={drawings.drawings}
+              selectedDrawingId={drawings.selected}
+              tool={drawings.tool}
               legend={settings.legend ? LEGEND : false}
               layers={bridge.layers}
               {...bridge.events}
               {...alerts.handlers}
+              {...drawings.handlers}
             />
           )}
         </section>
@@ -392,6 +400,13 @@ function Playground() {
             ))}
             {alerts.editing && <span>Editing alert</span>}
           </p>
+          <DrawingsGroup
+            tool={drawings.tool}
+            count={drawings.drawings.length}
+            selected={drawings.selected}
+            editing={drawings.editing}
+            onTool={drawings.setTool}
+          />
           <DisplayGroup settings={settings} update={update} />
         </aside>
       </main>

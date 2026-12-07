@@ -169,3 +169,250 @@ test('draws nothing and finds nothing while the feature is off', async ({
     ).toBeNull();
   }
 });
+
+declare global {
+  interface Window {
+    /** The chart container held across an unmount. */
+    __measureHost?: HTMLElement;
+  }
+}
+
+/** The main pane in client coordinates. */
+interface Plot {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+async function plotArea(page: Page): Promise<Plot> {
+  await nextFrames(page);
+  return page.evaluate(() => {
+    const kit = window.__kit;
+    if (!kit) throw new Error('the core is not exposed');
+    const { chart } = kit.extensions;
+    const box = chart.chartElement().getBoundingClientRect();
+    return {
+      left: box.left + chart.priceScale('left').width(),
+      top: box.top,
+      width: chart.timeScale().width(),
+      height: chart.panes()[0]?.getHeight() ?? 0,
+    };
+  });
+}
+
+const drawingsStatus = (page: Page) => page.locator('.drawings-status');
+const alertsStatus = (page: Page) => page.locator('.alerts-status');
+
+async function openDrawings(page: Page, alerts = false): Promise<Plot> {
+  await openDemo(page);
+  await page.getByLabel('Drawings').check();
+  if (alerts) await page.getByLabel('Price alerts').check();
+  return plotArea(page);
+}
+
+const chooseTool = (page: Page, tool: string) =>
+  page.getByLabel('Tool').selectOption(tool);
+
+/** The drawing id at client coordinates, through the core's hit test. */
+async function drawingAtClient(
+  page: Page,
+  plot: Plot,
+  x: number,
+  y: number,
+): Promise<string | null | undefined> {
+  await nextFrames(page);
+  return page.evaluate(({ px, py }) => window.__kit?.drawingAt(px, py), {
+    px: x - plot.left,
+    py: y - plot.top,
+  });
+}
+
+async function placeTrend(page: Page, plot: Plot): Promise<void> {
+  await chooseTool(page, 'trend');
+  await page.mouse.click(plot.left + 200, plot.top + 100);
+  await page.mouse.click(plot.left + 400, plot.top + 160);
+  await expect(drawingsStatus(page)).toContainText('Drawings: 1');
+}
+
+test('two clicks with the trend tool place a trend line', async ({ page }) => {
+  const errors = collectErrors(page);
+  const plot = await openDrawings(page);
+  await placeTrend(page, plot);
+  const kinds = await page.evaluate(() =>
+    window.__drawings?.map(({ kind, points }) => [kind, points.length]),
+  );
+  expect(kinds).toEqual([['trend', 2]]);
+  // Hit testing is for the cursor: a drawing tool's click places a point instead.
+  await chooseTool(page, 'cursor');
+  expect(
+    await drawingAtClient(page, plot, plot.left + 300, plot.top + 130),
+  ).toBe('drawing-1');
+  expect(errors).toEqual([]);
+});
+
+test('Enter ends a path', async ({ page }) => {
+  const plot = await openDrawings(page);
+  await chooseTool(page, 'path');
+  await page.mouse.click(plot.left + 150, plot.top + 100);
+  await page.mouse.click(plot.left + 250, plot.top + 180);
+  await page.mouse.click(plot.left + 350, plot.top + 120);
+  await expect(drawingsStatus(page)).toContainText('Drawings: 0');
+  await page.keyboard.press('Enter');
+  await expect(drawingsStatus(page)).toContainText('Drawings: 1');
+  const kinds = await page.evaluate(() =>
+    window.__drawings?.map(({ kind, points }) => [kind, points.length]),
+  );
+  expect(kinds).toEqual([['path', 3]]);
+});
+
+test('one click with the long tool places a long position', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page);
+  await chooseTool(page, 'long');
+  await page.mouse.click(plot.left + 300, plot.top + plot.height / 2);
+  await expect(drawingsStatus(page)).toContainText('Drawings: 1');
+  const kinds = await page.evaluate(() =>
+    window.__drawings?.map(({ kind }) => kind),
+  );
+  expect(kinds).toEqual(['long']);
+});
+
+test('a selected drawing keeps a dragged handle where it was dropped', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page);
+  await placeTrend(page, plot);
+  await chooseTool(page, 'cursor');
+  await page.mouse.click(plot.left + 300, plot.top + 130);
+  await expect(drawingsStatus(page)).toContainText('Selected: drawing-1');
+  const moves = await page.evaluate(() => window.__drawingMoves ?? 0);
+  await page.mouse.move(plot.left + 200, plot.top + 100);
+  await page.mouse.down();
+  await page.mouse.move(plot.left + 240, plot.top + 220, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.evaluate(() => window.__drawingMoves ?? 0))
+    .toBe(moves + 1);
+  const { price, expected } = await page.evaluate(() => {
+    const kit = window.__kit;
+    return {
+      price: window.__drawings?.[0]?.points[0]?.price ?? Number.NaN,
+      expected:
+        kit?.extensions.priceSeries().coordinateToPrice(220) ?? Number.NaN,
+    };
+  });
+  expect(Math.abs(price - expected)).toBeLessThan(Math.abs(expected) * 0.01);
+  expect(
+    await drawingAtClient(page, plot, plot.left + 240, plot.top + 220),
+  ).toBe('drawing-1');
+  await expect(drawingsStatus(page)).toContainText('Selected: drawing-1');
+});
+
+test('a double-click on a drawing reports an edit and keeps the view', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page);
+  await placeTrend(page, plot);
+  await chooseTool(page, 'cursor');
+  await page.evaluate(() => {
+    const scale = window.__kit?.extensions.chart.timeScale();
+    const range = scale?.getVisibleLogicalRange();
+    if (scale && range)
+      scale.setVisibleLogicalRange({ from: range.from + 20, to: range.to });
+  });
+  const range = async () => {
+    await nextFrames(page);
+    return page.evaluate(() => {
+      const value = window.__kit?.extensions.chart
+        .timeScale()
+        .getVisibleLogicalRange();
+      return value ? [value.from, value.to] : null;
+    });
+  };
+  // The zoom moved the line: find it again through the hit test.
+  const before = await range();
+  const x = plot.left + 300;
+  let y = plot.top;
+  while (
+    y < plot.top + plot.height &&
+    (await drawingAtClient(page, plot, x, y)) !== 'drawing-1'
+  )
+    y += 4;
+  await page.mouse.dblclick(x, y);
+  await expect(drawingsStatus(page)).toContainText('Editing drawing-1');
+  expect(await range()).toEqual(before);
+});
+
+/** Adds an alert with the alert tool in the middle of the pane; returns its line's y. */
+async function addAlertWithTool(page: Page, plot: Plot): Promise<number> {
+  const y = plot.top + plot.height / 2;
+  await chooseTool(page, 'alert');
+  await page.mouse.click(plot.left + 300, y);
+  await expect(alertsStatus(page)).toContainText('Alerts: 1');
+  await expect(drawingsStatus(page)).toContainText('Drawings: 0');
+  return y;
+}
+
+const alertPrice = (page: Page) =>
+  page.locator('.alerts-status__price').first().innerText();
+
+test('the alert tool adds an alert', async ({ page }) => {
+  const plot = await openDrawings(page, true);
+  await addAlertWithTool(page, plot);
+});
+
+test('a Shift measure fixed on an alert line leaves the alert', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page, true);
+  const y = await addAlertWithTool(page, plot);
+  const price = await alertPrice(page);
+  await chooseTool(page, 'cursor');
+  const host = page.locator('.trade-chart');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(plot.left + 150, y - 80);
+  await page.keyboard.up('Shift');
+  await expect(host).toHaveAttribute('data-measure', 'following');
+  await page.mouse.move(plot.left + 350, y, { steps: 5 });
+  await page.mouse.click(plot.left + 350, y);
+  await expect(host).toHaveAttribute('data-measure', 'fixed');
+  await expect(alertsStatus(page)).toContainText('Alerts: 1');
+  expect(await alertPrice(page)).toBe(price);
+  await expect(alertsStatus(page)).not.toContainText('Editing alert');
+});
+
+test('a trend tool click on an alert line places a point', async ({ page }) => {
+  const plot = await openDrawings(page, true);
+  const y = await addAlertWithTool(page, plot);
+  const price = await alertPrice(page);
+  await chooseTool(page, 'trend');
+  await page.mouse.click(plot.left + 200, y);
+  await page.mouse.click(plot.left + 400, y - 60);
+  await expect(drawingsStatus(page)).toContainText('Drawings: 1');
+  await expect(alertsStatus(page)).toContainText('Alerts: 1');
+  expect(await alertPrice(page)).toBe(price);
+});
+
+test('unmounting during a measure leaves no measure on the container', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page);
+  const host = page.locator('.trade-chart');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(plot.left + 200, plot.top + 100);
+  await page.keyboard.up('Shift');
+  await page.mouse.move(plot.left + 300, plot.top + 160, { steps: 5 });
+  await expect(host).toHaveAttribute('data-measure', 'following');
+  await page.evaluate(() => {
+    window.__measureHost = window.__kit?.extensions.container;
+  });
+  await page.getByRole('button', { name: 'Unmount' }).click();
+  await expect(page.locator('.tv-lightweight-charts')).toHaveCount(0);
+  const measure = await page.evaluate(() => ({
+    held: window.__measureHost !== undefined,
+    value: window.__measureHost?.getAttribute('data-measure') ?? null,
+  }));
+  expect(measure).toEqual({ held: true, value: null });
+});
