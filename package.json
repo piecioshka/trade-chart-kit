@@ -3,7 +3,7 @@
   "type": "module",
   "name": "trade-chart-kit",
   "description": "One candlestick chart for every trading app: a ready trading chart as a React component",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "license": "MIT",
   "author": {
     "name": "Piotr Kowalski",
