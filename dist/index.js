@@ -4063,9 +4063,9 @@ var Q = class {
 		this.items = [];
 	}
 }, ba = {
-	priceAlerts: 1,
-	drawings: 2,
-	footprint: 3
+	footprint: 1,
+	priceAlerts: 2,
+	drawings: 3
 }, xa = class {
 	items = [];
 	series = null;

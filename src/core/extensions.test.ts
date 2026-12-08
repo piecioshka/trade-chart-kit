@@ -7,7 +7,10 @@ import {
   once,
 } from './extensions';
 
-const newPrimitive = (): ISeriesPrimitive<Time> => ({});
+/** A primitive `toEqual` tells apart from every other one: functions compare by identity. */
+const newPrimitive = (): ISeriesPrimitive<Time> => ({
+  updateAllViews: () => undefined,
+});
 
 const host = () => ({
   attachPrimitive: vi.fn<(item: ISeriesPrimitive<Time>) => void>(),
@@ -90,7 +93,7 @@ describe('PrimitiveRegistry ranks', () => {
     expect(series.order).toEqual([low, high, unranked]);
   });
 
-  it('draws the footprint over the drawings, the drawings over the alerts, whatever the order', () => {
+  it('draws the drawings over the alerts, the alerts over the footprint, whatever the order', () => {
     const registry = new PrimitiveRegistry();
     const series = listing();
     registry.moveTo(series);
@@ -98,11 +101,11 @@ describe('PrimitiveRegistry ranks', () => {
     const drawings = newPrimitive();
     const alerts = newPrimitive();
     const unranked = newPrimitive();
-    registry.attach(footprint, PRIMITIVE_RANK.footprint);
+    registry.attach(drawings, PRIMITIVE_RANK.drawings);
     registry.attach(unranked);
     registry.attach(alerts, PRIMITIVE_RANK.priceAlerts);
-    registry.attach(drawings, PRIMITIVE_RANK.drawings);
-    expect(series.order).toEqual([alerts, drawings, footprint, unranked]);
+    registry.attach(footprint, PRIMITIVE_RANK.footprint);
+    expect(series.order).toEqual([footprint, alerts, drawings, unranked]);
   });
 
   it('keeps the rank order on the next series', () => {

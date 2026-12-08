@@ -42,14 +42,14 @@ export interface PrimitiveHost {
 
 /**
  * Where the core's own features sit among the primitives on the price series, bottom first.
- * Price alerts come first, the drawings over them, the footprint over both (its bars cover
- * what lies in them, as the host's unranked footprint did). A host's primitives have no rank
- * and stay above all of them.
+ * The footprint comes first, price alerts over it and the drawings over both, so alert lines and
+ * drawings read over the footprint cells. A host's primitives have no rank and stay above all
+ * of them.
  */
 export const PRIMITIVE_RANK = {
-  priceAlerts: 1,
-  drawings: 2,
-  footprint: 3,
+  footprint: 1,
+  priceAlerts: 2,
+  drawings: 3,
 } as const;
 
 interface RankedPrimitive {

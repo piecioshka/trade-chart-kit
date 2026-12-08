@@ -243,7 +243,7 @@ export function CompareChart(props: {
 
 ### Footprint
 
-Turn on `features.footprint`, give the chart the bars with their trades by price and set `chartType` to `footprint`. Each bar shows a row per price: the volume sold × bought, a bar as long as the row's volume tinted by the side that traded more, the busiest row outlined and the bar's delta underneath. Bars you give no trades for keep their plain candles. The chart widens its bars to 90 px while the type is on and brings the old spacing back when you leave it; with the feature off nothing of this runs.
+Turn on `features.footprint`, give the chart the bars with their trades by price and set `chartType` to `footprint`. Each bar shows a row per price: the volume sold × bought, a bar as long as the row's volume tinted by the side that traded more, the busiest row outlined and the bar's delta underneath. Bars you give no trades for keep their plain candles. The chart widens its bars to 90 px while the type is on and brings the old spacing back when you leave it; with the feature off nothing of this runs. The footprint draws under the price alerts and the drawings, so their lines stay readable over the cells.
 
 ```tsx
 import { TradeChart, type Candle, type FootprintBar } from 'trade-chart-kit';

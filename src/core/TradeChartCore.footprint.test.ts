@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { fromPartial } from '@total-typescript/shoehorn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UserPriceAlerts } from '../alerts/plugin/user-price-alerts';
+import { DrawingsPrimitive } from '../drawings/DrawingsPrimitive';
 import { FOOTPRINT_SPACING } from '../footprint/footprintFeature';
 import { FootprintPrimitive } from '../footprint/FootprintPrimitive';
 import { CHART_PALETTES } from '../palette';
@@ -91,6 +93,57 @@ function spyOnSpacing(core: TradeChartCore): number[] {
   });
   return asked;
 }
+
+/** Reads the kinds of the primitives attached to the price series from now on, bottom first. */
+function trackLayers(core: TradeChartCore): () => string[] {
+  const order: unknown[] = [];
+  const series = core.extensions.priceSeries();
+  const attach = series.attachPrimitive.bind(series);
+  const detach = series.detachPrimitive.bind(series);
+  vi.spyOn(series, 'attachPrimitive').mockImplementation((primitive) => {
+    order.push(primitive);
+    attach(primitive);
+  });
+  vi.spyOn(series, 'detachPrimitive').mockImplementation((primitive) => {
+    order.splice(order.indexOf(primitive), 1);
+    detach(primitive);
+  });
+  return () => order.map(kind);
+}
+
+function kind(primitive: unknown): string {
+  if (primitive instanceof FootprintPrimitive) return 'footprint';
+  if (primitive instanceof UserPriceAlerts) return 'alerts';
+  if (primitive instanceof DrawingsPrimitive) return 'drawings';
+  return 'other';
+}
+
+describe('TradeChartCore layers', () => {
+  const orders: [string, Partial<CoreFeatures>[]][] = [
+    [
+      'footprint first',
+      [{ footprint: true }, { priceAlerts: true }, { drawings: true }],
+    ],
+    [
+      'footprint last',
+      [{ drawings: true }, { priceAlerts: true }, { footprint: true }],
+    ],
+    [
+      'footprint between',
+      [{ priceAlerts: true }, { footprint: true }, { drawings: true }],
+    ],
+  ];
+
+  it.each(orders)(
+    'puts the footprint under the alerts and the drawings (%s)',
+    (_, steps) => {
+      const core = setUp({});
+      const layers = trackLayers(core);
+      steps.forEach((step) => core.setFeatures(step));
+      expect(layers()).toEqual(['footprint', 'alerts', 'drawings']);
+    },
+  );
+});
 
 describe('TradeChartCore footprint', () => {
   it('leaves the bar spacing alone while the feature is off', () => {
