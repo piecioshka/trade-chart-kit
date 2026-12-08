@@ -149,7 +149,8 @@ function labelProps(props: TradeChartProps) {
 /**
  * Hides the canvases from assistive technology, those added later too; no-op without a label.
  * Once the label goes or the chart unmounts, each canvas gets back the `aria-hidden` it had
- * before (none for most).
+ * before (none for most). A change the host makes to a canvas's `aria-hidden` while the label
+ * is on is not tracked: the value from before the label wins on cleanup.
  */
 function useHiddenCanvases(
   ref: RefObject<HTMLElement | null>,
