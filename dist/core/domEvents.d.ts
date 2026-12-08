@@ -13,8 +13,12 @@ export interface DomEventsOptions {
     /** An extension took a press: the chart must not pan or zoom until it ends. */
     lockInput(locked: boolean): void;
     pointerLeft(): void;
-    /** A press ended; the price scale may have been dragged off auto. */
-    pointerUp(): void;
+    /**
+     * The price scale may have changed: a press ended (a drag takes it off auto) or a double-click
+     * landed (the library resets it). Called again one frame after a press, because the library
+     * reacts to the `mouseup` and `touchend` that follow the `pointerup`.
+     */
+    scaleInput(): void;
 }
 /**
  * Listens to the DOM for the core. Every listener first runs the extensions' handlers in

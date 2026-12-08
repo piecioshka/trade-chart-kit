@@ -717,7 +717,7 @@ export class TradeChartCore {
       },
       lockInput: (locked) => this.lockInput(locked),
       pointerLeft: () => this.events.onCrosshairTime?.(null),
-      pointerUp: () => this.reportAutoScale(),
+      scaleInput: () => this.reportAutoScale(),
     });
   }
 

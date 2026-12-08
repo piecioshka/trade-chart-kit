@@ -226,7 +226,7 @@ function listenLikeCore(
     lockInput: (locked) =>
       chart.applyOptions({ handleScroll: !locked, handleScale: !locked }),
     pointerLeft: () => undefined,
-    pointerUp: () => undefined,
+    scaleInput: () => undefined,
   });
   listeners.push(listener);
   return listener;

@@ -195,7 +195,7 @@ function listenLikeCore(env: Env) {
         handleScale: !locked,
       }),
     pointerLeft: () => undefined,
-    pointerUp: () => undefined,
+    scaleInput: () => undefined,
   });
   listeners.push(listener);
   env.release = listener.release;

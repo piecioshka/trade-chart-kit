@@ -34,7 +34,7 @@ function setUp() {
     coreWheel: () => undefined,
     lockInput,
     pointerLeft: () => undefined,
-    pointerUp: () => undefined,
+    scaleInput: () => undefined,
   });
   stop = listening.stop;
   container.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

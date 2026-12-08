@@ -4154,35 +4154,41 @@ function ba(e, t = {}) {
 }
 // src/core/domEvents.ts
 function xa(e) {
-	let { container: t, pointer: n } = e, r = t.ownerDocument, i = r.defaultView, a = !1, o = !1, s = () => {
+	let { container: t, pointer: n } = e, r = t.ownerDocument, i = r.defaultView, a = !1, o = !1, s = null, c = () => {
 		a = !1, o && (o = !1, e.lockInput(!1));
-	}, c = (t, r) => n[t].count() > 0 && n[t].handled(e.hit(r)), l = (t) => {
-		a = !0, c("down", t) && (o = !0, e.lockInput(!0));
-	}, u = (n) => {
+	}, l = (t, r) => n[t].count() > 0 && n[t].handled(e.hit(r)), u = (t) => {
+		a = !0, l("down", t) && (o = !0, e.lockInput(!0));
+	}, d = (n) => {
 		let r = n.target instanceof Node && t.contains(n.target);
-		(a || r) && (a = !1, c("up", n), o && e.lockInput(!1), o = !1, e.pointerUp());
-	}, d = (t) => {
+		(a || r) && (a = !1, l("up", n), o && e.lockInput(!1), o = !1, e.scaleInput(), s === null && i && (s = i.requestAnimationFrame(() => {
+			s = null, e.scaleInput();
+		})));
+	}, f = (t) => {
+		l("dblclick", t), e.scaleInput();
+	}, p = (t) => {
 		e.wheel.handled(t) || e.coreWheel(t);
-	}, f = (n) => {
+	}, m = (n) => {
 		(t.contains(r.activeElement) || t.matches(":hover")) && e.key.handled(n);
-	}, p = [
-		Q(t, "pointerdown", l, !0),
-		Sa(r, "pointerup", u),
-		Sa(r, "pointercancel", s),
-		...i ? [Ca(i, "blur", s)] : [],
-		Q(t, "pointermove", (e) => c("move", e)),
+	}, h = [
+		Q(t, "pointerdown", u, !0),
+		Sa(r, "pointerup", d),
+		Sa(r, "pointercancel", c),
+		...i ? [Ca(i, "blur", c)] : [],
+		Q(t, "pointermove", (e) => l("move", e)),
 		Q(t, "pointerleave", () => e.pointerLeft()),
-		Q(t, "click", (e) => c("click", e)),
-		Q(t, "dblclick", (e) => c("dblclick", e)),
-		Sa(r, "keydown", f),
-		Q(t, "wheel", d, {
+		Q(t, "click", (e) => l("click", e)),
+		Q(t, "dblclick", f),
+		Sa(r, "keydown", m),
+		Q(t, "wheel", p, {
 			capture: !0,
 			passive: !1
 		})
 	];
 	return {
-		stop: () => p.forEach((e) => e()),
-		release: s
+		stop: () => {
+			h.forEach((e) => e()), s !== null && i?.cancelAnimationFrame(s), s = null;
+		},
+		release: c
 	};
 }
 function Q(e, t, n, r) {
@@ -4670,7 +4676,7 @@ var wa = class {
 			},
 			lockInput: (e) => this.lockInput(e),
 			pointerLeft: () => this.events.onCrosshairTime?.(null),
-			pointerUp: () => this.reportAutoScale()
+			scaleInput: () => this.reportAutoScale()
 		});
 	}
 	lockInput(e) {

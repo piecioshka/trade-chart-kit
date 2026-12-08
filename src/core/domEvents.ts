@@ -15,8 +15,12 @@ export interface DomEventsOptions {
   /** An extension took a press: the chart must not pan or zoom until it ends. */
   lockInput(locked: boolean): void;
   pointerLeft(): void;
-  /** A press ended; the price scale may have been dragged off auto. */
-  pointerUp(): void;
+  /**
+   * The price scale may have changed: a press ended (a drag takes it off auto) or a double-click
+   * landed (the library resets it). Called again one frame after a press, because the library
+   * reacts to the `mouseup` and `touchend` that follow the `pointerup`.
+   */
+  scaleInput(): void;
 }
 
 /**
@@ -33,6 +37,7 @@ export function listenDom(options: DomEventsOptions): {
   const win = doc.defaultView;
   let pressed = false;
   let locked = false;
+  let frame: number | null = null;
 
   // A cancelled press, a lost focus or the extension itself: no `pointerup` may ever come.
   const release = (): void => {
@@ -60,7 +65,16 @@ export function listenDom(options: DomEventsOptions): {
     handled('up', event);
     if (locked) options.lockInput(false);
     locked = false;
-    options.pointerUp();
+    options.scaleInput();
+    if (frame !== null || !win) return;
+    frame = win.requestAnimationFrame(() => {
+      frame = null;
+      options.scaleInput();
+    });
+  };
+  const onDoubleClick = (event: MouseEvent): void => {
+    handled('dblclick', event);
+    options.scaleInput();
   };
   const onWheel = (event: WheelEvent): void => {
     if (!options.wheel.handled(event)) options.coreWheel(event);
@@ -80,13 +94,17 @@ export function listenDom(options: DomEventsOptions): {
     on(container, 'pointermove', (event) => handled('move', event)),
     on(container, 'pointerleave', () => options.pointerLeft()),
     on(container, 'click', (event) => handled('click', event)),
-    on(container, 'dblclick', (event) => handled('dblclick', event)),
+    on(container, 'dblclick', onDoubleClick),
     onDocument(doc, 'keydown', onKey),
     // Capture, so the zoom runs before the chart handles the wheel; not passive, to stop the page.
     on(container, 'wheel', onWheel, { capture: true, passive: false }),
   ];
   return {
-    stop: () => removers.forEach((remove) => remove()),
+    stop: () => {
+      removers.forEach((remove) => remove());
+      if (frame !== null) win?.cancelAnimationFrame(frame);
+      frame = null;
+    },
     release,
   };
 }
