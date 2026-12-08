@@ -45,7 +45,7 @@ One candlestick chart for every trading app, as a single React component.
 ## Install 📥
 
 ```bash
-npm i github:piecioshka/trade-chart-kit#v0.0.13
+npm i github:piecioshka/trade-chart-kit#v0.0.14
 ```
 
 ## Usage 🚀
@@ -277,7 +277,7 @@ export function FootprintChart(props: {
 - `MARGIN_UNIT_PX` (`6`) is the pixel width of one `display.marginRight` unit; the margin keeps this width at every zoom
 - `OPENING_BAR_SPACING` (`1.5`) is the pixels per bar of the opening view
 - `marginForBars(bars, barSpacing)` returns the `display.marginRight` that leaves `bars` blank candles at `barSpacing` (`bars * barSpacing / MARGIN_UNIT_PX`)
-- `WHEEL_HANDLE_SCALE` is the `handleScale` option to use with the kit's own wheel zoom: the library's wheel is off, pinch and axis drags stay on
+- `WHEEL_HANDLE_SCALE` is the `handleScale` option to use with the kit's own wheel zoom: the library's wheel is off, pinch and axis drags stay on. It is frozen and the library writes into the options it gets, so pass a copy: `handleScale: { ...WHEEL_HANDLE_SCALE }`
 
 ### Without React
 
