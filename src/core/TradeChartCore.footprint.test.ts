@@ -256,6 +256,32 @@ describe('TradeChartCore footprint', () => {
     expect(asked).toEqual([FOOTPRINT_SPACING, before]);
   });
 
+  it('keeps the wide bars of a chart created in the footprint type once candles arrive', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const options = {
+      palette: CHART_PALETTES.dark,
+      timeframeSeconds: 60,
+      precision: 2,
+      features: { footprint: true },
+    };
+    const plain = new TradeChartCore(container, options);
+    cores.push(plain);
+    const opening = plain.extensions.chart.timeScale().options().barSpacing;
+    const core = new TradeChartCore(container, {
+      ...options,
+      chartType: 'footprint',
+    });
+    cores.push(core);
+    const asked = spyOnSpacing(core);
+    core.setCandles(bars);
+    expect(asked).toEqual([]);
+    core.setChartType('candles');
+    expect(asked).toEqual([opening]);
+    core.setChartType('footprint');
+    expect(asked).toEqual([opening, FOOTPRINT_SPACING]);
+  });
+
   it('detaches the primitive when the feature goes off in the footprint type', () => {
     const core = setUp({ footprint: true });
     core.setChartType('footprint');
