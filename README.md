@@ -196,6 +196,7 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 - The exported `ChartLegend` takes `parts` (`{ ohlc, change, volume }`, each default `true`) to leave parts out of its values row, as `LegendValues` does
 - The values row and the volume row leave out the volume while `features.volume` is off, and the row drops out of the expand button's count; `legend.extra` returning `false`, `null`, `undefined` or `''` adds no element
 - Since v0.0.14 every legend class carries the package prefix: `.legend` is `.trade-chart-legend`, `.legend__ohlc` is `.trade-chart-legend__ohlc`, and so on for every `.legend__*` class; update host stylesheets and selectors that target the old names
+- The legend colors come from CSS variables the host sets on `.trade-chart-host` or any ancestor: `--fg`, `--fg-muted`, `--up`, `--down`, `--border` and `--bg`; the stylesheet only reads them, with fallbacks, and never sets them itself
 
 ### Compare
 
