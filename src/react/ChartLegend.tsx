@@ -131,10 +131,12 @@ function Title(props: { title?: string; instrument?: string }) {
   );
 }
 
-/** The host's node after the values; nothing for `undefined`, `null` or a boolean. */
+/** The host's node after the values; nothing for `undefined`, `null`, `''` or a boolean. */
 function Extra(props: { children: ReactNode }) {
   const { children } = props;
-  if (children === undefined || children === null) return null;
+  if (children === undefined || children === null || children === '') {
+    return null;
+  }
   if (typeof children === 'boolean') return null;
   return <div className="trade-chart-legend__extra">{children}</div>;
 }

@@ -13,7 +13,7 @@ One candlestick chart for every trading app, as a single React component.
 - 📜 Endless history _(a callback fires when the view nears the oldest bar, so you load more)_
 - 🖱️ TradingView-style wheel zoom _(on by default; plain wheel keeps the newest bar in place, Cmd/Ctrl + wheel zooms around the cursor, Shift + wheel pans)_
 - ↕️ Wheel over the price axis stretches or squeezes the prices _(auto scale turns off and comes back with one call)_
-- 🌍 Time zone aware time axis _(any IANA zone through the `timeZone` prop, the browser's by default; daily and longer bars are labeled in UTC, so a daily bar shows its own day in every zone; weekdays and months in your own language)_
+- 🌍 Time zone aware time axis _(any IANA zone through the `timeZone` prop, the browser's by default; daily and longer bars are labeled in UTC, so a daily bar shows its own UTC day in every zone, provided the source stamps each bar within its own UTC day (00:00 UTC or any time that day); weekdays and months in your own language)_
 - 🗓️ Session breaks and shaded weekends _(both on by default; break lines at midnight of the chart's zone, weekend shading at 8% opacity, adjustable, and weekend bars can also be left out of the time axis)_
 - 🎯 High and low lines _(on by default; over the visible bars or all of them, own color, width and dash)_
 - ⏱️ Bar countdown on the price axis _(on by default; time left until the bar closes)_
@@ -189,11 +189,12 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 - `legend.volume` is `off`, `on` or `hidden` (the row stays, with the eye pressed), with `onVolumeToggle`, `onVolumeEdit` and `onVolumeRemove`; `legend.showIndicatorParams` switches between `fullName` and `name`; `legend.collapsed` with `onLegendCollapse` keeps the fold state in the host
 - `texts.legend.show`, `hide`, `settings` and `remove` label the buttons as `"<text>: <fullName>"`
 - `onIndicatorsUpdate(kind)` reports each redraw (`full`, `bar` or `tick`), and the core from `onReady` has `refreshIndicators(ids)` (compute these again after data of yours changed) and `indicatorOutputs()` (for an export)
-- `legend.extra(time)` returns a node (a badge, say) shown after the values row, in `.trade-chart-legend__extra`; `time` is the time of the bar the legend shows (under the pointer, else the newest), null only without bars
+- `legend.extra(time)` returns a node (a badge, say) shown after the values row, in `.trade-chart-legend__extra`; `time` is the raw time of the bar the legend shows (on daily and longer bars format it in UTC to match the axis) (under the pointer, else the newest), null only without bars
 - `ariaLabel` gives the chart's holder a `group` role and that name, `ariaDescribedBy` the id of the host's own text summary; the canvases are then hidden from screen readers, those added later too. Without `ariaLabel` the markup stays as it was
+- The core's `exportColumns()` writes the time column in UTC for daily and longer bars, and in the chart's zone for shorter ones
 - A host with its own legend composes the exported `LegendRow` and `PaneHeader`
 - The exported `ChartLegend` takes `parts` (`{ ohlc, change, volume }`, each default `true`) to leave parts out of its values row, as `LegendValues` does
-- The values row and the volume row leave out the volume while `features.volume` is off, and the row drops out of the expand button's count; `legend.extra` returning `false`, `null` or `undefined` adds no element
+- The values row and the volume row leave out the volume while `features.volume` is off, and the row drops out of the expand button's count; `legend.extra` returning `false`, `null`, `undefined` or `''` adds no element
 - Since v0.0.14 every legend class carries the package prefix: `.legend` is `.trade-chart-legend`, `.legend__ohlc` is `.trade-chart-legend__ohlc`, and so on for every `.legend__*` class; update host stylesheets and selectors that target the old names
 
 ### Compare

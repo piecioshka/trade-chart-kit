@@ -335,7 +335,7 @@ describe('TradeChart legend.extra', () => {
     ).toBe(true);
   });
 
-  it.each([false, null, undefined])(
+  it.each([false, null, undefined, ''])(
     'adds no element when extra returns %s',
     (value) => {
       const { container } = render(

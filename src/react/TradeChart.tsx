@@ -41,7 +41,7 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
   precision: number;
   /** Default `dark`. */
   theme?: 'light' | 'dark' | ChartPalette;
-  /** IANA name; default the zone of the browser. Daily and longer bars are labeled in UTC. */
+  /** IANA name; default the zone of the browser. Daily and longer bars are labeled in UTC, which assumes each bar's time falls within its own UTC day; a source that stamps daily bars at local midnight east of UTC shows every date one day early. */
   timeZone?: string;
   chartType?: ChartType;
   display?: Partial<ChartDisplay>;

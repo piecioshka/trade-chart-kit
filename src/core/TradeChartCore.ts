@@ -721,7 +721,7 @@ export class TradeChartCore {
 
   /** An extension holds a press: no panning or zooming until it ends. */
   private lockInput(locked: boolean): void {
-    const handleScale = this.wheel ? HANDLE_SCALE : true;
+    const handleScale = this.wheel ? { ...HANDLE_SCALE } : true;
     this.chart.applyOptions({
       handleScroll: !locked,
       handleScale: locked ? false : handleScale,

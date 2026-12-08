@@ -45,6 +45,7 @@ describe('trade-chart-kit', () => {
     expect(kit.MARGIN_UNIT_PX).toBe(6);
     expect(kit.OPENING_BAR_SPACING).toBe(1.5);
     expect(kit.WHEEL_HANDLE_SCALE.mouseWheel).toBe(false);
+    expect(Object.isFrozen(kit.WHEEL_HANDLE_SCALE)).toBe(true);
     expect(kit.marginForBars(5, 1.5)).toBe((5 * 1.5) / 6);
   });
 

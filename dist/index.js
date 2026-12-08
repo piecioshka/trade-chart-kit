@@ -1820,12 +1820,12 @@ function Pr(e, t) {
 	return `${n[Nr(e, r)] ?? ""} ${(i < Tr ? ve : _e)(e, r)}`.trim();
 }
 // src/core/wheelControl.ts
-var Fr = {
+var Fr = Object.freeze({
 	mouseWheel: !1,
 	pinch: !0,
 	axisPressedMouseMove: !0,
 	axisDoubleClickReset: !0
-}, Ir = Fr, Lr = .8, Rr = (e) => ({
+}), Ir = Fr, Lr = .8, Rr = (e) => ({
 	from: e.from - .5,
 	to: e.to + .5
 }), zr = (e) => ({
@@ -1850,7 +1850,7 @@ function Vr(e, t, n) {
 function Hr(e, t) {
 	let n = e.chartElement(), r = e.timeScale(), i = new wt();
 	e.applyOptions({
-		handleScale: Ir,
+		handleScale: { ...Ir },
 		timeScale: { fixRightEdge: !1 }
 	});
 	let a = () => qt(t.lastIndex(), t.rightOffset()), o = null, s = () => o ?? r.getVisibleLogicalRange(), c = (e) => {
@@ -4673,7 +4673,7 @@ var ja = class {
 		});
 	}
 	lockInput(e) {
-		let t = !this.wheel || Ir;
+		let t = !this.wheel || { ...Ir };
 		this.chart.applyOptions({
 			handleScroll: !e,
 			handleScale: !e && t
@@ -5088,7 +5088,7 @@ function no(e) {
 }
 function ro(e) {
 	let { children: t } = e;
-	return t == null || typeof t == "boolean" ? null : /* @__PURE__ */ _("div", {
+	return t == null || t === "" || typeof t == "boolean" ? null : /* @__PURE__ */ _("div", {
 		className: "trade-chart-legend__extra",
 		children: t
 	});
