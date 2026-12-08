@@ -24,6 +24,8 @@ export interface ChartLegendProps {
   rowCount?: number;
   /** Shown after the values row while the legend is expanded. */
   extra?: ReactNode;
+  /** Which parts of the values row show; default all. */
+  parts?: LegendParts;
 }
 
 /** Which parts of the values row show, like the usual legend settings. */
@@ -62,13 +64,16 @@ function Price(props: {
   );
 }
 
-/** The `.legend__ohlc` row; without a bar every value is a placeholder. */
+/** The `.trade-chart-legend__ohlc` row; without a bar every value is a placeholder. */
 function ValuesRow({ candle, precision, texts, parts }: RowProps) {
   // The change is close against open.
   const change = candle ? candle.close - candle.open : 0;
   const percent = candle?.open ? (change / candle.open) * 100 : 0;
   return (
-    <div className="legend__ohlc" data-direction={change >= 0 ? 'up' : 'down'}>
+    <div
+      className="trade-chart-legend__ohlc"
+      data-direction={change >= 0 ? 'up' : 'down'}
+    >
       {parts.ohlc && (
         <>
           <Price label={texts.open} value={candle?.open} digits={precision} />
@@ -115,19 +120,23 @@ export function LegendValues(props: LegendValuesProps) {
 function Title(props: { title?: string; instrument?: string }) {
   if (props.title === undefined && props.instrument === undefined) return null;
   return (
-    <div className="legend__title">
+    <div className="trade-chart-legend__title">
       {props.title !== undefined && <strong>{props.title}</strong>}
       {props.instrument !== undefined && (
-        <span className="legend__instrument">· {props.instrument}</span>
+        <span className="trade-chart-legend__instrument">
+          · {props.instrument}
+        </span>
       )}
     </div>
   );
 }
 
-/** The host's node after the values; nothing without one. */
+/** The host's node after the values; nothing for `undefined`, `null` or a boolean. */
 function Extra(props: { children: ReactNode }) {
-  if (props.children === undefined || props.children === null) return null;
-  return <div className="trade-chart-legend__extra">{props.children}</div>;
+  const { children } = props;
+  if (children === undefined || children === null) return null;
+  if (typeof children === 'boolean') return null;
+  return <div className="trade-chart-legend__extra">{children}</div>;
 }
 
 /**
@@ -142,21 +151,21 @@ export function ChartLegend(props: ChartLegendProps) {
   const label = collapsed ? expand : props.texts.collapse;
 
   return (
-    <div className="legend">
-      <div className="legend__head">
+    <div className="trade-chart-legend">
+      <div className="trade-chart-legend__head">
         <Title title={props.title} instrument={props.instrument} />
         {!collapsed && (
           <ValuesRow
             candle={props.info.candle ?? props.last}
             precision={props.precision}
             texts={props.texts}
-            parts={ALL_PARTS}
+            parts={{ ...ALL_PARTS, ...props.parts }}
           />
         )}
         {!collapsed && <Extra>{props.extra}</Extra>}
         <button
           type="button"
-          className="legend__collapse"
+          className="trade-chart-legend__collapse"
           aria-expanded={!collapsed}
           aria-label={label}
           title={label}

@@ -20,7 +20,7 @@ async function expectInLowerPane(page: Page, head: Locator): Promise<void> {
 const paneCount = (page: Page) =>
   page.evaluate(() => window.__kit?.extensions.chart.panes().length);
 
-const legend = (page: Page) => page.locator('.legend');
+const legend = (page: Page) => page.locator('.trade-chart-legend');
 
 test('a pane indicator gets a pane and a header, and the eye takes both away', async ({
   page,
@@ -44,7 +44,7 @@ test('a pane indicator gets a pane and a header, and the eye takes both away', a
   });
   await expect(eye).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    legend(page).locator('.legend__indicator-name[data-hidden]'),
+    legend(page).locator('.trade-chart-legend__indicator-name[data-hidden]'),
   ).toHaveText('Oscillator 14');
   await eye.click();
   await expect.poll(() => paneCount(page)).toBe(2);
@@ -76,10 +76,10 @@ test('the pane header shows its buttons while the pointer is over the pane', asy
 test('the legend values follow the crosshair', async ({ page }) => {
   await openDemo(page);
   await check(page, 'Indicators', 'Moving line');
-  const row = legend(page).locator('.legend__indicator', {
+  const row = legend(page).locator('.trade-chart-legend__indicator', {
     has: page.getByRole('button', { name: 'Moving line 20', exact: true }),
   });
-  const values = row.locator('.legend__values');
+  const values = row.locator('.trade-chart-legend__values');
   await expect(values).toHaveText(/^\d+\.\d{2}$/);
   await page.mouse.move(0, 0);
   const latest = await values.textContent();
@@ -139,12 +139,14 @@ test('a compared line reports its change to the legend and the host', async ({
   await check(page, 'Compare', 'Compared line');
   const row = page.getByTestId('compare-row');
   await expect(row).toContainText('Other');
-  await expect(row.locator('.legend__change')).toHaveText(/^[+-]\d+\.\d{2}%$/);
+  await expect(row.locator('.trade-chart-legend__change')).toHaveText(
+    /^[+-]\d+\.\d{2}%$/,
+  );
   await expect(page.locator('.indicators-status')).toContainText(
     /Compare change: -?\d+\.\d{2}%/,
   );
   await row.getByRole('button', { name: 'Hide: Other', exact: true }).click();
-  await expect(row.locator('.legend__change')).toHaveCount(0);
+  await expect(row.locator('.trade-chart-legend__change')).toHaveCount(0);
   await row.getByRole('button', { name: 'Remove: Other', exact: true }).click();
   await expect(row).toHaveCount(0);
 });
@@ -161,10 +163,14 @@ test('the volume row has three states and folds with the list', async ({
     legend(page).getByRole('button', { name: 'Show: Vol' }),
   ).toHaveAttribute('aria-pressed', 'true');
   await legend(page).getByRole('button', { name: 'Collapse legend' }).click();
-  await expect(legend(page).locator('.legend__indicator')).toHaveCount(0);
+  await expect(
+    legend(page).locator('.trade-chart-legend__indicator'),
+  ).toHaveCount(0);
   await legend(page).getByRole('button', { name: 'Expand legend (2)' }).click();
   await legend(page).getByRole('button', { name: 'Remove: Vol' }).click();
-  await expect(legend(page).locator('.legend__volume-name')).toHaveCount(0);
+  await expect(
+    legend(page).locator('.trade-chart-legend__volume-name'),
+  ).toHaveCount(0);
 });
 
 test('the pane header follows the indicators feature', async ({ page }) => {

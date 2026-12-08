@@ -30,7 +30,7 @@ const values = (props: Partial<Parameters<typeof LegendValues>[0]> = {}) =>
 
 describe('LegendValues', () => {
   it('renders the OHLC row like the reference legend', () => {
-    const row = values().querySelector('.legend__ohlc');
+    const row = values().querySelector('.trade-chart-legend__ohlc');
     expect(flat(row)).toBe('O80.00H81.00L79.50C80.50+0.63%Vol1.20K');
     expect(row?.getAttribute('data-direction')).toBe('up');
   });
@@ -59,7 +59,7 @@ describe('LegendValues', () => {
   it('marks a falling bar as down', () => {
     const row = values({
       candle: { ...CANDLE, close: 79 },
-    }).querySelector('.legend__ohlc');
+    }).querySelector('.trade-chart-legend__ohlc');
     expect(row?.getAttribute('data-direction')).toBe('down');
   });
 });

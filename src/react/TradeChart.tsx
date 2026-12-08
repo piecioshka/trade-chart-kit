@@ -145,7 +145,10 @@ function labelProps(props: TradeChartProps) {
   };
 }
 
-/** Hides the canvases from assistive technology, those added later too; no-op without a label. */
+/**
+ * Hides the canvases from assistive technology, those added later too; no-op without a label.
+ * Shows them again once the label goes or the chart unmounts.
+ */
 function useHiddenCanvases(
   ref: RefObject<HTMLElement | null>,
   labelled: boolean,
@@ -153,14 +156,18 @@ function useHiddenCanvases(
   useEffect(() => {
     const box = ref.current;
     if (!labelled || !box) return undefined;
-    const hide = (root: ParentNode) =>
-      root
-        .querySelectorAll('canvas')
-        .forEach((canvas) => canvas.setAttribute('aria-hidden', 'true'));
-    hide(box);
-    const observer = new MutationObserver(() => hide(box));
+    const canvases = () => box.querySelectorAll('canvas');
+    const hide = () =>
+      canvases().forEach((canvas) =>
+        canvas.setAttribute('aria-hidden', 'true'),
+      );
+    hide();
+    const observer = new MutationObserver(hide);
     observer.observe(box, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      canvases().forEach((canvas) => canvas.removeAttribute('aria-hidden'));
+    };
   }, [ref, labelled]);
 }
 
@@ -176,8 +183,8 @@ export function TradeChart(props: TradeChartProps) {
   useHiddenCanvases(containerRef, props.ariaLabel !== undefined);
   const indicators = useStableList(props.indicators ?? NO_INDICATORS);
   // The chart draws panes only while the feature is on, so only then do they get headers.
-  const drawn = props.features?.indicators ?? DEFAULT_FEATURES.indicators;
-  const inPanes = drawn ? inOwnPanes(indicators) : NO_INDICATORS;
+  const features = { ...DEFAULT_FEATURES, ...props.features };
+  const inPanes = features.indicators ? inOwnPanes(indicators) : NO_INDICATORS;
   const panes = usePaneBoxes(core, containerRef, indicators, inPanes.length);
   const texts = { ...DEFAULT_TEXTS.legend, ...props.texts?.legend };
   const collapsed = (legend && legend.collapsed) ?? ownCollapsed;
@@ -213,6 +220,7 @@ export function TradeChart(props: TradeChartProps) {
           compareChanges={compareChanges}
           collapsed={collapsed}
           onCollapse={toggleCollapsed}
+          volumeValue={features.volume}
         />
       )}
       <PaneHeads

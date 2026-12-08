@@ -192,6 +192,8 @@ export function IndicatorChart({ candles }: { candles: readonly Candle[] }) {
 - `legend.extra(time)` returns a node (a badge, say) shown after the values row, in `.trade-chart-legend__extra`; `time` is the time of the bar the legend shows (under the pointer, else the newest), null only without bars
 - `ariaLabel` gives the chart's holder a `group` role and that name, `ariaDescribedBy` the id of the host's own text summary; the canvases are then hidden from screen readers, those added later too. Without `ariaLabel` the markup stays as it was
 - A host with its own legend composes the exported `LegendRow` and `PaneHeader`
+- The values row leaves out the volume while `features.volume` is off; `legend.extra` returning `false`, `null` or `undefined` adds no element
+- Since v0.0.14 every legend class carries the package prefix: `.legend` is `.trade-chart-legend`, `.legend__ohlc` is `.trade-chart-legend__ohlc`, and so on for every `.legend__*` class; update host stylesheets and selectors that target the old names
 
 ### Compare
 

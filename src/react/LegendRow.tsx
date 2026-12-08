@@ -55,7 +55,7 @@ export function EyeButton(props: {
   return (
     <button
       type="button"
-      className="legend__action legend__eye"
+      className="trade-chart-legend__action trade-chart-legend__eye"
       aria-pressed={props.hidden}
       aria-label={`${text}: ${props.fullName}`}
       title={text}
@@ -77,7 +77,7 @@ export function ActionButton(props: {
   return (
     <button
       type="button"
-      className="legend__action"
+      className="trade-chart-legend__action"
       aria-label={`${props.text}: ${props.fullName}`}
       title={props.title}
       onClick={props.onClick}
@@ -100,7 +100,10 @@ function Name(props: LegendRowProps) {
   const hidden = props.hidden || undefined;
   if (!props.onEdit)
     return (
-      <span className="legend__indicator-label" data-hidden={hidden}>
+      <span
+        className="trade-chart-legend__indicator-label"
+        data-hidden={hidden}
+      >
         {text}
       </span>
     );
@@ -109,7 +112,11 @@ function Name(props: LegendRowProps) {
   return (
     <button
       type="button"
-      className={volume ? 'legend__volume-name' : 'legend__indicator-name'}
+      className={
+        volume
+          ? 'trade-chart-legend__volume-name'
+          : 'trade-chart-legend__indicator-name'
+      }
       data-hidden={hidden}
       // The volume row's name is not the bare word, which the host's menu may use.
       aria-label={volume ? title : props.fullName}
@@ -123,10 +130,12 @@ function Name(props: LegendRowProps) {
 
 function Values(props: LegendRowProps) {
   if (props.valueText !== undefined)
-    return <span className="legend__values">{props.valueText}</span>;
+    return (
+      <span className="trade-chart-legend__values">{props.valueText}</span>
+    );
   if (props.hidden || !props.showValues || !props.values?.length) return null;
   return (
-    <span className="legend__values">
+    <span className="trade-chart-legend__values">
       {formatValues(props.values, props.precision)}
     </span>
   );
@@ -135,7 +144,7 @@ function Values(props: LegendRowProps) {
 function Change({ change }: { change: number }) {
   return (
     <b
-      className="legend__values legend__change"
+      className="trade-chart-legend__values trade-chart-legend__change"
       data-direction={change >= 0 ? 'up' : 'down'}
     >
       {formatPercent(change)}
@@ -152,13 +161,15 @@ export function LegendRow(props: LegendRowProps) {
   return (
     <li
       className={
-        compare ? 'legend__indicator legend__compare' : 'legend__indicator'
+        compare
+          ? 'trade-chart-legend__indicator trade-chart-legend__compare'
+          : 'trade-chart-legend__indicator'
       }
       data-testid={compare ? 'compare-row' : undefined}
     >
       {props.color !== undefined && (
         <svg
-          className="legend__swatch"
+          className="trade-chart-legend__swatch"
           width="10"
           height="10"
           viewBox="0 0 10 10"

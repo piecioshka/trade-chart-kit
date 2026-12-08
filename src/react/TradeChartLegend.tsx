@@ -48,6 +48,8 @@ interface TradeChartLegendProps extends LegendRowEvents {
   compareChanges: Record<string, number>;
   collapsed: boolean;
   onCollapse(): void;
+  /** The volume value in the values row, off while the chart draws no volume. */
+  volumeValue: boolean;
 }
 
 /** Calls the handler with the argument, or gives nothing without a handler. */
@@ -58,7 +60,7 @@ function bind<T>(handler: ((arg: T) => void) | undefined, value: T) {
 function CompareRows(props: TradeChartLegendProps) {
   if (props.compare.length === 0) return null;
   return (
-    <ul className="legend__indicators legend__compares">
+    <ul className="trade-chart-legend__indicators trade-chart-legend__compares">
       {props.compare.map((entry) => (
         <LegendRow
           key={entry.key}
@@ -87,7 +89,7 @@ function IndicatorRows(props: TradeChartLegendProps) {
   const volume = options.volume ?? 'off';
   const bar = props.info.candle ?? props.last;
   return (
-    <ul className="legend__indicators">
+    <ul className="trade-chart-legend__indicators">
       {volume !== 'off' && (
         <LegendRow
           variant="volume"
@@ -148,6 +150,7 @@ export function TradeChartLegend(props: TradeChartLegendProps) {
       compareRows={<CompareRows {...props} />}
       rows={count > 0 ? <IndicatorRows {...props} /> : undefined}
       rowCount={count}
+      parts={{ volume: props.volumeValue }}
       extra={props.options.extra?.(
         (props.info.candle ?? props.last)?.time ?? null,
       )}

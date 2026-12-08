@@ -19,6 +19,8 @@ export interface ChartLegendProps {
     rowCount?: number;
     /** Shown after the values row while the legend is expanded. */
     extra?: ReactNode;
+    /** Which parts of the values row show; default all. */
+    parts?: LegendParts;
 }
 /** Which parts of the values row show, like the usual legend settings. */
 export interface LegendParts {

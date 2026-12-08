@@ -14,7 +14,7 @@
   inset: 0;
 }
 
-.legend {
+.trade-chart-legend {
   position: absolute;
   top: 8px;
   left: 10px;
@@ -28,14 +28,14 @@
 }
 
 /* Prices stand right of the title, or under it where the chart is too narrow. */
-.legend__head {
+.trade-chart-legend__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 14px;
 }
 
-.legend__title {
+.trade-chart-legend__title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -43,11 +43,11 @@
   font-size: 14px;
 }
 
-.legend__instrument {
+.trade-chart-legend__instrument {
   color: var(--fg-muted, #6b7280);
 }
 
-.legend__ohlc {
+.trade-chart-legend__ohlc {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -59,19 +59,19 @@
   color: var(--fg-muted, #6b7280);
 }
 
-.legend__ohlc b {
+.trade-chart-legend__ohlc b {
   font-weight: 500;
 }
 
-.legend__ohlc[data-direction='up'] b {
+.trade-chart-legend__ohlc[data-direction='up'] b {
   color: var(--up, #089981);
 }
 
-.legend__ohlc[data-direction='down'] b {
+.trade-chart-legend__ohlc[data-direction='down'] b {
   color: var(--down, #f23645);
 }
 
-.legend__collapse {
+.trade-chart-legend__collapse {
   display: inline-flex;
   align-items: center;
   height: 22px;
@@ -85,12 +85,12 @@
   cursor: pointer;
 }
 
-.legend__collapse:hover {
+.trade-chart-legend__collapse:hover {
   color: var(--fg, inherit);
 }
 
 /* The indicator, volume and compared rows under the values. */
-.legend__indicators {
+.trade-chart-legend__indicators {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -100,11 +100,11 @@
 }
 
 /* The compared lines stay in view even while the indicator list is folded. */
-.legend__compares {
+.trade-chart-legend__compares {
   margin-top: 2px;
 }
 
-.legend__indicator {
+.trade-chart-legend__indicator {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -116,12 +116,12 @@
   pointer-events: auto;
 }
 
-.legend__swatch {
+.trade-chart-legend__swatch {
   flex: none;
 }
 
-.legend__indicator-name,
-.legend__volume-name {
+.trade-chart-legend__indicator-name,
+.trade-chart-legend__volume-name {
   padding: 0;
   border: 0;
   background: transparent;
@@ -130,36 +130,36 @@
   cursor: pointer;
 }
 
-.legend__indicator-name[data-hidden],
-.legend__volume-name[data-hidden],
-.legend__indicator-label[data-hidden] {
+.trade-chart-legend__indicator-name[data-hidden],
+.trade-chart-legend__volume-name[data-hidden],
+.trade-chart-legend__indicator-label[data-hidden] {
   opacity: 0.45;
 }
 
-.legend__indicator-name:hover,
-.legend__volume-name:hover {
+.trade-chart-legend__indicator-name:hover,
+.trade-chart-legend__volume-name:hover {
   color: var(--accent, #2962ff);
 }
 
-.legend__values {
+.trade-chart-legend__values {
   color: var(--fg-muted, #6b7280);
   font-variant-numeric: tabular-nums;
 }
 
-.legend__change {
+.trade-chart-legend__change {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.legend__change[data-direction='up'] {
+.trade-chart-legend__change[data-direction='up'] {
   color: var(--up, #089981);
 }
 
-.legend__change[data-direction='down'] {
+.trade-chart-legend__change[data-direction='down'] {
   color: var(--down, #f23645);
 }
 
-.legend__action {
+.trade-chart-legend__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -172,7 +172,7 @@
   cursor: pointer;
 }
 
-.legend__action:hover {
+.trade-chart-legend__action:hover {
   background: var(--bg-hover, rgb(127 127 127 / 15%));
   color: var(--fg, inherit);
 }

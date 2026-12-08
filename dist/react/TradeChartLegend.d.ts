@@ -43,6 +43,8 @@ interface TradeChartLegendProps extends LegendRowEvents {
     compareChanges: Record<string, number>;
     collapsed: boolean;
     onCollapse(): void;
+    /** The volume value in the values row, off while the chart draws no volume. */
+    volumeValue: boolean;
 }
 /** The legend of `<TradeChart>`: the bar's values, the compared lines and the indicators. */
 export declare function TradeChartLegend(props: TradeChartLegendProps): import("react").JSX.Element;

@@ -27,12 +27,12 @@ const BASE: LegendRowProps = {
 };
 
 const values = (container: HTMLElement) =>
-  container.querySelector('.legend__values')?.textContent ?? null;
+  container.querySelector('.trade-chart-legend__values')?.textContent ?? null;
 
 describe('LegendRow', () => {
   it('shows the full name with the parameters, or the short name', () => {
     const { container, rerender } = render(<LegendRow {...BASE} />);
-    const name = container.querySelector('.legend__indicator-name');
+    const name = container.querySelector('.trade-chart-legend__indicator-name');
     expect(name?.textContent).toBe('Line 14');
     rerender(<LegendRow {...BASE} showParams={false} />);
     expect(name?.textContent).toBe('Line');
@@ -97,7 +97,7 @@ describe('LegendRow', () => {
     expect(eye.title).toBe('Show');
     expect(
       container
-        .querySelector('.legend__indicator-name')
+        .querySelector('.trade-chart-legend__indicator-name')
         ?.hasAttribute('data-hidden'),
     ).toBe(true);
   });
@@ -125,7 +125,9 @@ describe('LegendRow', () => {
 
   it('without an edit handler has a plain name and no settings button', () => {
     const { container } = render(<LegendRow {...BASE} onEdit={undefined} />);
-    expect(container.querySelector('.legend__indicator-label')).not.toBeNull();
+    expect(
+      container.querySelector('.trade-chart-legend__indicator-label'),
+    ).not.toBeNull();
     expect(screen.queryByRole('button', { name: /^Settings/ })).toBeNull();
   });
 
@@ -133,9 +135,11 @@ describe('LegendRow', () => {
     const { container } = render(
       <LegendRow {...BASE} variant="volume" name="Vol" fullName="Vol" />,
     );
-    const name = container.querySelector('.legend__volume-name');
+    const name = container.querySelector('.trade-chart-legend__volume-name');
     expect(name?.getAttribute('aria-label')).toBe('Vol · Settings');
-    expect(container.querySelector('.legend__indicator-name')).toBeNull();
+    expect(
+      container.querySelector('.trade-chart-legend__indicator-name'),
+    ).toBeNull();
   });
 
   it('the compare row has a swatch, the change and no settings', () => {
@@ -152,9 +156,11 @@ describe('LegendRow', () => {
       />,
     );
     expect(
-      container.querySelector('.legend__swatch circle')?.getAttribute('fill'),
+      container
+        .querySelector('.trade-chart-legend__swatch circle')
+        ?.getAttribute('fill'),
     ).toBe('#ff0000');
-    const change = container.querySelector('.legend__change');
+    const change = container.querySelector('.trade-chart-legend__change');
     expect(change?.textContent).toBe('-1.50%');
     expect(change?.getAttribute('data-direction')).toBe('down');
     expect(screen.queryByRole('button', { name: /^Settings/ })).toBeNull();
@@ -170,7 +176,7 @@ describe('LegendRow', () => {
         hidden
       />,
     );
-    expect(container.querySelector('.legend__change')).toBeNull();
+    expect(container.querySelector('.trade-chart-legend__change')).toBeNull();
   });
 });
 
