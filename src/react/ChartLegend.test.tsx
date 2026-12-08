@@ -419,3 +419,82 @@ describe('legend class names', () => {
     ).toHaveLength(0);
   });
 });
+
+describe('TradeChart legend volume without the feature', () => {
+  const candle = { time: 42, open: 1, high: 2, low: 1, close: 2, volume: 5 };
+  // With an edit handler the volume row's name is a `__volume-name` button.
+  const chart = {
+    candles: [candle],
+    timeframe: 60,
+    precision: 2,
+    onVolumeEdit: () => undefined,
+  };
+
+  it('drops the volume row and its count while the volume feature is off', () => {
+    const { getByRole } = render(
+      <TradeChart
+        {...chart}
+        features={{ volume: false }}
+        legend={{ volume: 'on', collapsed: true }}
+      />,
+    );
+    expect(getByRole('button', { name: 'Expand legend' })).not.toBeNull();
+    cleanup();
+    const expanded = render(
+      <TradeChart
+        {...chart}
+        features={{ volume: false }}
+        legend={{ volume: 'on' }}
+      />,
+    );
+    expect(
+      expanded.container.querySelector('.trade-chart-legend__volume-name'),
+    ).toBeNull();
+  });
+
+  it('keeps the volume row and its count with the feature on', () => {
+    const { getByRole } = render(
+      <TradeChart {...chart} legend={{ volume: 'on', collapsed: true }} />,
+    );
+    expect(getByRole('button', { name: 'Expand legend (1)' })).not.toBeNull();
+    cleanup();
+    const expanded = render(
+      <TradeChart {...chart} legend={{ volume: 'on' }} />,
+    );
+    expect(
+      expanded.container.querySelector('.trade-chart-legend__volume-name'),
+    ).not.toBeNull();
+  });
+
+  it('hides and shows the volume again when the feature toggles at runtime', () => {
+    const values = (root: HTMLElement) =>
+      root.querySelector('.trade-chart-legend__ohlc')?.textContent ?? '';
+    const vol = DEFAULT_TEXTS.legend.volume;
+    const { container, rerender } = render(
+      <TradeChart {...chart} legend={{ volume: 'on' }} />,
+    );
+    expect(values(container)).toContain(vol);
+    rerender(
+      <TradeChart
+        {...chart}
+        features={{ volume: false }}
+        legend={{ volume: 'on' }}
+      />,
+    );
+    expect(values(container)).not.toContain(vol);
+    expect(
+      container.querySelector('.trade-chart-legend__volume-name'),
+    ).toBeNull();
+    rerender(
+      <TradeChart
+        {...chart}
+        features={{ volume: true }}
+        legend={{ volume: 'on' }}
+      />,
+    );
+    expect(values(container)).toContain(vol);
+    expect(
+      container.querySelector('.trade-chart-legend__volume-name'),
+    ).not.toBeNull();
+  });
+});

@@ -5129,10 +5129,13 @@ function ro(e) {
 	});
 }
 // src/react/TradeChartLegend.tsx
-function io(e, t) {
+function io(e) {
+	return e.volumeValue ? e.options.volume ?? "off" : "off";
+}
+function ao(e, t) {
 	return e && (() => e(t));
 }
-function ao(e) {
+function oo(e) {
 	return e.compare.length === 0 ? null : /* @__PURE__ */ _("ul", {
 		className: "trade-chart-legend__indicators trade-chart-legend__compares",
 		children: e.compare.map((t) => /* @__PURE__ */ _(Ja, {
@@ -5151,8 +5154,8 @@ function ao(e) {
 		}, t.key))
 	});
 }
-function oo(e) {
-	let { options: t, texts: n } = e, r = t.showIndicatorValues ?? !0, i = t.showIndicatorParams ?? !0, a = t.volume ?? "off", o = e.info.candle ?? e.last;
+function so(e) {
+	let { options: t, texts: n } = e, r = t.showIndicatorValues ?? !0, i = t.showIndicatorParams ?? !0, a = io(e), o = e.info.candle ?? e.last;
 	return /* @__PURE__ */ v("ul", {
 		className: "trade-chart-legend__indicators",
 		children: [a !== "off" && /* @__PURE__ */ _(Ja, {
@@ -5182,13 +5185,13 @@ function oo(e) {
 			settingsTitle: n.settings,
 			removeTitle: n.remove,
 			onToggle: () => e.onIndicatorToggle?.(t.id),
-			onEdit: io(e.onIndicatorEdit, t.id),
+			onEdit: ao(e.onIndicatorEdit, t.id),
 			onRemove: () => e.onIndicatorRemove?.(t.id)
 		}, t.id))]
 	});
 }
-function so(e) {
-	let t = e.options.volume ?? "off", n = e.indicators.length + (t === "off" ? 0 : 1);
+function co(e) {
+	let t = io(e), n = e.indicators.length + (t === "off" ? 0 : 1);
 	return /* @__PURE__ */ _(ro, {
 		info: e.info,
 		last: e.last,
@@ -5198,15 +5201,15 @@ function so(e) {
 		instrument: e.options.instrument,
 		collapsed: e.collapsed,
 		onToggle: e.onCollapse,
-		compareRows: /* @__PURE__ */ _(ao, { ...e }),
-		rows: n > 0 ? /* @__PURE__ */ _(oo, { ...e }) : void 0,
+		compareRows: /* @__PURE__ */ _(oo, { ...e }),
+		rows: n > 0 ? /* @__PURE__ */ _(so, { ...e }) : void 0,
 		rowCount: n,
 		parts: { volume: e.volumeValue },
 		extra: e.options.extra?.((e.info.candle ?? e.last)?.time ?? null)
 	});
 }
 // src/react/dynamicStyle.ts
-function co() {
+function lo() {
 	if (!(typeof document < "u" && typeof CSSStyleSheet < "u" && Array.isArray(document.adoptedStyleSheets))) return { set: () => void 0 };
 	let e = new CSSStyleSheet();
 	return { set: (t) => {
@@ -5214,8 +5217,8 @@ function co() {
 	} };
 }
 // src/react/usePaneBoxes.ts
-var lo = 4;
-function uo(e, t, n, r) {
+var uo = 4;
+function fo(e, t, n, r) {
 	let [i, a] = b([]);
 	return y(() => {
 		let n = t.current;
@@ -5245,10 +5248,10 @@ function uo(e, t, n, r) {
 		r
 	]), i;
 }
-function fo(e, t, n, r) {
-	let i = uo(e, t, n, r), [a, o] = b(null), s = te(), [c] = b(co);
+function po(e, t, n, r) {
+	let i = fo(e, t, n, r), [a, o] = b(null), s = te(), [c] = b(lo);
 	return y(() => {
-		c.set(i.map((e, t) => `.trade-chart-host[data-chart-id="${s}"] .chart__pane-head[data-pane="${t}"] { top: ${e.top + lo}px; }`).join("\n"));
+		c.set(i.map((e, t) => `.trade-chart-host[data-chart-id="${s}"] .chart__pane-head[data-pane="${t}"] { top: ${e.top + uo}px; }`).join("\n"));
 	}, [
 		c,
 		i,
@@ -5264,32 +5267,32 @@ function fo(e, t, n, r) {
 	};
 }
 // src/react/useStableList.ts
-function po(e, t) {
+function mo(e, t) {
 	return e.length === t.length && e.every((e, n) => Object.is(e, t[n]));
 }
-function mo(e) {
+function ho(e) {
 	let [t, n] = b(e);
-	return t === e || po(t, e) ? t : (n(e), e);
+	return t === e || mo(t, e) ? t : (n(e), e);
 }
 // src/react/useTradeChart.ts
-var ho = {
+var go = {
 	candle: null,
 	time: null,
 	indicatorValues: {}
-}, go = Object.freeze([]), _o = Object.freeze([]), vo = Object.freeze([]), yo = Object.freeze([]), bo = Object.freeze([]), xo = Object.freeze([]), So = Object.freeze([]), Co = Object.freeze({});
-function wo(e) {
+}, _o = Object.freeze([]), vo = Object.freeze([]), yo = Object.freeze([]), bo = Object.freeze([]), xo = Object.freeze([]), So = Object.freeze([]), Co = Object.freeze([]), wo = Object.freeze({});
+function To(e) {
 	return e === void 0 || e === "dark" ? oe.dark : e === "light" ? oe.light : e;
 }
-function To(e, t) {
-	return Eo(e, t).info;
-}
 function Eo(e, t) {
-	let [n, r] = b(ho), [i, a] = b(Co), [o, s] = b(null), c = ne(t);
+	return Do(e, t).info;
+}
+function Do(e, t) {
+	let [n, r] = b(go), [i, a] = b(wo), [o, s] = b(null), c = ne(t);
 	return c.current = t, y(() => {
 		let t = e.current;
 		if (!t) return;
 		let n = c.current, i = new Ia(t, {
-			palette: wo(n.theme),
+			palette: To(n.theme),
 			display: n.display,
 			texts: n.texts,
 			timeZone: n.timeZone,
@@ -5326,14 +5329,14 @@ function Eo(e, t) {
 		return s(i), n.onReady?.(i), () => {
 			o.forEach((e) => e()), s(null), i.destroy();
 		};
-	}, [e]), Do(o, t), {
+	}, [e]), Oo(o, t), {
 		info: n,
 		core: o,
 		compareChanges: i
 	};
 }
-function Do(e, t) {
-	y(() => e?.setPalette(wo(t.theme)), [e, t.theme]), y(() => {
+function Oo(e, t) {
+	y(() => e?.setPalette(To(t.theme)), [e, t.theme]), y(() => {
 		t.timeZone !== void 0 && e?.setTimeZone(t.timeZone);
 	}, [e, t.timeZone]), y(() => e?.setTimeframe(t.timeframe), [e, t.timeframe]), y(() => e?.setPrecision(t.precision), [e, t.precision]), y(() => {
 		t.chartType !== void 0 && e?.setChartType(t.chartType);
@@ -5343,26 +5346,26 @@ function Do(e, t) {
 		t.texts && e?.setTexts(t.texts);
 	}, [e, t.texts]), y(() => {
 		t.features && e?.setFeatures(t.features);
-	}, [e, t.features]), y(() => e?.setMarkers(t.markers ?? vo), [e, t.markers]), y(() => e?.setPriceLines(t.priceLines ?? yo), [e, t.priceLines]), Ao(e, t), Oo(e, t), ko(e, t), y(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), y(() => e?.setCandles(t.candles), [e, t.candles]);
-}
-function Oo(e, t) {
-	y(() => e?.setDrawings(t.drawings ?? _o), [e, t.drawings]), y(() => e?.setSelectedDrawing(t.selectedDrawingId ?? null), [e, t.selectedDrawingId]), y(() => e?.setTool(t.tool ?? "cursor"), [e, t.tool]);
+	}, [e, t.features]), y(() => e?.setMarkers(t.markers ?? yo), [e, t.markers]), y(() => e?.setPriceLines(t.priceLines ?? bo), [e, t.priceLines]), jo(e, t), ko(e, t), Ao(e, t), y(() => e?.setPriceVisible(t.priceVisible ?? !0), [e, t.priceVisible]), y(() => e?.setCandles(t.candles), [e, t.candles]);
 }
 function ko(e, t) {
-	let n = mo(t.indicators ?? bo), r = mo(t.compare ?? xo);
-	y(() => e?.setIndicators(n), [e, n]), y(() => e?.setCompare(r), [e, r]);
-	let i = mo(t.footprint ?? So);
-	y(() => e?.setFootprint(i), [e, i]);
+	y(() => e?.setDrawings(t.drawings ?? vo), [e, t.drawings]), y(() => e?.setSelectedDrawing(t.selectedDrawingId ?? null), [e, t.selectedDrawingId]), y(() => e?.setTool(t.tool ?? "cursor"), [e, t.tool]);
 }
 function Ao(e, t) {
-	y(() => e?.setAlerts(t.alerts ?? go), [e, t.alerts]), y(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]);
+	let n = ho(t.indicators ?? xo), r = ho(t.compare ?? So);
+	y(() => e?.setIndicators(n), [e, n]), y(() => e?.setCompare(r), [e, r]);
+	let i = ho(t.footprint ?? Co);
+	y(() => e?.setFootprint(i), [e, i]);
+}
+function jo(e, t) {
+	y(() => e?.setAlerts(t.alerts ?? _o), [e, t.alerts]), y(() => e?.setSelectedAlert(t.selectedAlertId ?? null), [e, t.selectedAlertId]);
 }
 // src/react/TradeChart.tsx
-var jo = Object.freeze([]), Mo = Object.freeze([]);
-function No(e) {
+var Mo = Object.freeze([]), No = Object.freeze([]);
+function Po(e) {
 	return e.filter((e) => !e.hidden && e.placement === "pane");
 }
-function Po(e) {
+function Fo(e) {
 	let { props: t, texts: n } = e, r = t.legend !== !1 && (t.legend?.showIndicatorParams ?? !0);
 	return e.indicators.slice(0, e.tops).map((i, a) => /* @__PURE__ */ _(Ya, {
 		pane: a,
@@ -5380,14 +5383,14 @@ function Po(e) {
 		onRemove: () => t.onIndicatorRemove?.(i.id)
 	}, i.id));
 }
-function Fo(e) {
+function Io(e) {
 	return e.ariaLabel === void 0 ? {} : {
 		role: "group",
 		"aria-label": e.ariaLabel,
 		"aria-describedby": e.ariaDescribedBy
 	};
 }
-function Io(e, t) {
+function Lo(e, t) {
 	y(() => {
 		let n = e.current;
 		if (!t || !n) return;
@@ -5402,13 +5405,13 @@ function Io(e, t) {
 		};
 	}, [e, t]);
 }
-function Lo(e) {
-	let t = ne(null), [n, r] = b(!1), { info: i, core: a, compareChanges: o } = Eo(t, e), { candles: s, legend: c } = e;
-	Io(t, e.ariaLabel !== void 0);
-	let l = mo(e.indicators ?? jo), u = {
+function Ro(e) {
+	let t = ne(null), [n, r] = b(!1), { info: i, core: a, compareChanges: o } = Do(t, e), { candles: s, legend: c } = e;
+	Lo(t, e.ariaLabel !== void 0);
+	let l = ho(e.indicators ?? Mo), u = {
 		...Ma,
 		...e.features
-	}, d = u.indicators ? No(l) : jo, f = fo(a, t, l, d.length), p = {
+	}, d = u.indicators ? Po(l) : Mo, f = po(a, t, l, d.length), p = {
 		...ue.legend,
 		...e.texts?.legend
 	}, m = (c && c.collapsed) ?? n, h = () => {
@@ -5423,9 +5426,9 @@ function Lo(e) {
 			/* @__PURE__ */ _("div", {
 				ref: t,
 				className: "trade-chart-host__canvas",
-				...Fo(e)
+				...Io(e)
 			}),
-			c !== !1 && /* @__PURE__ */ _(so, {
+			c !== !1 && /* @__PURE__ */ _(co, {
 				...e,
 				options: c ?? {},
 				info: i,
@@ -5433,13 +5436,13 @@ function Lo(e) {
 				precision: e.precision,
 				texts: p,
 				indicators: l,
-				compare: e.compare ?? Mo,
+				compare: e.compare ?? No,
 				compareChanges: o,
 				collapsed: m,
 				onCollapse: h,
 				volumeValue: u.volume
 			}),
-			/* @__PURE__ */ _(Po, {
+			/* @__PURE__ */ _(Fo, {
 				props: e,
 				indicators: d,
 				tops: f.boxes.length,
@@ -5450,5 +5453,5 @@ function Lo(e) {
 	});
 }
 // src/index.ts
-var Ro = "0.0.13";
-export { dn as BARS_MODES, bn as BRUSH_TOLERANCE, pt as BarCountdownPrimitive, oe as CHART_PALETTES, Et as CHART_TYPES, Tt as CHART_TYPE_GROUPS, ro as ChartLegend, g as DARK_ALERT_COLORS, le as DEFAULT_DISPLAY, Ma as DEFAULT_FEATURES, ue as DEFAULT_TEXTS, mn as DRAWING_KINDS, yn as FIB_EXTENSION_LEVELS, vn as FIB_LEVELS, Je as FIGURE_SPACE, pn as FIXED_COLOR_KINDS, _n as FONT_SIZES, Bt as FUTURE_SHARE, mt as FutureTimeLabel, ce as HIGH_LOW_RANGES, _t as HighLowLines, R as KIND_SPECS, m as LIGHT_ALERT_COLORS, hn as LINE_DASHES, gn as LINE_WIDTHS, Ja as LegendRow, eo as LegendValues, Or as MARGIN_UNIT_PX, Rt as MAX_WHEEL_STEP, zt as MIN_VISIBLE_BARS, Dr as OPENING_BAR_SPACING, fn as OWN_COLOR_KINDS, xn as PATH_MIN_POINTS, Ln as PATTERN_MIN_BARS, Kn as POSITION_BARS, Ya as PaneHeader, wt as PriceZoom, bt as RoundPricesPrimitive, cn as SessionBreaksPrimitive, ln as TEXT_ALIGNS, un as TEXT_POSITIONS, qe as TimeLabels, Lo as TradeChart, Ia as TradeChartCore, h as UserPriceAlerts, Ro as VERSION, Fr as WHEEL_HANDLE_SCALE, Lt as WHEEL_ZOOM, It as WHEEL_ZOOM_RATE, rn as WeekendsPrimitive, nt as averageClose, Zn as averageRange, Oe as barEnd, De as barStart, Ee as barsAfter, ht as barsInRange, it as candleUpdateKind, ma as candlesKind, Xt as clampRight, $e as closedBarsOf, S as colorWithOpacity, er as constrainPoints, C as contrastText, Rn as copyBars, Ft as createCrosshairBus, Zt as cursorLogical, E as dashPattern, Tn as defaultStyle, En as dragPoints, rt as extrapolateTime, Gn as flipPoints, dt as formatCountdown, ve as formatDateTime, nr as formatDuration, jt as formatSize, In as fractionalTime, qt as futureLimit, wn as hasLineText, on as hasSessionBreaks, Ot as heikinAshi, A as hidesWeekends, gt as highLow, Dt as isChartType, Cn as isDrawingKind, Vn as isLineMode, Xn as isPositionKind, L as isWeekend, ft as labelTextColor, he as localDayStart, Dn as logicalToTime, Nt as logicalToX, Ar as marginForBars, tr as measureStats, Wn as mirrorPoints, ae as mix, Un as moveByBars, tt as nextHeikinAshi, Ye as padPrice, Hn as placeBars, Qn as positionPoints, $n as positionStats, yt as roundPrices, et as sameClosedBars, Xe as scaleFormat, sn as sessionBreakIndexes, ir as snapPrice, Ue as ticksKey, M as timeAfter, He as timeTicks, z as timeToLogical, F as timeToSeconds, P as toLineWidth, D as toTime, To as useTradeChart, Kt as wheelIntent, Gt as wheelPixels, tn as withoutWeekends, Pt as xToLogical, me as zoneOffsetSeconds, Qe as zoomPriceRange, Yt as zoomSpan };
+var zo = "0.0.13";
+export { dn as BARS_MODES, bn as BRUSH_TOLERANCE, pt as BarCountdownPrimitive, oe as CHART_PALETTES, Et as CHART_TYPES, Tt as CHART_TYPE_GROUPS, ro as ChartLegend, g as DARK_ALERT_COLORS, le as DEFAULT_DISPLAY, Ma as DEFAULT_FEATURES, ue as DEFAULT_TEXTS, mn as DRAWING_KINDS, yn as FIB_EXTENSION_LEVELS, vn as FIB_LEVELS, Je as FIGURE_SPACE, pn as FIXED_COLOR_KINDS, _n as FONT_SIZES, Bt as FUTURE_SHARE, mt as FutureTimeLabel, ce as HIGH_LOW_RANGES, _t as HighLowLines, R as KIND_SPECS, m as LIGHT_ALERT_COLORS, hn as LINE_DASHES, gn as LINE_WIDTHS, Ja as LegendRow, eo as LegendValues, Or as MARGIN_UNIT_PX, Rt as MAX_WHEEL_STEP, zt as MIN_VISIBLE_BARS, Dr as OPENING_BAR_SPACING, fn as OWN_COLOR_KINDS, xn as PATH_MIN_POINTS, Ln as PATTERN_MIN_BARS, Kn as POSITION_BARS, Ya as PaneHeader, wt as PriceZoom, bt as RoundPricesPrimitive, cn as SessionBreaksPrimitive, ln as TEXT_ALIGNS, un as TEXT_POSITIONS, qe as TimeLabels, Ro as TradeChart, Ia as TradeChartCore, h as UserPriceAlerts, zo as VERSION, Fr as WHEEL_HANDLE_SCALE, Lt as WHEEL_ZOOM, It as WHEEL_ZOOM_RATE, rn as WeekendsPrimitive, nt as averageClose, Zn as averageRange, Oe as barEnd, De as barStart, Ee as barsAfter, ht as barsInRange, it as candleUpdateKind, ma as candlesKind, Xt as clampRight, $e as closedBarsOf, S as colorWithOpacity, er as constrainPoints, C as contrastText, Rn as copyBars, Ft as createCrosshairBus, Zt as cursorLogical, E as dashPattern, Tn as defaultStyle, En as dragPoints, rt as extrapolateTime, Gn as flipPoints, dt as formatCountdown, ve as formatDateTime, nr as formatDuration, jt as formatSize, In as fractionalTime, qt as futureLimit, wn as hasLineText, on as hasSessionBreaks, Ot as heikinAshi, A as hidesWeekends, gt as highLow, Dt as isChartType, Cn as isDrawingKind, Vn as isLineMode, Xn as isPositionKind, L as isWeekend, ft as labelTextColor, he as localDayStart, Dn as logicalToTime, Nt as logicalToX, Ar as marginForBars, tr as measureStats, Wn as mirrorPoints, ae as mix, Un as moveByBars, tt as nextHeikinAshi, Ye as padPrice, Hn as placeBars, Qn as positionPoints, $n as positionStats, yt as roundPrices, et as sameClosedBars, Xe as scaleFormat, sn as sessionBreakIndexes, ir as snapPrice, Ue as ticksKey, M as timeAfter, He as timeTicks, z as timeToLogical, F as timeToSeconds, P as toLineWidth, D as toTime, Eo as useTradeChart, Kt as wheelIntent, Gt as wheelPixels, tn as withoutWeekends, Pt as xToLogical, me as zoneOffsetSeconds, Qe as zoomPriceRange, Yt as zoomSpan };
