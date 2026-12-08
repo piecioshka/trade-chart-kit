@@ -1,6 +1,6 @@
 import { barsAfter, timeAfter } from './barTime';
-import { formatDateTime, localSeconds } from './timeZone';
 import { DAY_SECONDS } from './time';
+import { formatDateTime, localSeconds } from './timeZone';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;

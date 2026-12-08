@@ -170,7 +170,8 @@ function trackLayers(core: TradeChartCore): () => string[] {
     attach(primitive);
   });
   vi.spyOn(series, 'detachPrimitive').mockImplementation((primitive) => {
-    order.splice(order.indexOf(primitive), 1);
+    const index = order.indexOf(primitive);
+    if (index !== -1) order.splice(index, 1);
     detach(primitive);
   });
   return () => order.map(kind);
@@ -180,7 +181,7 @@ function kind(primitive: unknown): string {
   if (primitive instanceof FootprintPrimitive) return 'footprint';
   if (primitive instanceof UserPriceAlerts) return 'alerts';
   if (primitive instanceof DrawingsPrimitive) return 'drawings';
-  return 'other';
+  return 'host';
 }
 
 describe('TradeChartCore layers', () => {
@@ -200,15 +201,40 @@ describe('TradeChartCore layers', () => {
   ];
 
   it.each(orders)(
-    'puts the footprint under the alerts and the drawings (%s)',
+    'puts the footprint under the alerts and the drawings, a host primitive over all (%s)',
     (_, steps) => {
       const core = setUp({});
       const layers = trackLayers(core);
+      core.extensions.attachPrimitive({});
       steps.forEach((step) => core.setFeatures(step));
-      expect(layers()).toEqual(['footprint', 'alerts', 'drawings']);
+      expect(layers()).toEqual(['footprint', 'alerts', 'drawings', 'host']);
     },
   );
 });
+
+/**
+ * The bar spacings asked for from now on, on a time scale that keeps whatever spacing it gets:
+ * the jsdom one has no width and clamps it, so a zoom would not show.
+ */
+function spacingOnWideScale(core: TradeChartCore, start: number): number[] {
+  const asked: number[] = [];
+  let spacing = start;
+  const timeScale = core.extensions.chart.timeScale();
+  const options = timeScale.options.bind(timeScale);
+  const apply = timeScale.applyOptions.bind(timeScale);
+  vi.spyOn(timeScale, 'options').mockImplementation(() => ({
+    ...options(),
+    barSpacing: spacing,
+  }));
+  vi.spyOn(timeScale, 'applyOptions').mockImplementation((patch) => {
+    if (patch.barSpacing !== undefined) {
+      spacing = patch.barSpacing;
+      asked.push(patch.barSpacing);
+    }
+    apply(patch);
+  });
+  return asked;
+}
 
 describe('TradeChartCore footprint', () => {
   it('leaves the bar spacing alone while the feature is off', () => {
@@ -283,23 +309,30 @@ describe('TradeChartCore footprint', () => {
     const drawn = attachedFootprint(core);
     core.setFootprint([tradesAt60]);
     expect(drawn()).toEqual([]);
+    core.setChartType('footprint');
+    expect(drawn()).toContain('+1.2K');
   });
 
-  it('brings the same spacing back after several footprint rounds', () => {
+  it('brings back the spacing of the latest zoom after each footprint round', () => {
     const core = setUp({ footprint: true });
-    const asked = spyOnSpacing(core);
-    const before = core.extensions.chart.timeScale().options().barSpacing;
-    [1, 2, 3].forEach(() => {
+    const asked = spacingOnWideScale(core, 6);
+    const timeScale = core.extensions.chart.timeScale();
+    [4, 9].forEach((zoom) => {
       core.setChartType('footprint');
       core.setChartType('candles');
+      timeScale.applyOptions({ barSpacing: zoom });
     });
+    core.setChartType('footprint');
+    core.setChartType('candles');
     expect(asked).toEqual([
       FOOTPRINT_SPACING,
-      before,
+      6,
+      4,
       FOOTPRINT_SPACING,
-      before,
+      4,
+      9,
       FOOTPRINT_SPACING,
-      before,
+      9,
     ]);
   });
 

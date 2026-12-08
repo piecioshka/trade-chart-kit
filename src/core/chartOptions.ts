@@ -6,10 +6,10 @@ import {
 } from 'lightweight-charts';
 import type { ChartPalette } from '../palette';
 import { toLineWidth } from '../math/chartControllerMath';
+import { DAY_SECONDS } from '../time/time';
 import { formatDate, formatDateTime, localSeconds } from '../time/timeZone';
 import type { ChartDisplay, ScaleMode } from '../types';
 import { LINE_STYLES } from './priceSeries';
-import { DAY_SECONDS } from '../time/time';
 
 export const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
   normal: PriceScaleMode.Normal,

@@ -5,7 +5,7 @@ import type {
   Time,
 } from 'lightweight-charts';
 import { hidesWeekends } from './barTime';
-import { toTime, DAY_SECONDS } from './time';
+import { DAY_SECONDS, toTime } from './time';
 import { localClock } from './timeZone';
 
 /** 1970-01-01 was a Thursday, so day 0 is weekday 4 (0 is Sunday). */

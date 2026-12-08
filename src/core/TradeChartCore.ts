@@ -37,7 +37,7 @@ import {
 } from '../math/chartControllerMath';
 import { timeAfter } from '../time/barTime';
 import { formatDateTime } from '../time/timeZone';
-import { toTime, DAY_SECONDS } from '../time/time';
+import { DAY_SECONDS, toTime } from '../time/time';
 import { candlesKind } from './candleUpdates';
 import { CorePrimitives, skipsWeekends } from './corePrimitives';
 import { seriesMarkers } from './markers';

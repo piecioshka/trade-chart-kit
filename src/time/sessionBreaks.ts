@@ -6,7 +6,7 @@ import type {
 } from 'lightweight-charts';
 import { dashPattern } from '../render/dash';
 import type { LineDash } from '../types';
-import { toTime, DAY_SECONDS } from './time';
+import { DAY_SECONDS, toTime } from './time';
 import { localClock } from './timeZone';
 import { isWeekend } from './weekends';
 
