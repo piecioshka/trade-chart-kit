@@ -1,6 +1,6 @@
 import { CrosshairMode, createChart, type IChartApi } from 'lightweight-charts';
 import type { Candle, ChartTexts } from '../types';
-import { BAR_SPACING, MARGIN_BAR } from './chartOptions';
+import { OPENING_BAR_SPACING, MARGIN_UNIT_PX } from './chartOptions';
 import { HandlerList } from './extensions';
 import type { PointerHit, PointerKind } from './types';
 
@@ -48,8 +48,8 @@ export function createCoreChart(
     timeScale: {
       // `TimeLabels` draws them.
       tickMarkFormatter: () => '',
-      barSpacing: BAR_SPACING,
-      rightOffset: (marginRight * MARGIN_BAR) / BAR_SPACING,
+      barSpacing: OPENING_BAR_SPACING,
+      rightOffset: (marginRight * MARGIN_UNIT_PX) / OPENING_BAR_SPACING,
       // The library's own wheel zoom (with `wheelZoom` off) keeps the newest bar where it is.
       rightBarStaysOnScroll: true,
     },

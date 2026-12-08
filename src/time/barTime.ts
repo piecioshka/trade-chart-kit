@@ -1,10 +1,10 @@
 import { MONTH_SECONDS } from './timeframes';
+import { DAY_SECONDS } from './time';
 
-const DAY = 86_400;
-const WEEK = 7 * DAY;
+const WEEK = 7 * DAY_SECONDS;
 /** 1970-01-01 was a Thursday; weekly bars of the exchanges open on Monday. */
-const MONDAY_OFFSET = 4 * DAY;
-const WORK_WEEK = 5 * DAY;
+const MONDAY_OFFSET = 4 * DAY_SECONDS;
+const WORK_WEEK = 5 * DAY_SECONDS;
 
 /** Seconds of weekdays (UTC) up to a moment; they stand still over a weekend. */
 function weekdaySeconds(time: number): number {
@@ -18,7 +18,8 @@ const isMonthly = (barSeconds: number): boolean =>
   barSeconds >= MONTH_SECONDS && barSeconds % MONTH_SECONDS === 0;
 
 /** Whether a chart can hide weekends: bars of several days cover them anyway. */
-export const hidesWeekends = (barSeconds: number): boolean => barSeconds <= DAY;
+export const hidesWeekends = (barSeconds: number): boolean =>
+  barSeconds <= DAY_SECONDS;
 
 /** Months since January 1970 of the month that holds `time`. */
 function monthIndex(time: number): number {

@@ -246,6 +246,27 @@ describe('TradeChart accessibility props', () => {
     expect(canvas.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('keeps aria-hidden on a canvas that had it before the label came', () => {
+    const { container, rerender } = render(<TradeChart {...props} />);
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvasBox(container)?.append(canvas);
+    rerender(<TradeChart {...props} ariaLabel="Chart" />);
+    rerender(<TradeChart {...props} />);
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('gives a canvas its own aria-hidden value back when the label goes', () => {
+    const { container, rerender } = render(<TradeChart {...props} />);
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'false');
+    canvasBox(container)?.append(canvas);
+    rerender(<TradeChart {...props} ariaLabel="Chart" />);
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
+    rerender(<TradeChart {...props} />);
+    expect(canvas.getAttribute('aria-hidden')).toBe('false');
+  });
+
   it('shows the canvases again on unmount', async () => {
     const { container, unmount } = render(
       <TradeChart {...props} ariaLabel="Chart" />,

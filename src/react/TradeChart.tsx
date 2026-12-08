@@ -148,7 +148,8 @@ function labelProps(props: TradeChartProps) {
 
 /**
  * Hides the canvases from assistive technology, those added later too; no-op without a label.
- * Shows them again once the label goes or the chart unmounts.
+ * Once the label goes or the chart unmounts, each canvas gets back the `aria-hidden` it had
+ * before (none for most).
  */
 function useHiddenCanvases(
   ref: RefObject<HTMLElement | null>,
@@ -157,17 +158,26 @@ function useHiddenCanvases(
   useEffect(() => {
     const box = ref.current;
     if (!labeled || !box) return undefined;
+    const before = new WeakMap<HTMLCanvasElement, string | null>();
     const canvases = () => box.querySelectorAll('canvas');
     const hide = () =>
-      canvases().forEach((canvas) =>
-        canvas.setAttribute('aria-hidden', 'true'),
-      );
+      canvases().forEach((canvas) => {
+        if (!before.has(canvas))
+          before.set(canvas, canvas.getAttribute('aria-hidden'));
+        canvas.setAttribute('aria-hidden', 'true');
+      });
     hide();
     const observer = new MutationObserver(hide);
     observer.observe(box, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
-      canvases().forEach((canvas) => canvas.removeAttribute('aria-hidden'));
+      canvases().forEach((canvas) => {
+        if (!before.has(canvas)) return;
+        const value = before.get(canvas);
+        if (value === null || value === undefined)
+          canvas.removeAttribute('aria-hidden');
+        else canvas.setAttribute('aria-hidden', value);
+      });
     };
   }, [ref, labeled]);
 }

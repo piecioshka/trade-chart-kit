@@ -27,7 +27,10 @@ import {
   type Span,
 } from '../wheelZoom';
 
-/** The scale handling with this zoom: a plain `handleScale: true` would turn the library's back on. */
+/**
+ * The scale handling with this zoom: a plain `handleScale: true` would turn the library's back on.
+ * The library writes into the options it is given, so pass it a copy of this.
+ */
 export const WHEEL_HANDLE_SCALE: DeepPartial<HandleScaleOptions> =
   Object.freeze({
     mouseWheel: false,
@@ -35,8 +38,6 @@ export const WHEEL_HANDLE_SCALE: DeepPartial<HandleScaleOptions> =
     axisPressedMouseMove: true,
     axisDoubleClickReset: true,
   });
-/** The library writes into the options it is given, so pass it a copy of this. */
-export const HANDLE_SCALE = WHEEL_HANDLE_SCALE;
 
 /** How far the library pans per wheel pixel; Shift + wheel pans by the same amount. */
 const PAN_PER_PIXEL = 0.8;
@@ -104,7 +105,7 @@ export function createWheelZoom(
   const timeScale = chart.timeScale();
   const priceZoom = new PriceZoom();
   chart.applyOptions({
-    handleScale: { ...HANDLE_SCALE },
+    handleScale: { ...WHEEL_HANDLE_SCALE },
     timeScale: { fixRightEdge: false },
   });
 

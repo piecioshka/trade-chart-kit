@@ -37,15 +37,15 @@ import {
 } from '../math/chartControllerMath';
 import { timeAfter } from '../time/barTime';
 import { formatDateTime } from '../time/timeZone';
-import { toTime } from '../time/time';
+import { toTime, DAY_SECONDS } from '../time/time';
 import { candlesKind } from './candleUpdates';
 import { CorePrimitives, skipsWeekends } from './corePrimitives';
 import { seriesMarkers } from './markers';
 import { LINE_STYLES } from './priceSeries';
 import {
-  BAR_SPACING,
+  OPENING_BAR_SPACING,
   MAIN_PANE_STRETCH,
-  MARGIN_BAR,
+  MARGIN_UNIT_PX,
   SCALE_MODES,
   crosshairLabel,
   displayOptions,
@@ -75,7 +75,11 @@ import {
   type TradeChartEvents,
   type TradeChartOptions,
 } from './types';
-import { HANDLE_SCALE, createWheelZoom, type WheelZoom } from './wheelControl';
+import {
+  WHEEL_HANDLE_SCALE,
+  createWheelZoom,
+  type WheelZoom,
+} from './wheelControl';
 
 /** Bars from the oldest one at which the host is asked for older history. */
 const LOAD_MORE_THRESHOLD = 30;
@@ -91,8 +95,6 @@ type Wiring = [
   CompareFeature,
   FootprintFeature,
 ];
-
-const DAY = 86_400;
 
 /**
  * The core candlestick chart on a container element: price, volume, time
@@ -235,7 +237,7 @@ export class TradeChartCore {
     this.drawings.clearMeasure();
     this.drawings.refresh();
     this.chart.applyOptions({
-      timeScale: { timeVisible: seconds < DAY, secondsVisible: false },
+      timeScale: { timeVisible: seconds < DAY_SECONDS, secondsVisible: false },
     });
     this.applyLocalization();
   }
@@ -459,8 +461,8 @@ export class TradeChartCore {
   resetView(): void {
     const timeScale = this.chart.timeScale();
     timeScale.resetTimeScale();
-    timeScale.applyOptions({ barSpacing: BAR_SPACING });
-    timeScale.scrollToPosition(this.marginBars(BAR_SPACING), false);
+    timeScale.applyOptions({ barSpacing: OPENING_BAR_SPACING });
+    timeScale.scrollToPosition(this.marginBars(OPENING_BAR_SPACING), false);
     this.setAutoScale(true);
   }
 
@@ -721,7 +723,7 @@ export class TradeChartCore {
 
   /** An extension holds a press: no panning or zooming until it ends. */
   private lockInput(locked: boolean): void {
-    const handleScale = this.wheel ? { ...HANDLE_SCALE } : true;
+    const handleScale = this.wheel ? { ...WHEEL_HANDLE_SCALE } : true;
     this.chart.applyOptions({
       handleScroll: !locked,
       handleScale: locked ? false : handleScale,
@@ -775,7 +777,7 @@ export class TradeChartCore {
   private marginBars(
     barSpacing = this.chart.timeScale().options().barSpacing,
   ): number {
-    return (this.display.marginRight * MARGIN_BAR) / barSpacing;
+    return (this.display.marginRight * MARGIN_UNIT_PX) / barSpacing;
   }
 
   /** Other bars: everything is sent again, and older history keeps the view on the same bars. */
@@ -810,7 +812,7 @@ export class TradeChartCore {
    * up, since a daily bar is a UTC day and the day before would show in zones west of UTC.
    */
   private labelZone(): string {
-    return this.timeframeSeconds >= DAY ? 'UTC' : this.timeZone;
+    return this.timeframeSeconds >= DAY_SECONDS ? 'UTC' : this.timeZone;
   }
 
   /** Whether the host hides the weekend bars on this timeframe. */

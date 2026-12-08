@@ -1,4 +1,4 @@
-const DAY = 86_400;
+import { DAY_SECONDS } from './time';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -60,7 +60,7 @@ export function zoneOffsetSeconds(
 /** UTC seconds of the local midnight that starts the day holding a moment. */
 export function localDayStart(utcSeconds: number, timeZone: string): number {
   const local = localSeconds(utcSeconds, timeZone);
-  const midnight = Math.floor(local / DAY) * DAY;
+  const midnight = Math.floor(local / DAY_SECONDS) * DAY_SECONDS;
   // The offset on that day may differ from the moment's own after a clock change.
   const guess = midnight - zoneOffsetSeconds(utcSeconds, timeZone);
   return midnight - zoneOffsetSeconds(guess, timeZone);
@@ -74,11 +74,11 @@ export function localClock(timeZone: string): (utcSeconds: number) => number {
   const offsets = new Map<number, number | null>();
   const offsetAt = (time: number) => localSeconds(time, timeZone) - time;
   return (time) => {
-    const start = Math.floor(time / DAY) * DAY;
+    const start = Math.floor(time / DAY_SECONDS) * DAY_SECONDS;
     let offset = offsets.get(start);
     if (offset === undefined) {
       const atStart = offsetAt(start);
-      offset = atStart === offsetAt(start + DAY) ? atStart : null;
+      offset = atStart === offsetAt(start + DAY_SECONDS) ? atStart : null;
       offsets.set(start, offset);
     }
     return offset === null ? localSeconds(time, timeZone) : time + offset;

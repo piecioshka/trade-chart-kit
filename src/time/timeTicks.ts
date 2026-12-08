@@ -1,10 +1,10 @@
 import { barsAfter, timeAfter } from './barTime';
 import { formatDateTime, localSeconds } from './timeZone';
+import { DAY_SECONDS } from './time';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const MONTH = 30 * DAY;
+const MONTH = 30 * DAY_SECONDS;
 const YEAR = 12 * MONTH;
 
 /** Labels the scale aims for, whatever the zoom; round steps make it 10 or a few more. */
@@ -13,7 +13,7 @@ const LABELS = 12;
 const STEPS = [
   ...[1, 2, 5, 10, 15, 30].map((count) => count * MINUTE),
   ...[1, 2, 3, 4, 6, 12].map((count) => count * HOUR),
-  ...[1, 2, 5, 7, 14].map((count) => count * DAY),
+  ...[1, 2, 5, 7, 14].map((count) => count * DAY_SECONDS),
   ...[1, 2, 4, 6].map((count) => count * MONTH),
   ...[1, 2, 5, 10].map((count) => count * YEAR),
 ];
@@ -65,27 +65,28 @@ function daysOf(first: number, month: number, year: number, every: number) {
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const found: number[] = [];
   for (let day = 0; day < days - every / 2; day += every)
-    found.push(first + day * DAY);
+    found.push(first + day * DAY_SECONDS);
   return found;
 }
 
 /** Moments `step` apart between two local times, on round hours, days or months. */
 function boundaries(start: number, stop: number, step: number): number[] {
-  if (step < DAY) return hourly(start, stop, step);
+  if (step < DAY_SECONDS) return hourly(start, stop, step);
   const found: number[] = [];
   const date = new Date(start * 1000);
   const year = date.getUTCFullYear();
   for (let month = date.getUTCMonth(); ; month += 1) {
     const first = Date.UTC(year, month, 1) / 1000;
     if (first > stop) return found;
-    if (step < MONTH) found.push(...daysOf(first, month, year, step / DAY));
+    if (step < MONTH)
+      found.push(...daysOf(first, month, year, step / DAY_SECONDS));
     else if ((year * 12 + month) % (step / MONTH) === 0) found.push(first);
   }
 }
 
 function rankOf(local: number): number {
   const date = new Date(local * 1000);
-  if (local % DAY !== 0) return TICK_RANKS.time;
+  if (local % DAY_SECONDS !== 0) return TICK_RANKS.time;
   if (date.getUTCDate() !== 1) return TICK_RANKS.day;
   return date.getUTCMonth() === 0 ? TICK_RANKS.year : TICK_RANKS.month;
 }

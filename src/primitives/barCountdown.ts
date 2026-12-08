@@ -9,6 +9,7 @@ import type {
 import type { Candle } from '../types';
 import { barEnd } from '../time/barTime';
 import { FIGURE_SPACE } from '../math/chartControllerMath';
+import { DAY_SECONDS } from '../time/time';
 
 type RenderTarget = Parameters<IPrimitivePaneRenderer['draw']>[0];
 type BitmapScope = Parameters<
@@ -28,7 +29,6 @@ interface Box {
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /** Space the library leaves before a label's padding for the tick mark. */
 const TICK_LENGTH = 5;
@@ -44,8 +44,8 @@ const two = (value: number) => String(value).padStart(2, '0');
  */
 export function formatCountdown(seconds: number): string {
   const left = Math.max(0, Math.floor(seconds));
-  if (left >= DAY)
-    return `${Math.floor(left / DAY)}d ${two(Math.floor((left % DAY) / HOUR))}h`;
+  if (left >= DAY_SECONDS)
+    return `${Math.floor(left / DAY_SECONDS)}d ${two(Math.floor((left % DAY_SECONDS) / HOUR))}h`;
   const hours = Math.floor(left / HOUR);
   const rest = `${two(Math.floor((left % HOUR) / MINUTE))}:${two(left % MINUTE)}`;
   return hours > 0 ? `${two(hours)}:${rest}` : rest;

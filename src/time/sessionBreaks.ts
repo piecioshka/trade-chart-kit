@@ -6,18 +6,16 @@ import type {
 } from 'lightweight-charts';
 import { dashPattern } from '../render/dash';
 import type { LineDash } from '../types';
-import { toTime } from './time';
+import { toTime, DAY_SECONDS } from './time';
 import { localClock } from './timeZone';
 import { isWeekend } from './weekends';
-
-const DAY = 86_400;
 
 /**
  * Whether a chart has session breaks: only intraday ones, since a daily or
  * longer bar covers a whole session.
  */
 export function hasSessionBreaks(barSeconds: number): boolean {
-  return barSeconds < DAY;
+  return barSeconds < DAY_SECONDS;
 }
 
 /**
@@ -34,7 +32,7 @@ export function sessionBreakIndexes(
   if (!hasSessionBreaks(barSeconds)) return [];
   const clock = localClock(timeZone);
   const local = times.map(clock);
-  const session = (time: number) => Math.floor(time / DAY);
+  const session = (time: number) => Math.floor(time / DAY_SECONDS);
   return local.flatMap((time, index) => {
     const previous = local[index - 1];
     return previous !== undefined &&

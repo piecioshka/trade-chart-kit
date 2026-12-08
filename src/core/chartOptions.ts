@@ -9,8 +9,7 @@ import { toLineWidth } from '../math/chartControllerMath';
 import { formatDate, formatDateTime, localSeconds } from '../time/timeZone';
 import type { ChartDisplay, ScaleMode } from '../types';
 import { LINE_STYLES } from './priceSeries';
-
-const DAY = 86_400;
+import { DAY_SECONDS } from '../time/time';
 
 export const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
   normal: PriceScaleMode.Normal,
@@ -22,8 +21,6 @@ export const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
 export const OPENING_BAR_SPACING = 1.5;
 /** Pixels per bar of the right margin, which stays as wide at every zoom. */
 export const MARGIN_UNIT_PX = 6;
-export const BAR_SPACING = OPENING_BAR_SPACING;
-export const MARGIN_BAR = MARGIN_UNIT_PX;
 
 /** The `display.marginRight` that leaves `bars` blank candles at `barSpacing`; the inverse of the core's `marginRight * MARGIN_UNIT_PX / barSpacing`. */
 export function marginForBars(bars: number, barSpacing: number): number {
@@ -101,6 +98,6 @@ const weekdayOf = (seconds: number, timeZone: string): number =>
 export function crosshairLabel(seconds: number, context: LabelContext): string {
   const { weekdays, timeZone, timeframeSeconds } = context;
   const weekday = weekdays[weekdayOf(seconds, timeZone)] ?? '';
-  const format = timeframeSeconds < DAY ? formatDateTime : formatDate;
+  const format = timeframeSeconds < DAY_SECONDS ? formatDateTime : formatDate;
   return `${weekday} ${format(seconds, timeZone)}`.trim();
 }

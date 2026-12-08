@@ -5,16 +5,15 @@ import type {
   Time,
 } from 'lightweight-charts';
 import { hidesWeekends } from './barTime';
-import { toTime } from './time';
+import { toTime, DAY_SECONDS } from './time';
 import { localClock } from './timeZone';
 
-const DAY = 86_400;
 /** 1970-01-01 was a Thursday, so day 0 is weekday 4 (0 is Sunday). */
 const THURSDAY = 4;
 
 /** Whether a bar opens on a Saturday or a Sunday, in UTC. */
 export function isWeekend(time: number): boolean {
-  const weekday = (Math.floor(time / DAY) + THURSDAY) % 7;
+  const weekday = (Math.floor(time / DAY_SECONDS) + THURSDAY) % 7;
   return weekday === 0 || weekday === 6;
 }
 
@@ -30,7 +29,7 @@ export function weekendRuns(
 ): [number, number][] {
   if (!hidesWeekends(barSeconds)) return [];
   const clock =
-    barSeconds < DAY ? localClock(timeZone) : (time: number) => time;
+    barSeconds < DAY_SECONDS ? localClock(timeZone) : (time: number) => time;
   const runs: [number, number][] = [];
   times.forEach((time, index) => {
     if (!isWeekend(clock(time))) return;
