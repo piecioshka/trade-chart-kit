@@ -92,6 +92,8 @@ type Wiring = [
   FootprintFeature,
 ];
 
+const DAY = 86_400;
+
 /**
  * The core candlestick chart on a container element: price, volume, time
  * scale with time zone aware labels, crosshair, wheel zoom and the primitives of the core.
@@ -233,7 +235,7 @@ export class TradeChartCore {
     this.drawings.clearMeasure();
     this.drawings.refresh();
     this.chart.applyOptions({
-      timeScale: { timeVisible: seconds < 86_400, secondsVisible: false },
+      timeScale: { timeVisible: seconds < DAY, secondsVisible: false },
     });
     this.applyLocalization();
   }
@@ -479,7 +481,8 @@ export class TradeChartCore {
 
   /**
    * The crosshair's label on the time scale for a bar time, as the chart draws it: weekday,
-   * date and (below daily bars) time of day in the chart's time zone.
+   * date and (below daily bars) time of day in the chart's time zone; daily and longer bars
+   * are labelled in UTC.
    */
   formatCrosshairTime(
     time: number,
@@ -493,12 +496,12 @@ export class TradeChartCore {
     return this.chart.takeScreenshot(true, false);
   }
 
-  /** The loaded bars as table columns: time in the chart's time zone, prices and volume. */
+  /** The loaded bars as table columns: time as the labels show it, prices and volume. */
   exportColumns(): { header: string[]; rows: (string | number)[][] } {
     return {
       header: ['Time', 'Open', 'High', 'Low', 'Close', 'Volume'],
       rows: this.candles.map((candle) => [
-        formatDateTime(candle.time, this.timeZone),
+        formatDateTime(candle.time, this.labelZone()),
         candle.open,
         candle.high,
         candle.low,
@@ -797,9 +800,17 @@ export class TradeChartCore {
     this.core.setClock({
       candles: this.candles,
       timeframeSeconds: this.timeframeSeconds,
-      timeZone: this.timeZone,
+      timeZone: this.labelZone(),
       skipWeekends: this.skipsWeekends(),
     });
+  }
+
+  /**
+   * The zone the bars are labelled in: the chart's zone below daily bars, UTC from daily bars
+   * up, since a daily bar is a UTC day and the day before would show in zones west of UTC.
+   */
+  private labelZone(): string {
+    return this.timeframeSeconds >= DAY ? 'UTC' : this.timeZone;
   }
 
   /** Whether the host hides the weekend bars on this timeframe. */
@@ -855,7 +866,7 @@ export class TradeChartCore {
   private labelContext(): LabelContext {
     return {
       weekdays: this.texts.weekdays,
-      timeZone: this.timeZone,
+      timeZone: this.labelZone(),
       timeframeSeconds: this.timeframeSeconds,
     };
   }

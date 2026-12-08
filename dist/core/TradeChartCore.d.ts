@@ -154,12 +154,13 @@ export declare class TradeChartCore {
     showCrosshairAt(time: number | null): void;
     /**
      * The crosshair's label on the time scale for a bar time, as the chart draws it: weekday,
-     * date and (below daily bars) time of day in the chart's time zone.
+     * date and (below daily bars) time of day in the chart's time zone; daily and longer bars
+     * are labelled in UTC.
      */
     formatCrosshairTime(time: number, context?: LabelContext): string;
     /** The chart as an image, without the crosshair. */
     screenshot(): HTMLCanvasElement;
-    /** The loaded bars as table columns: time in the chart's time zone, prices and volume. */
+    /** The loaded bars as table columns: time as the labels show it, prices and volume. */
     exportColumns(): {
         header: string[];
         rows: (string | number)[][];
@@ -201,6 +202,11 @@ export declare class TradeChartCore {
     /** Other bars: everything is sent again, and older history keeps the view on the same bars. */
     private replaceData;
     private setClock;
+    /**
+     * The zone the bars are labelled in: the chart's zone below daily bars, UTC from daily bars
+     * up, since a daily bar is a UTC day and the day before would show in zones west of UTC.
+     */
+    private labelZone;
     /** Whether the host hides the weekend bars on this timeframe. */
     private skipsWeekends;
     private applyPalette;

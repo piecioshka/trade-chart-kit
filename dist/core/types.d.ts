@@ -32,7 +32,7 @@ export interface TradeChartOptions {
     palette: ChartPalette;
     display?: Partial<ChartDisplay>;
     texts?: Partial<ChartTexts>;
-    /** IANA name; default the zone of the browser. */
+    /** IANA name; default the zone of the browser. Daily and longer bars are labelled in UTC. */
     timeZone?: string;
     timeframeSeconds: number;
     precision: number;
