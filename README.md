@@ -268,6 +268,13 @@ export function FootprintChart(props: {
 - Without React, call `core.setFootprint(bars)`
 - `formatSize(value, tight?)` is the short size format of the cells (`1.5K`, `0.0034`)
 
+### Margins and scale handling
+
+- `MARGIN_UNIT_PX` (`6`) is the pixel width of one `display.marginRight` unit; the margin keeps this width at every zoom
+- `OPENING_BAR_SPACING` (`1.5`) is the pixels per bar of the opening view
+- `marginForBars(bars, barSpacing)` returns the `display.marginRight` that leaves `bars` blank candles at `barSpacing` (`bars * barSpacing / MARGIN_UNIT_PX`)
+- `WHEEL_HANDLE_SCALE` is the `handleScale` option to use with the kit's own wheel zoom: the library's wheel is off, pinch and axis drags stay on
+
 ### Without React
 
 A host app without React can import the price alerts plugin from its own entry, which pulls in no React code:

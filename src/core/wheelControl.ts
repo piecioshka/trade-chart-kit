@@ -28,12 +28,13 @@ import {
 } from '../wheelZoom';
 
 /** The scale handling with this zoom: a plain `handleScale: true` would turn the library's back on. */
-export const HANDLE_SCALE: DeepPartial<HandleScaleOptions> = {
+export const WHEEL_HANDLE_SCALE: DeepPartial<HandleScaleOptions> = {
   mouseWheel: false,
   pinch: true,
   axisPressedMouseMove: true,
   axisDoubleClickReset: true,
 };
+export const HANDLE_SCALE = WHEEL_HANDLE_SCALE;
 
 /** How far the library pans per wheel pixel; Shift + wheel pans by the same amount. */
 const PAN_PER_PIXEL = 0.8;

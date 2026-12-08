@@ -9,6 +9,7 @@
  */
 import type { DeepPartial, HandleScaleOptions, IChartApi } from 'lightweight-charts';
 /** The scale handling with this zoom: a plain `handleScale: true` would turn the library's back on. */
+export declare const WHEEL_HANDLE_SCALE: DeepPartial<HandleScaleOptions>;
 export declare const HANDLE_SCALE: DeepPartial<HandleScaleOptions>;
 export interface WheelZoomOptions {
     /** Logical index of the last candle with data, -1 when there is none. */

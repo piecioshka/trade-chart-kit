@@ -144,6 +144,12 @@ export { formatDuration, measureStats } from './drawings/measure';
 export { snapPrice } from './drawings/magnet';
 export type { Tool } from './drawings/drawingTools';
 export { dashPattern } from './render/dash';
+export {
+  MARGIN_UNIT_PX,
+  OPENING_BAR_SPACING,
+  marginForBars,
+} from './core/chartOptions';
+export { WHEEL_HANDLE_SCALE } from './core/wheelControl';
 export { TradeChartCore } from './core/TradeChartCore';
 export { DEFAULT_FEATURES } from './core/types';
 export type {

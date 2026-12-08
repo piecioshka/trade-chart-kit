@@ -41,6 +41,13 @@ describe('trade-chart-kit', () => {
     expect(kit.formatSize(1500)).toBe('1.5K');
   });
 
+  it('exports the margin and scale helpers', () => {
+    expect(kit.MARGIN_UNIT_PX).toBe(6);
+    expect(kit.OPENING_BAR_SPACING).toBe(1.5);
+    expect(kit.WHEEL_HANDLE_SCALE.mouseWheel).toBe(false);
+    expect(kit.marginForBars(5, 1.5)).toBe((5 * 1.5) / 6);
+  });
+
   it('exposes VERSION as a semver string', () => {
     expect(typeof kit.VERSION).toBe('string');
     expect(kit.VERSION).toMatch(/^\d+\.\d+\.\d+/);

@@ -19,9 +19,16 @@ export const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
 };
 
 /** Pixels per bar of the default view: some 600 bars on a usual screen. */
-export const BAR_SPACING = 1.5;
+export const OPENING_BAR_SPACING = 1.5;
 /** Pixels per bar of the right margin, which stays as wide at every zoom. */
-export const MARGIN_BAR = 6;
+export const MARGIN_UNIT_PX = 6;
+export const BAR_SPACING = OPENING_BAR_SPACING;
+export const MARGIN_BAR = MARGIN_UNIT_PX;
+
+/** The `display.marginRight` that leaves `bars` blank candles at `barSpacing`; the inverse of the core's `marginRight * MARGIN_UNIT_PX / barSpacing`. */
+export function marginForBars(bars: number, barSpacing: number): number {
+  return (bars * barSpacing) / MARGIN_UNIT_PX;
+}
 
 /** Stretch of the price pane against 1 of each pane under it. */
 export const MAIN_PANE_STRETCH = 3;
