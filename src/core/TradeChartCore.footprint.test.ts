@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 import { fromPartial } from '@total-typescript/shoehorn';
+import type {
+  IPrimitivePaneRenderer,
+  SeriesAttachedParameter,
+  Time,
+} from 'lightweight-charts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserPriceAlerts } from '../alerts/plugin/user-price-alerts';
 import { DrawingsPrimitive } from '../drawings/DrawingsPrimitive';
 import { FOOTPRINT_SPACING } from '../footprint/footprintFeature';
 import { FootprintPrimitive } from '../footprint/FootprintPrimitive';
+import type { FootprintBar } from '../footprint/types';
 import { CHART_PALETTES } from '../palette';
 import type { Candle } from '../types';
 import { TradeChartCore } from './TradeChartCore';
@@ -94,6 +100,65 @@ function spyOnSpacing(core: TradeChartCore): number[] {
   return asked;
 }
 
+/** One bar of trades at 60 s: delta +1.2K. */
+const tradesAt60: FootprintBar = {
+  time: 60,
+  levels: new Map([
+    [98, { buy: 1500, sell: 300 }],
+    [96, { buy: 10, sell: 40 }],
+  ]),
+};
+
+/**
+ * Turns the footprint on and returns what the primitive the core attached writes when drawn.
+ * The jsdom chart has no size, so the primitive is pointed at a fake pane with room for the bar.
+ */
+function attachedFootprint(core: TradeChartCore): () => string[] {
+  const attached: FootprintPrimitive[] = [];
+  const series = core.extensions.priceSeries();
+  const attach = series.attachPrimitive.bind(series);
+  vi.spyOn(series, 'attachPrimitive').mockImplementation((primitive) => {
+    if (primitive instanceof FootprintPrimitive) attached.push(primitive);
+    attach(primitive);
+  });
+  core.setFeatures({ footprint: true });
+  const [primitive] = attached;
+  if (!primitive) throw new Error('the core attached no footprint');
+  primitive.attached(
+    fromPartial<SeriesAttachedParameter<Time>>({
+      requestUpdate: () => undefined,
+      series: {
+        coordinateToPrice: (y: number) => 100 - y / 10,
+        priceToCoordinate: (price: number) => (100 - price) * 10,
+      },
+      chart: {
+        timeScale: () => ({
+          options: () => ({ barSpacing: 90 }),
+          timeToCoordinate: () => 400,
+        }),
+        options: () => ({ layout: { fontFamily: 'sans-serif' } }),
+      },
+    }),
+  );
+  return () => {
+    const texts: string[] = [];
+    const context = fakeContext();
+    context.fillText = (text: string) => {
+      texts.push(text);
+    };
+    const target = fromPartial<Parameters<IPrimitivePaneRenderer['draw']>[0]>({
+      useMediaCoordinateSpace: (
+        callback: (scope: {
+          context: CanvasRenderingContext2D;
+          mediaSize: { width: number; height: number };
+        }) => void,
+      ) => callback({ context, mediaSize: { width: 800, height: 400 } }),
+    });
+    primitive.paneViews()[0]?.renderer()?.draw(target);
+    return texts;
+  };
+}
+
 /** Reads the kinds of the primitives attached to the price series from now on, bottom first. */
 function trackLayers(core: TradeChartCore): () => string[] {
   const order: unknown[] = [];
@@ -181,6 +246,61 @@ describe('TradeChartCore footprint', () => {
     core.setChartType('footprint');
     core.setFootprint([]);
     expect(update).toHaveBeenLastCalledWith({ bars: [] });
+  });
+
+  it('draws the bars given with setFootprint, and none after an empty list', () => {
+    const core = setUp({});
+    core.setChartType('footprint');
+    const drawn = attachedFootprint(core);
+    expect(drawn()).toEqual([]);
+    core.setFootprint([tradesAt60]);
+    expect(drawn()).toContain('+1.2K');
+    core.setFootprint([]);
+    expect(drawn()).toEqual([]);
+  });
+
+  it('draws the bars given before the feature was turned on', () => {
+    const core = setUp({});
+    core.setChartType('footprint');
+    core.setFootprint([tradesAt60]);
+    const drawn = attachedFootprint(core);
+    expect(drawn()).toContain('+1.2K');
+  });
+
+  it('hides the cells while the price is hidden and draws them again after', () => {
+    const core = setUp({});
+    core.setChartType('footprint');
+    const drawn = attachedFootprint(core);
+    core.setFootprint([tradesAt60]);
+    core.setPriceVisible(false);
+    expect(drawn()).toEqual([]);
+    core.setPriceVisible(true);
+    expect(drawn()).toContain('+1.2K');
+  });
+
+  it('draws nothing in the candles type', () => {
+    const core = setUp({});
+    const drawn = attachedFootprint(core);
+    core.setFootprint([tradesAt60]);
+    expect(drawn()).toEqual([]);
+  });
+
+  it('brings the same spacing back after several footprint rounds', () => {
+    const core = setUp({ footprint: true });
+    const asked = spyOnSpacing(core);
+    const before = core.extensions.chart.timeScale().options().barSpacing;
+    [1, 2, 3].forEach(() => {
+      core.setChartType('footprint');
+      core.setChartType('candles');
+    });
+    expect(asked).toEqual([
+      FOOTPRINT_SPACING,
+      before,
+      FOOTPRINT_SPACING,
+      before,
+      FOOTPRINT_SPACING,
+      before,
+    ]);
   });
 
   it('gives the primitive the new colors as soon as the palette changes', () => {
