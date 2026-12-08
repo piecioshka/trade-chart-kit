@@ -216,13 +216,13 @@ describe('TradeChart accessibility props', () => {
 
   it('leaves the markup alone without a label', async () => {
     const { container } = render(<TradeChart {...props} />);
-    const labelled = render(<TradeChart {...props} ariaLabel="Other" />);
+    const labeled = render(<TradeChart {...props} ariaLabel="Other" />);
     const box = canvasBox(container);
     const canvas = document.createElement('canvas');
     box?.append(canvas);
-    // A labelled chart's observer hiding its new canvas proves the observers had their turn.
+    // A labeled chart's observer hiding its new canvas proves the observers had their turn.
     const probe = document.createElement('canvas');
-    canvasBox(labelled.container)?.append(probe);
+    canvasBox(labeled.container)?.append(probe);
     await waitFor(() => expect(probe.getAttribute('aria-hidden')).toBe('true'));
     expect(box?.hasAttribute('role')).toBe(false);
     expect(box?.hasAttribute('aria-label')).toBe(false);

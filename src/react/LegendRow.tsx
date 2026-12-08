@@ -66,7 +66,7 @@ export function EyeButton(props: {
   );
 }
 
-/** A settings or remove button, labelled `<text>: <full name>`, with a tooltip when given. */
+/** A settings or remove button, labeled `<text>: <full name>`, with a tooltip when given. */
 export function ActionButton(props: {
   text: string;
   fullName: string;

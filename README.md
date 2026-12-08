@@ -13,7 +13,7 @@ One candlestick chart for every trading app, as a single React component.
 - 📜 Endless history _(a callback fires when the view nears the oldest bar, so you load more)_
 - 🖱️ TradingView-style wheel zoom _(on by default; plain wheel keeps the newest bar in place, Cmd/Ctrl + wheel zooms around the cursor, Shift + wheel pans)_
 - ↕️ Wheel over the price axis stretches or squeezes the prices _(auto scale turns off and comes back with one call)_
-- 🌍 Time zone aware time axis _(any IANA zone through the `timeZone` prop, the browser's by default; daily and longer bars are labelled in UTC, so a daily bar shows its own day in every zone; weekdays and months in your own language)_
+- 🌍 Time zone aware time axis _(any IANA zone through the `timeZone` prop, the browser's by default; daily and longer bars are labeled in UTC, so a daily bar shows its own day in every zone; weekdays and months in your own language)_
 - 🗓️ Session breaks and shaded weekends _(both on by default; break lines at midnight of the chart's zone, weekend shading at 8% opacity, adjustable, and weekend bars can also be left out of the time axis)_
 - 🎯 High and low lines _(on by default; over the visible bars or all of them, own color, width and dash)_
 - ⏱️ Bar countdown on the price axis _(on by default; time left until the bar closes)_

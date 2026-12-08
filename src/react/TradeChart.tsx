@@ -41,7 +41,7 @@ export interface TradeChartProps extends TradeChartEvents, LegendRowEvents {
   precision: number;
   /** Default `dark`. */
   theme?: 'light' | 'dark' | ChartPalette;
-  /** IANA name; default the zone of the browser. Daily and longer bars are labelled in UTC. */
+  /** IANA name; default the zone of the browser. Daily and longer bars are labeled in UTC. */
   timeZone?: string;
   chartType?: ChartType;
   display?: Partial<ChartDisplay>;
@@ -152,11 +152,11 @@ function labelProps(props: TradeChartProps) {
  */
 function useHiddenCanvases(
   ref: RefObject<HTMLElement | null>,
-  labelled: boolean,
+  labeled: boolean,
 ) {
   useEffect(() => {
     const box = ref.current;
-    if (!labelled || !box) return undefined;
+    if (!labeled || !box) return undefined;
     const canvases = () => box.querySelectorAll('canvas');
     const hide = () =>
       canvases().forEach((canvas) =>
@@ -169,7 +169,7 @@ function useHiddenCanvases(
       observer.disconnect();
       canvases().forEach((canvas) => canvas.removeAttribute('aria-hidden'));
     };
-  }, [ref, labelled]);
+  }, [ref, labeled]);
 }
 
 /** The candlestick chart with its legend. The host sets the size through `className`. */

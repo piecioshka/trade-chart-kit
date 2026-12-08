@@ -3,6 +3,7 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHART_PALETTES } from '../palette';
 import type { Candle } from '../types';
+import { CorePrimitives } from './corePrimitives';
 import { TradeChartCore } from './TradeChartCore';
 
 /** A 2D context that takes every call: the labels need no pixels. */
@@ -124,5 +125,17 @@ describe('TradeChartCore time zone of the labels', () => {
     expect(core.formatCrosshairTime(MARCH_2 + 20 * HOUR)).toBe(
       'Tue 2026-03-03 05:00',
     );
+  });
+
+  it('gives the axis clock UTC on daily bars and the chart zone below them', () => {
+    const setClock = vi.spyOn(CorePrimitives.prototype, 'setClock');
+    const core = setUp(DAY, 'America/New_York');
+    expect(setClock.mock.lastCall?.[0].timeZone).toBe('UTC');
+    core.setTimeframe(HOUR);
+    expect(setClock.mock.lastCall?.[0].timeZone).toBe('America/New_York');
+    core.setTimeZone('Europe/Warsaw');
+    expect(setClock.mock.lastCall?.[0].timeZone).toBe('Europe/Warsaw');
+    core.setTimeframe(DAY);
+    expect(setClock.mock.lastCall?.[0].timeZone).toBe('UTC');
   });
 });

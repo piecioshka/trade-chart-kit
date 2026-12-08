@@ -482,7 +482,7 @@ export class TradeChartCore {
   /**
    * The crosshair's label on the time scale for a bar time, as the chart draws it: weekday,
    * date and (below daily bars) time of day in the chart's time zone; daily and longer bars
-   * are labelled in UTC.
+   * are labeled in UTC.
    */
   formatCrosshairTime(
     time: number,
@@ -806,7 +806,7 @@ export class TradeChartCore {
   }
 
   /**
-   * The zone the bars are labelled in: the chart's zone below daily bars, UTC from daily bars
+   * The zone the bars are labeled in: the chart's zone below daily bars, UTC from daily bars
    * up, since a daily bar is a UTC day and the day before would show in zones west of UTC.
    */
   private labelZone(): string {

@@ -43,7 +43,7 @@ export declare function EyeButton(props: {
     texts: LegendRowTexts;
     onToggle(): void;
 }): import("react").JSX.Element;
-/** A settings or remove button, labelled `<text>: <full name>`, with a tooltip when given. */
+/** A settings or remove button, labeled `<text>: <full name>`, with a tooltip when given. */
 export declare function ActionButton(props: {
     text: string;
     fullName: string;
