@@ -45,7 +45,7 @@ One candlestick chart for every trading app, as a single React component.
 ## Install 📥
 
 ```bash
-npm i github:piecioshka/trade-chart-kit#v0.0.14
+npm i github:piecioshka/trade-chart-kit#v0.0.15
 ```
 
 ## Usage 🚀
