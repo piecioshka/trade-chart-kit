@@ -1,5 +1,7 @@
 /** `hex` mixed with white (`weight` > 0) or black (`weight` < 0). */
 export declare function mix(hex: string, weight: number): string;
+/** The `#rrggbb` color `share` (0 to 1) of the way from `from` to `to`. */
+export declare function mixColors(from: string, to: string, share: number): string;
 /** `rgba()` of a `#rrggbb` color at an opacity in percent. */
 export declare function withOpacity(hex: string, opacity: number): string;
 /** Any `#rrggbb` or `rgba()` color made more transparent by `opacity` percent. */

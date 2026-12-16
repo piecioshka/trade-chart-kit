@@ -30,6 +30,8 @@ export declare class PriceLayer {
     private readonly roundPrices;
     private roundPricesAttached;
     private readonly heikinAshiTail;
+    /** What the points of `typeSeries` are colored by now; null without a gradient. */
+    private gradient;
     constructor(chart: IChartApi, look: () => PriceLook, onSeriesChange: (series: ISeriesApi<SeriesType>) => void);
     /** The series that draws the price. */
     priceSeries(): ISeriesApi<SeriesType>;
@@ -41,6 +43,11 @@ export declare class PriceLayer {
     setData(): void;
     /** Only the newest bar sent, after a tick or one more bar. */
     updateTail(): void;
+    /**
+     * Colors the line again when the closes in view have changed, after a pan, a zoom, a live
+     * price past them or a switch of the option; true when every point was sent.
+     */
+    syncGradient(): boolean;
     /** The price format on the price series, with bold round prices if asked. */
     applyFormat(): void;
     /** The series of the chart type built anew, for a new type or new colors. */
@@ -58,5 +65,7 @@ export declare class PriceLayer {
     detach(): void;
     private priceFormat;
     private createTypeSeries;
+    private setTypeData;
+    private gradientInView;
     private syncVolume;
 }

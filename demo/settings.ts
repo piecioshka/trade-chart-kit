@@ -56,6 +56,7 @@ export const DISPLAY_TOGGLES: Record<DisplayToggle, string> = {
   lastPriceLabel: 'Last price label',
   barCountdown: 'Countdown label',
   highLow: 'High and low',
+  lineChartGradient: 'Line chart gradient',
   alertLines: 'Alert lines',
   alertInput: 'Alert input',
   drawingMagnet: 'Drawing magnet',

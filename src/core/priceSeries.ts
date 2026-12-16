@@ -24,6 +24,7 @@ import {
 } from '../math/chartControllerMath';
 import { toTime } from '../time/time';
 import type { Candle, ChartDisplay, ChartType, LineDash } from '../types';
+import { gradientColor, type GradientRange } from './lineGradient';
 
 /** The styles furthest apart: the library's `Dashed` and `Dotted` look alike on a thin line. */
 export const LINE_STYLES: Record<LineDash, LineStyle> = {
@@ -73,8 +74,11 @@ export function closePoint(
   candle: Candle,
   type: ChartType,
   colors: PriceColors,
+  gradient: GradientRange | null = null,
 ) {
   const point = { time: toTime(candle.time), value: candle.close };
+  if (gradient)
+    return { ...point, color: gradientColor(candle.close, gradient) };
   if (type !== 'columns') return point;
   const color = candle.close >= candle.open ? colors.up : colors.down;
   return { ...point, color: colorWithOpacity(color, 60) };
@@ -85,10 +89,11 @@ export function priceData(
   type: ChartType,
   candles: readonly Candle[],
   colors: PriceColors,
+  gradient: GradientRange | null = null,
 ) {
   if (type === 'heikinAshi') return heikinAshi(candles).map(bar);
   if (type === 'bars') return candles.map(bar);
-  return candles.map((candle) => closePoint(candle, type, colors));
+  return candles.map((candle) => closePoint(candle, type, colors, gradient));
 }
 
 const candleColors = ({ up, down }: PriceColors) => ({
@@ -222,12 +227,13 @@ export function updatePriceSeries(
   candles: readonly Candle[],
   colors: PriceColors,
   tail: HeikinAshiTail,
+  gradient: GradientRange | null = null,
 ): void {
   const last = candles.at(-1);
   if (!last) return;
   if (type === 'heikinAshi') series.update(bar(tail.next(candles, last)));
   else if (type === 'bars') series.update(bar(last));
-  else series.update(closePoint(last, type, colors));
+  else series.update(closePoint(last, type, colors, gradient));
 }
 
 /**

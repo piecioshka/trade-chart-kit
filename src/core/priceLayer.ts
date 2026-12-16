@@ -14,6 +14,11 @@ import { RoundPricesPrimitive } from '../primitives/roundPrices';
 import type { Candle, ChartDisplay, ChartType } from '../types';
 import { PrimitiveRegistry } from './extensions';
 import {
+  gradientRange,
+  sameGradientRange,
+  type GradientRange,
+} from './lineGradient';
+import {
   HeikinAshiTail,
   bar,
   candleLook,
@@ -54,6 +59,8 @@ export class PriceLayer {
   private readonly roundPrices = new RoundPricesPrimitive();
   private roundPricesAttached = false;
   private readonly heikinAshiTail = new HeikinAshiTail();
+  /** What the points of `typeSeries` are colored by now; null without a gradient. */
+  private gradient: GradientRange | null = null;
 
   constructor(
     private readonly chart: IChartApi,
@@ -92,9 +99,9 @@ export class PriceLayer {
 
   /** Every bar sent again. */
   setData(): void {
-    const { candles, chartType, palette } = this.look();
+    const { candles, palette } = this.look();
     this.candleSeries.setData(candles.map(bar));
-    this.typeSeries?.setData(priceData(chartType, candles, this.colors()));
+    if (this.typeSeries) this.setTypeData(this.typeSeries);
     this.volume?.setData(candles.map((candle) => volumeBar(candle, palette)));
   }
 
@@ -105,14 +112,29 @@ export class PriceLayer {
     if (!last) return;
     this.candleSeries.update(bar(last));
     this.volume?.update(volumeBar(last, palette));
-    if (!this.typeSeries) return;
+    if (!this.typeSeries || this.syncGradient()) return;
     updatePriceSeries(
       this.typeSeries,
       chartType,
       candles,
       this.colors(),
       this.heikinAshiTail,
+      this.gradient,
     );
+  }
+
+  /**
+   * Colors the line again when the closes in view have changed, after a pan, a zoom, a live
+   * price past them or a switch of the option; true when every point was sent.
+   */
+  syncGradient(): boolean {
+    if (
+      !this.typeSeries ||
+      sameGradientRange(this.gradientInView(), this.gradient)
+    )
+      return false;
+    this.setTypeData(this.typeSeries);
+    return true;
   }
 
   /** The price format on the price series, with bold round prices if asked. */
@@ -214,8 +236,21 @@ export class PriceLayer {
       candles,
     );
     series.applyOptions({ priceFormat: this.priceFormat() });
-    series.setData(priceData(chartType, candles, this.colors()));
+    this.setTypeData(series);
     return series;
+  }
+
+  private setTypeData(series: ISeriesApi<SeriesType>): void {
+    const { candles, chartType } = this.look();
+    this.gradient = this.gradientInView();
+    series.setData(priceData(chartType, candles, this.colors(), this.gradient));
+  }
+
+  private gradientInView(): GradientRange | null {
+    const { candles, chartType, display } = this.look();
+    if (!display.lineChartGradient) return null;
+    const view = this.chart.timeScale().getVisibleLogicalRange();
+    return gradientRange(chartType, candles, view);
   }
 
   private syncVolume(): void {

@@ -11,6 +11,16 @@ export function mix(hex: string, weight: number): string {
   return toHex(channels(hex).map((value) => value + (target - value) * amount));
 }
 
+/** The `#rrggbb` color `share` (0 to 1) of the way from `from` to `to`. */
+export function mixColors(from: string, to: string, share: number): string {
+  const target = channels(to);
+  return toHex(
+    channels(from).map(
+      (value, index) => value + ((target[index] ?? value) - value) * share,
+    ),
+  );
+}
+
 /** `rgba()` of a `#rrggbb` color at an opacity in percent. */
 export function withOpacity(hex: string, opacity: number): string {
   const [red, green, blue] = channels(hex);

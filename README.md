@@ -31,7 +31,7 @@ One candlestick chart for every trading app, as a single React component.
 - 🦶 Volume footprint _(off by default; the chart type `footprint` writes the volume sold × bought at each price row inside the bars you give it, with the point of control outlined and the delta under the bar)_
 - 📏 Horizontal price lines _(color, title, width and dash; the same id replaces a line)_
 - 📐 Normal, logarithmic and percent price scales
-- 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash)_
+- 🎛️ Display options for every detail _(grid, margins, font size, candle colors, borders, wicks, last price line and label, line width and dash, a blue-to-violet price gradient on the line chart with `lineChartGradient`)_
 - 👁️ Hide the price and keep the rest of the chart _(on every chart type)_
 - 🧭 Navigation helpers _(scroll to the newest bar, go to a date, reset the view)_
 - 📸 Chart snapshot as an image and loaded bars as table columns _(ready for a CSV export)_

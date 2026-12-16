@@ -836,6 +836,7 @@ export class TradeChartCore {
     this.applyScales(d);
     this.applyExtras();
     this.layer.applyLook();
+    this.layer.syncGradient();
     this.renderWatermark();
   }
 
@@ -933,6 +934,7 @@ export class TradeChartCore {
     this.reportLatestVisible(range);
     this.core.setRange(range);
     this.compare.rangeChanged();
+    this.layer.syncGradient();
   };
 
   private readonly onCrosshairMove = (param: MouseEventParams): void => {

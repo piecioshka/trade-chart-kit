@@ -63,6 +63,11 @@ export interface ChartDisplay {
     /** Width and style of the line chart types (line, step, area, baseline). */
     lineChartWidth: number;
     lineChartDash: LineDash;
+    /**
+     * The line, line with markers and step types go from blue at the lowest close in view to
+     * violet at the highest, instead of `palette.line`.
+     */
+    lineChartGradient: boolean;
     /** Lines of the price alerts; the "+" by the price scale stays when they are hidden. */
     alertLines: boolean;
     alertLineWidth: number;

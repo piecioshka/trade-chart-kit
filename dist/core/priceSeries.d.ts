@@ -1,6 +1,7 @@
 import { LineStyle, type IChartApi, type ISeriesApi, type SeriesType } from 'lightweight-charts';
 import { type ChartPalette } from '../palette';
 import type { Candle, ChartDisplay, ChartType, LineDash } from '../types';
+import { type GradientRange } from './lineGradient';
 /** The styles furthest apart: the library's `Dashed` and `Dotted` look alike on a thin line. */
 export declare const LINE_STYLES: Record<LineDash, LineStyle>;
 /** Chart types drawn as a line, which take the line width and style. */
@@ -28,7 +29,7 @@ export declare const volumeBar: (candle: Candle, palette: ChartPalette) => {
     value: number;
     color: string;
 };
-export declare function closePoint(candle: Candle, type: ChartType, colors: PriceColors): {
+export declare function closePoint(candle: Candle, type: ChartType, colors: PriceColors, gradient?: GradientRange | null): {
     time: import("lightweight-charts").UTCTimestamp;
     value: number;
 } | {
@@ -37,7 +38,7 @@ export declare function closePoint(candle: Candle, type: ChartType, colors: Pric
     value: number;
 };
 /** The data of a price series of `type`. */
-export declare function priceData(type: ChartType, candles: readonly Candle[], colors: PriceColors): {
+export declare function priceData(type: ChartType, candles: readonly Candle[], colors: PriceColors, gradient?: GradientRange | null): {
     time: import("lightweight-charts").UTCTimestamp;
     open: number;
     high: number;
@@ -66,7 +67,7 @@ export declare class HeikinAshiTail {
     next(candles: readonly Candle[], last: Candle): Candle;
 }
 /** The newest point of a price series after a live update. */
-export declare function updatePriceSeries(series: ISeriesApi<SeriesType>, type: ChartType, candles: readonly Candle[], colors: PriceColors, tail: HeikinAshiTail): void;
+export declare function updatePriceSeries(series: ISeriesApi<SeriesType>, type: ChartType, candles: readonly Candle[], colors: PriceColors, tail: HeikinAshiTail, gradient?: GradientRange | null): void;
 /**
  * Options of the candle series: see-through when another type draws the price or the price is
  * hidden, hollow up candles for `hollow`, every body empty with the display's `hollow`.
