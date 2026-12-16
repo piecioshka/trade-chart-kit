@@ -32,7 +32,7 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 
 ## Demo data
 
-The playground charts the Brent perpetual contract `xyz:BRENTOIL` of Hyperliquid, with `xyz:CL` (WTI) as the compared line. The browser asks the public API (`POST https://api.hyperliquid.xyz/info`, no key, open to every origin), so a fresh clone and the published page show the same market. Each page load and timeframe switch fetches the bars, then a WebSocket (`wss://api.hyperliquid.xyz/ws`) keeps the newest one live. Only the footprint is made up, because the API has no buy and sell volume per price.
+The playground charts the Brent perpetual contract `xyz:BRENTOIL` of Hyperliquid, with `xyz:CL` (WTI) as the compared line. The browser asks the public API (`POST https://api.hyperliquid.xyz/info`, no key, open to every origin), so a fresh clone and the published page show the same market. Each page load and timeframe switch fetches the bars, then a WebSocket (`wss://api.hyperliquid.xyz/ws`) keeps the newest one live. Zooming out or panning left loads older bars, up to the roughly 5000 bars per timeframe the API keeps (3.5 days of minutes). Only the footprint is made up, because the API has no buy and sell volume per price.
 
 Without an answer the playground falls back to generated bars. `?data=generated` asks for them directly: the e2e specs open the page this way, because they need fixed times and prices and no network.
 

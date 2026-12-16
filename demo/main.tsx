@@ -15,6 +15,7 @@ import {
   VERSION,
   type Candle,
   type ChartAlert,
+  type ChartExtensions,
   type CrosshairInfo,
 } from '../src/index';
 // The demo stands in for a consumer, which imports the stylesheet itself.
@@ -24,7 +25,11 @@ import { DrawingsGroup, useDrawings } from './drawings';
 import { demoFootprint } from './footprint';
 import { IndicatorsGroup, useIndicators } from './indicators';
 import { STEP, tick } from './data';
-import { fetchMarketBars } from './hyperliquid';
+import {
+  fetchMarketBars,
+  fetchOlderBars,
+  type MarketBars,
+} from './hyperliquid';
 import { mergeCandle, watchCandles } from './live';
 import {
   labelsOf,
@@ -67,6 +72,8 @@ const legendOf = ({ title, instrument, note }: Labels) => ({
 });
 /** Bars fetched again after a broken connection. */
 const MISSED_BARS = 300;
+/** Fetched bars added at once near the left edge. */
+const OLDER_BARS = 1000;
 const REPO_URL = 'https://github.com/piecioshka/trade-chart-kit';
 
 function initialCount(): number {
@@ -114,6 +121,19 @@ function useCandles(step: number, firstBars: Bars) {
     const older = olderCandles(bars, ref.current[0], 100, step);
     show([...older, ...ref.current]);
   };
+  /** Puts fetched older bars in front, without the ones already there. */
+  const extend = (older: MarketBars) => {
+    const before = (list: Candle[], first: Candle | undefined) =>
+      list.filter((candle) => !first || candle.time < first.time);
+    setBars(
+      (all) =>
+        all && {
+          brent: [...before(older.brent, all.brent[0]), ...all.brent],
+          wti: [...before(older.wti, all.wti[0]), ...all.wti],
+        },
+    );
+    show([...before(older.brent, ref.current[0]), ...ref.current]);
+  };
   /** Puts the bars of another timeframe on the chart. */
   const replace = (next: Bars, nextStep: number) => {
     setBars(next);
@@ -146,6 +166,7 @@ function useCandles(step: number, firstBars: Bars) {
     addBar,
     tickLast,
     prepend,
+    extend,
     replace,
     live,
   };
@@ -172,6 +193,36 @@ function useTimeframe(data: ReturnType<typeof useCandles>, update: Update) {
   return { change, failed };
 }
 
+/**
+ * Loads older market bars when the view comes near the first one, because a zoom-out stops there:
+ * first the fetched bars not shown yet, then more from the API until its history ends.
+ */
+function useOlderBars(data: ReturnType<typeof useCandles>, step: number) {
+  const busy = useRef(false);
+  /** The timeframe whose history ended, or whose request failed. */
+  const ended = useRef<number | null>(null);
+  const currentStep = useRef(step);
+  useEffect(() => {
+    currentStep.current = step;
+    ended.current = null;
+  }, [step]);
+  return async () => {
+    const first = data.candles[0];
+    if (!data.bars || !first || busy.current || ended.current === step) return;
+    const waiting = olderCandles(data.bars, first, OLDER_BARS, step);
+    if (waiting.length > 0) {
+      data.extend({ brent: waiting, wti: [] });
+      return;
+    }
+    busy.current = true;
+    const older = await fetchOlderBars(step, first.time).catch(() => null);
+    busy.current = false;
+    if (currentStep.current !== step) return;
+    if (older?.brent.length) data.extend(older);
+    else ended.current = step;
+  };
+}
+
 /** The bars of the chart, live on the market, and what depends on where they come from. */
 function useMarket(firstBars: Bars, step: number, update: Update) {
   const data = useCandles(step, firstBars);
@@ -185,11 +236,20 @@ function useMarket(firstBars: Bars, step: number, update: Update) {
     () => demoPriceLines(firstBars?.brent.at(-1)?.close ?? 80),
     [firstBars],
   );
-  return { data, timeframe, priceLines, labels: labelsOf(firstBars) };
+  const loadOlder = useOlderBars(data, step);
+  return {
+    data,
+    timeframe,
+    priceLines,
+    labels: labelsOf(firstBars),
+    loadOlder,
+  };
 }
 
 /** The core and what it reports, for the action buttons. */
-function useCoreBridge() {
+function useCoreBridge(onLeftEdge: () => Promise<void>) {
+  const leftEdge = useRef(onLeftEdge);
+  leftEdge.current = onLeftEdge;
   const coreRef = useRef<TradeChartCore | undefined>(undefined);
   const [status, setStatus] = useState<ChartStatus>({
     latestVisible: true,
@@ -202,6 +262,16 @@ function useCoreBridge() {
         return () => {
           window.__layerDetached = (window.__layerDetached ?? 0) + 1;
         };
+      },
+      ({ chart }: ChartExtensions) => {
+        const timeScale = chart.timeScale();
+        // Half a view ahead, so the bars are there before the zoom or the pan needs them.
+        const onRange = (range: { from: number; to: number } | null) => {
+          if (range && range.from < (range.to - range.from) / 2)
+            void leftEdge.current();
+        };
+        timeScale.subscribeVisibleLogicalRangeChange(onRange);
+        return () => timeScale.unsubscribeVisibleLogicalRangeChange(onRange);
       },
     ],
     [],
@@ -372,12 +442,12 @@ function Playground({ firstBars }: { firstBars: Bars }) {
     pageTheme,
     labelsOf(firstBars).watermark,
   );
-  const { data, timeframe, priceLines, labels } = useMarket(
+  const { data, timeframe, priceLines, labels, loadOlder } = useMarket(
     firstBars,
     settings.timeframe,
     update,
   );
-  const bridge = useCoreBridge();
+  const bridge = useCoreBridge(loadOlder);
   const alerts = useAlerts();
   const drawings = useDrawings();
   const [mounted, setMounted] = useState(true);
