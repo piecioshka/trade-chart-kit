@@ -61,7 +61,7 @@ export class HighLowLines implements ISeriesPrimitive<Time> {
   private visible = true;
   private color = '#2962ff';
   private lineWidth: LineWidth = 1;
-  private lineStyle = LineStyle.Dotted;
+  private lineStyle = LineStyle.SparseDotted;
   private titles = { high: 'High', low: 'Low' };
   private levels: HighLow | null = null;
   private candles: readonly Candle[] = [];

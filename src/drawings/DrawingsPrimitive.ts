@@ -23,7 +23,7 @@ import {
 } from './geometry';
 import { contrastText, withOpacity } from '../palette';
 import { logicalToX } from '../math/logicalPosition';
-import { dashPattern } from '../render/dash';
+import { applyDash } from '../render/dash';
 import { toTime } from '../time/time';
 import { isLineMode, placeBars } from './barsPattern';
 import { drawingHandles, type Handle } from './handles';
@@ -373,9 +373,8 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     context.strokeStyle = line;
     context.fillStyle = line;
     context.lineWidth = style.width;
-    context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.setLineDash(dashPattern(style.dash, style.width));
+    applyDash(context, style.dash, style.width);
     const [a, b, c] = points;
     if (!a) return;
 

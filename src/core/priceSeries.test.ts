@@ -9,7 +9,7 @@ describe('lastPriceLook', () => {
   it('draws a 1 px dashed line by default', () => {
     expect(lastPriceLook(DEFAULT_DISPLAY, '#888888')).toMatchObject({
       priceLineWidth: 1,
-      priceLineStyle: LineStyle.Dashed,
+      priceLineStyle: LineStyle.LargeDashed,
     });
   });
 
@@ -21,7 +21,7 @@ describe('lastPriceLook', () => {
     };
     expect(lastPriceLook(display, '#888888')).toMatchObject({
       priceLineWidth: 3,
-      priceLineStyle: LineStyle.Dotted,
+      priceLineStyle: LineStyle.SparseDotted,
     });
   });
 });
@@ -42,7 +42,7 @@ describe('lineLook', () => {
     };
     expect(lineLook('area', display)).toEqual({
       lineWidth: 4,
-      lineStyle: LineStyle.Dashed,
+      lineStyle: LineStyle.LargeDashed,
     });
     expect(lineLook('bars', display)).toEqual({});
   });

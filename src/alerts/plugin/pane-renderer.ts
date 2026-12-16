@@ -74,7 +74,8 @@ export class PaneRenderer extends PaneRendererBase {
         Math.round(data.lineWidth * scope.verticalPixelRatio),
       );
       ctx.strokeStyle = data.color;
-      ctx.lineCap = 'round';
+      // Changed: butt ends, round ones would fill the gaps of the dash pattern.
+      ctx.lineCap = 'butt';
       ctx.setLineDash(
         (data.dash ?? [4, 4]).map(
           (length) => length * scope.horizontalPixelRatio,

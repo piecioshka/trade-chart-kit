@@ -1,6 +1,7 @@
 import { LineStyle, type IChartApi, type ISeriesApi, type SeriesType } from 'lightweight-charts';
 import { type ChartPalette } from '../palette';
 import type { Candle, ChartDisplay, ChartType, LineDash } from '../types';
+/** The styles furthest apart: the library's `Dashed` and `Dotted` look alike on a thin line. */
 export declare const LINE_STYLES: Record<LineDash, LineStyle>;
 /** Chart types drawn as a line, which take the line width and style. */
 export declare const LINE_CHART_TYPES: ReadonlySet<ChartType>;

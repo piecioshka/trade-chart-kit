@@ -143,7 +143,7 @@ export {
 export { formatDuration, measureStats } from './drawings/measure';
 export { snapPrice } from './drawings/magnet';
 export type { Tool } from './drawings/drawingTools';
-export { dashPattern } from './render/dash';
+export { applyDash, dashPattern } from './render/dash';
 export {
   MARGIN_UNIT_PX,
   OPENING_BAR_SPACING,

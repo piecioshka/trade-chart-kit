@@ -25,10 +25,11 @@ import {
 import { toTime } from '../time/time';
 import type { Candle, ChartDisplay, ChartType, LineDash } from '../types';
 
+/** The styles furthest apart: the library's `Dashed` and `Dotted` look alike on a thin line. */
 export const LINE_STYLES: Record<LineDash, LineStyle> = {
   solid: LineStyle.Solid,
-  dashed: LineStyle.Dashed,
-  dotted: LineStyle.Dotted,
+  dashed: LineStyle.LargeDashed,
+  dotted: LineStyle.SparseDotted,
 };
 
 /** Chart types drawn as a line, which take the line width and style. */

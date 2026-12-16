@@ -31,6 +31,7 @@ describe('trade-chart-kit', () => {
         'positionStats',
         'measureStats',
         'snapPrice',
+        'applyDash',
         'dashPattern',
       ]),
     );

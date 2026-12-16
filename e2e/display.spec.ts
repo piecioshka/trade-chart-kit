@@ -102,10 +102,10 @@ test('the last price line and the line chart take their width and dash', async (
       lastPriceLineDash: 'dotted',
     }),
   );
-  // `LineStyle`: 0 solid, 1 dotted, 2 dashed.
+  // `LineStyle`: 0 solid, 3 large dashed, 4 sparse dotted.
   expect(await priceOptions(page)).toMatchObject({
     priceLineWidth: 3,
-    priceLineStyle: 1,
+    priceLineStyle: 4,
   });
   await page.getByRole('button', { name: 'Dark' }).click();
   expect(await priceOptions(page)).toMatchObject({ priceLineWidth: 3 });
@@ -116,7 +116,7 @@ test('the last price line and the line chart take their width and dash', async (
   });
   expect(await priceOptions(page)).toMatchObject({
     lineWidth: 4,
-    lineStyle: 2,
+    lineStyle: 3,
     priceLineWidth: 3,
   });
 });

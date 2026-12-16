@@ -4,7 +4,7 @@ import type {
   SeriesAttachedParameter,
   Time,
 } from 'lightweight-charts';
-import { dashPattern } from '../render/dash';
+import { applyDash } from '../render/dash';
 import type { LineDash } from '../types';
 import { DAY_SECONDS, toTime } from './time';
 import { localClock } from './timeZone';
@@ -113,8 +113,7 @@ export class SessionBreaksPrimitive implements ISeriesPrimitive<Time> {
     if (!timeScale) return;
     context.strokeStyle = this.color;
     context.lineWidth = this.width;
-    context.setLineDash(dashPattern(this.dash, this.width));
-    context.lineCap = 'round';
+    applyDash(context, this.dash, this.width);
     // Halfway between the two bars; logical coordinates come back as 0 in this chart version.
     this.pairs.forEach(([before, after]) => {
       const left = timeScale.timeToCoordinate(toTime(before));

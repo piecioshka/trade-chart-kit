@@ -163,7 +163,7 @@ var f = class extends l {
 		let n = e.context;
 		try {
 			let r = d(t.y, e.verticalPixelRatio, t.lineWidth), i = r.position + r.length / 2;
-			n.save(), n.beginPath(), n.lineWidth = Math.max(1, Math.round(t.lineWidth * e.verticalPixelRatio)), n.strokeStyle = t.color, n.lineCap = "round", n.setLineDash((t.dash ?? [4, 4]).map((t) => t * e.horizontalPixelRatio)), n.moveTo(0, i), n.lineTo(t.width * e.horizontalPixelRatio, i), n.stroke();
+			n.save(), n.beginPath(), n.lineWidth = Math.max(1, Math.round(t.lineWidth * e.verticalPixelRatio)), n.strokeStyle = t.color, n.lineCap = "butt", n.setLineDash((t.dash ?? [4, 4]).map((t) => t * e.horizontalPixelRatio)), n.moveTo(0, i), n.lineTo(t.width * e.horizontalPixelRatio, i), n.stroke();
 		} finally {
 			n.restore();
 		}

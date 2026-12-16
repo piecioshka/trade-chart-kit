@@ -235,7 +235,7 @@ describe('IndicatorsFeature', () => {
     expect(main?.createPriceLine).toHaveBeenCalledWith({
       price: 30,
       color: LEVEL,
-      lineStyle: LineStyle.Dashed,
+      lineStyle: LineStyle.LargeDashed,
       lineWidth: 1,
       axisLabelVisible: false,
     });
@@ -264,7 +264,7 @@ describe('IndicatorsFeature', () => {
     const [styled, thin, wide] = series();
     expect(styled?.options).toMatchObject({
       color: 'rgba(255, 0, 0, 0.6)',
-      lineStyle: LineStyle.Dotted,
+      lineStyle: LineStyle.SparseDotted,
       lineWidth: 2,
     });
     expect(thin?.options).toMatchObject({
