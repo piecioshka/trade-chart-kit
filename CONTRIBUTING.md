@@ -30,6 +30,12 @@ The package has no `prepare` script on purpose. npm runs `prepare` of a git depe
 - `demo/` is the playground page used by development, e2e tests and GitHub Pages: a controls panel for every option of the chart, `demo/public/` is copied to the site root as is
 - `dist/` is committed: consumers install this package from a git tag, so the build output must travel with the source
 
+## Demo data
+
+The playground charts the Brent perpetual contract `xyz:BRENTOIL` of Hyperliquid, with `xyz:CL` (WTI) as the compared line. The browser asks the public API (`POST https://api.hyperliquid.xyz/info`, no key, open to every origin), so a fresh clone and the published page show the same market. Each page load and timeframe switch fetches the bars, then a WebSocket (`wss://api.hyperliquid.xyz/ws`) keeps the newest one live. Only the footprint is made up, because the API has no buy and sell volume per price.
+
+Without an answer the playground falls back to generated bars. `?data=generated` asks for them directly: the e2e specs open the page this way, because they need fixed times and prices and no network.
+
 ## Live demo
 
 `.github/workflows/pages.yml` publishes the playground at https://piecioshka.github.io/trade-chart-kit/ on every push to `main` (and on a manual run): `configure-pages` gives the base path, `npm run build:site` builds `site/` with it, and `deploy-pages` deploys the artifact. The library in `dist/` is not involved.

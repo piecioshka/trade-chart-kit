@@ -147,10 +147,22 @@ export function keysOf<K extends string>(record: Record<K, unknown>): K[] {
   return Object.keys(record).filter((key): key is K => key in record);
 }
 
-/** Two fixed lines in the price range of the demo data. */
-export const PRICE_LINES: readonly ChartPriceLine[] = [
-  { id: 'target', price: 82, color: '#16a34a', title: 'Target', dash: 'solid' },
-  { id: 'stop', price: 78, color: '#dc2626', title: 'Stop', dash: 'dashed' },
+/** Two fixed lines around a price. */
+export const demoPriceLines = (price: number): readonly ChartPriceLine[] => [
+  {
+    id: 'target',
+    price: price + 2,
+    color: '#16a34a',
+    title: 'Target',
+    dash: 'solid',
+  },
+  {
+    id: 'stop',
+    price: price - 2,
+    color: '#dc2626',
+    title: 'Stop',
+    dash: 'dashed',
+  },
 ];
 
 /** A buy and a sell marker on bars counted from the newest one. */

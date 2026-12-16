@@ -33,7 +33,7 @@ test('renders one chart inside .trade-chart without errors', async ({
 
 test('grows from no candles one bar at a time', async ({ page }) => {
   const errors = collectErrors(page);
-  await openDemo(page, '?candles=0');
+  await openDemo(page, '&candles=0');
   expect(await candleCount(page)).toBe(0);
   const addBar = page.getByRole('button', { name: 'Add bar' });
   await addBar.click();

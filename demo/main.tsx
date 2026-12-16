@@ -1,6 +1,7 @@
 import {
   StrictMode,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,14 +23,19 @@ import { ActionsGroup, type ChartStatus } from './actions';
 import { DrawingsGroup, useDrawings } from './drawings';
 import { demoFootprint } from './footprint';
 import { IndicatorsGroup, useIndicators } from './indicators';
+import { STEP, tick } from './data';
+import { fetchMarketBars } from './hyperliquid';
+import { mergeCandle, watchCandles } from './live';
 import {
-  LAST_TIME,
-  STEP,
-  candleAt,
-  generateCandles,
-  lastTimeFor,
-  tick,
-} from './data';
+  labelsOf,
+  loadFirstBars,
+  newestCandles,
+  nextCandle,
+  olderCandles,
+  wantsGenerated,
+  type Bars,
+  type Labels,
+} from './market';
 import {
   DataGroup,
   DisplayGroup,
@@ -37,7 +43,7 @@ import {
   type Settings,
   type Update,
 } from './panel';
-import { PRICE_LINES, demoMarkers } from './settings';
+import { demoMarkers, demoPriceLines } from './settings';
 import { ShortcutsDialog, usePageKeys } from './shortcuts';
 import { usePageTheme, type Theme } from './theme';
 import './demo.css';
@@ -54,13 +60,13 @@ declare global {
   }
 }
 
-/** Module level, so it never re-applies its setter. */
-const FEATURES = { watermark: 'DEMO' };
-const LEGEND = {
-  title: 'DEMO',
-  instrument: 'Synthetic',
-  extra: (time: number | null) => (time === null ? null : <span>Bar</span>),
-};
+const legendOf = ({ title, instrument, note }: Labels) => ({
+  title,
+  instrument,
+  extra: (time: number | null) => (time === null ? null : <span>{note}</span>),
+});
+/** Bars fetched again after a broken connection. */
+const MISSED_BARS = 300;
 const REPO_URL = 'https://github.com/piecioshka/trade-chart-kit';
 
 function initialCount(): number {
@@ -69,7 +75,7 @@ function initialCount(): number {
   return Number.isFinite(count) && count >= 0 ? count : 500;
 }
 
-function initialSettings(chartTheme: Theme): Settings {
+function initialSettings(chartTheme: Theme, watermark: string): Settings {
   return {
     chartTheme,
     chartType: 'candles',
@@ -80,15 +86,16 @@ function initialSettings(chartTheme: Theme): Settings {
     markers: false,
     priceLines: false,
     priceVisible: true,
-    features: FEATURES,
+    features: { watermark },
     display: {},
   };
 }
 
 /** The bars on the chart, kept in a ref too, so the buttons build on the newest ones. */
-function useCandles(step: number) {
+function useCandles(step: number, firstBars: Bars) {
+  const [bars, setBars] = useState(firstBars);
   const [candles, setCandles] = useState<Candle[]>(() =>
-    generateCandles(initialCount()),
+    newestCandles(firstBars, initialCount(), step),
   );
   const ref = useRef<Candle[]>(candles);
   ref.current = candles;
@@ -97,22 +104,88 @@ function useCandles(step: number) {
     setCandles(next);
   }, []);
   const addBar = () => {
-    const last = ref.current.at(-1);
-    show([...ref.current, candleAt(last ? last.time + step : LAST_TIME, step)]);
+    show([...ref.current, nextCandle(bars, ref.current.at(-1), step)]);
   };
   const tickLast = () => {
     const last = ref.current.at(-1);
     if (last) show([...ref.current.slice(0, -1), tick(last, 0.05)]);
   };
   const prepend = () => {
-    const first = ref.current[0];
-    const last = (first?.time ?? lastTimeFor(step)) - step;
-    show([...generateCandles(100, last, step), ...ref.current]);
+    const older = olderCandles(bars, ref.current[0], 100, step);
+    show([...older, ...ref.current]);
   };
-  const regenerate = (next: number) =>
-    show(generateCandles(ref.current.length || 500, lastTimeFor(next), next));
+  /** Puts the bars of another timeframe on the chart. */
+  const replace = (next: Bars, nextStep: number) => {
+    setBars(next);
+    show(newestCandles(next, Math.max(ref.current.length, 500), nextStep));
+  };
   const footprint = useMemo(() => demoFootprint(candles), [candles]);
-  return { candles, footprint, addBar, tickLast, prepend, regenerate };
+  const live = useMemo(() => {
+    const onBrent = (candle: Candle) => show(mergeCandle(ref.current, candle));
+    const onWti = (candle: Candle) =>
+      setBars((all) => all && { ...all, wti: mergeCandle(all.wti, candle) });
+    const onReconnect = () => {
+      // Without an answer the gap stays until the next break or timeframe switch.
+      fetchMarketBars(step).then(
+        (missed) => {
+          show(
+            missed.brent.slice(-MISSED_BARS).reduce(mergeCandle, ref.current),
+          );
+          setBars((all) => all && { ...all, wti: missed.wti });
+        },
+        () => {},
+      );
+    };
+    return { onBrent, onWti, onReconnect };
+  }, [show, step]);
+  return {
+    bars,
+    onMarket: bars !== null,
+    candles,
+    footprint,
+    addBar,
+    tickLast,
+    prepend,
+    replace,
+    live,
+  };
+}
+
+/**
+ * Switches the timeframe once its bars are there, so the chart never shows old bars under a new
+ * timeframe. Only the newest of several quick switches counts.
+ */
+function useTimeframe(data: ReturnType<typeof useCandles>, update: Update) {
+  const [failed, setFailed] = useState(false);
+  const newest = useRef(0);
+  const change = async (step: number) => {
+    newest.current += 1;
+    const turn = newest.current;
+    const bars = data.bars && (await fetchMarketBars(step).catch(() => null));
+    if (turn !== newest.current) return;
+    const missing = data.bars !== null && bars === null;
+    setFailed(missing);
+    if (missing) return;
+    data.replace(bars, step);
+    update('timeframe', step);
+  };
+  return { change, failed };
+}
+
+/** The bars of the chart, live on the market, and what depends on where they come from. */
+function useMarket(firstBars: Bars, step: number, update: Update) {
+  const data = useCandles(step, firstBars);
+  const timeframe = useTimeframe(data, update);
+  const { live, onMarket } = data;
+  useEffect(
+    () => (onMarket ? watchCandles(step, live) : undefined),
+    [onMarket, step, live],
+  );
+  const priceLines = useMemo(
+    () => demoPriceLines(firstBars?.brent.at(-1)?.close ?? 80),
+    [firstBars],
+  );
+  return { data, timeframe, priceLines, labels: labelsOf(firstBars) };
 }
 
 /** The core and what it reports, for the action buttons. */
@@ -188,8 +261,10 @@ function useAlerts() {
   return { alerts, selected, editing, handlers };
 }
 
-function useSettings(pageTheme: Theme) {
-  const [settings, setSettings] = useState(() => initialSettings(pageTheme));
+function useSettings(pageTheme: Theme, watermark: string) {
+  const [settings, setSettings] = useState(() =>
+    initialSettings(pageTheme, watermark),
+  );
   const update: Update = useCallback((key, value) => {
     setSettings((previous) => {
       const next = { ...previous };
@@ -291,17 +366,24 @@ function GitHubIcon() {
   );
 }
 
-function Playground() {
+function Playground({ firstBars }: { firstBars: Bars }) {
   const [pageTheme, togglePageTheme] = usePageTheme();
-  const { settings, update } = useSettings(pageTheme);
-  const data = useCandles(settings.timeframe);
+  const { settings, update } = useSettings(
+    pageTheme,
+    labelsOf(firstBars).watermark,
+  );
+  const { data, timeframe, priceLines, labels } = useMarket(
+    firstBars,
+    settings.timeframe,
+    update,
+  );
   const bridge = useCoreBridge();
   const alerts = useAlerts();
   const drawings = useDrawings();
   const [mounted, setMounted] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { candles } = data;
-  const analysis = useIndicators(candles);
+  const analysis = useIndicators(candles, data.bars);
   // Only new bars move the markers, a tick on the newest bar keeps them.
   const markers = useMemo(
     () =>
@@ -342,16 +424,18 @@ function Playground() {
               features={settings.features}
               display={settings.display}
               markers={markers}
-              priceLines={settings.priceLines ? PRICE_LINES : NO_LINES}
+              priceLines={settings.priceLines ? priceLines : NO_LINES}
               priceVisible={settings.priceVisible}
               alerts={alerts.alerts}
               selectedAlertId={alerts.selected}
               drawings={drawings.drawings}
               selectedDrawingId={drawings.selected}
               tool={drawings.tool}
-              ariaLabel="Synthetic candlestick chart"
+              ariaLabel={labels.chart}
               legend={
-                settings.legend ? { ...LEGEND, ...analysis.legend } : false
+                settings.legend
+                  ? { ...legendOf(labels), ...analysis.legend }
+                  : false
               }
               indicators={analysis.indicators}
               compare={analysis.compare}
@@ -399,12 +483,21 @@ function Playground() {
               settings={settings}
               update={(key, value) => {
                 if (key === 'timeframe' && typeof value === 'number')
-                  data.regenerate(value);
-                update(key, value);
+                  void timeframe.change(value);
+                else update(key, value);
               }}
             />
+            {timeframe.failed && (
+              <p className="group__status" role="status">
+                Hyperliquid did not answer, try the timeframe again
+              </p>
+            )}
           </fieldset>
-          <ActionsGroup core={bridge.core} status={bridge.status} />
+          <ActionsGroup
+            core={bridge.core}
+            status={bridge.status}
+            newest={firstBars?.brent.at(-1)?.time}
+          />
           <FeaturesGroup settings={settings} update={update} />
           <p className="alerts-status" aria-live="polite">
             <span>Alerts: {alerts.alerts.length}</span>
@@ -435,9 +528,14 @@ const NO_LINES: never[] = [];
 
 const root = document.getElementById('root');
 
-if (root)
-  createRoot(root).render(
+function start(container: HTMLElement, firstBars: Bars) {
+  createRoot(container).render(
     <StrictMode>
-      <Playground />
+      <Playground firstBars={firstBars} />
     </StrictMode>,
   );
+}
+
+// The generated bars start in the same task, so the specs never meet a half-mounted page.
+if (root && wantsGenerated()) start(root, null);
+else if (root) void loadFirstBars().then((bars) => start(root, bars));

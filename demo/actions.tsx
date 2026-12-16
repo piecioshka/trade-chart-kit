@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { TradeChartCore } from '../src/index';
 import { TextField, Toggle } from './controls';
+import { LAST_TIME } from './data';
 
 /** `YYYY-MM-DD` or `YYYY-MM-DD HH:mm`, read as UTC; null when it is not one. */
 export function parseIsoTime(text: string): number | null {
@@ -49,11 +50,16 @@ export interface ChartStatus {
   autoScale: boolean;
 }
 
+const startDate = (newest = LAST_TIME) =>
+  `${new Date(newest * 1000).toISOString().slice(0, 10)} 00:00`;
+
 export function ActionsGroup(props: {
   core: () => TradeChartCore | undefined;
   status: ChartStatus;
+  /** The time of the newest market bar: the date field starts with its day. */
+  newest: number | undefined;
 }) {
-  const [when, setWhen] = useState('2026-12-06 00:00');
+  const [when, setWhen] = useState(() => startDate(props.newest));
   const time = parseIsoTime(when);
   const run = (action: (core: TradeChartCore) => void) => () => {
     const core = props.core();

@@ -108,7 +108,7 @@ test('the demo chart zooms like TradingView', async ({ page }) => {
 test('zooming out a long history stops at the narrowest candles', async ({
   page,
 }) => {
-  await openDemo(page, '?candles=5000');
+  await openDemo(page, '&candles=5000');
   const box = await page.locator('.trade-chart').boundingBox();
   if (box === null) throw new Error('no chart');
   const x = Math.round(box.x + box.width * 0.4);

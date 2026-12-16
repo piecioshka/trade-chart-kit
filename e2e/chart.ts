@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 
-/** Waits until the demo has mounted the core and exposed it. */
+/** Opens the demo on its generated bars and waits until it has exposed the core. */
 export async function openDemo(page: Page, query = ''): Promise<void> {
-  await page.goto(`/${query}`);
+  await page.goto(`/?data=generated${query}`);
   await page.waitForFunction(() => window.__kit !== undefined);
 }
 

@@ -7,6 +7,7 @@ import type {
   TradeChartLegendOptions,
 } from '../src/index';
 import { SelectField, Toggle } from './controls';
+import type { Bars } from './market';
 
 type VolumeRow = NonNullable<TradeChartLegendOptions['volume']>;
 
@@ -87,19 +88,29 @@ function demoIndicators(
   return list;
 }
 
+/** The compared bars: WTI from the first charted bar on, or a made-up instrument. */
+function comparedLine(candles: readonly Candle[], bars: Bars) {
+  if (!bars) return { name: 'Other', candles: otherInstrument(candles) };
+  const from = candles[0]?.time ?? Number.POSITIVE_INFINITY;
+  return {
+    name: 'WTI',
+    candles: bars.wti.filter((candle) => candle.time >= from),
+  };
+}
+
 /** The compared instrument, when it is on. */
 function demoCompare(
   compared: boolean,
   candles: readonly Candle[],
+  bars: Bars,
   hidden: readonly string[],
 ): CompareEntry[] {
   if (!compared) return [];
   return [
     {
       key: COMPARE_KEY,
-      name: 'Other',
+      ...comparedLine(candles, bars),
       color: '#9c27b0',
-      candles: otherInstrument(candles),
       hidden: hidden.includes(COMPARE_KEY),
     },
   ];
@@ -127,7 +138,7 @@ function useLegendOptions() {
 }
 
 /** The fake indicators and the compared line of the playground, and what the legend reports. */
-export function useIndicators(candles: readonly Candle[]) {
+export function useIndicators(candles: readonly Candle[], marketBars: Bars) {
   const [line, setLine] = useState(false);
   const [bars, setBars] = useState(false);
   const [compared, setCompared] = useState(false);
@@ -147,8 +158,8 @@ export function useIndicators(candles: readonly Candle[]) {
     [line, bars, hidden],
   );
   const compare = useMemo(
-    () => demoCompare(compared, candles, hidden),
-    [compared, candles, hidden],
+    () => demoCompare(compared, candles, marketBars, hidden),
+    [compared, candles, marketBars, hidden],
   );
   const handlers = {
     onIndicatorToggle: toggleHidden,
