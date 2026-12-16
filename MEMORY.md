@@ -12,7 +12,7 @@ Facts about THIS repository: architecture, traps, decisions that the code and gi
 
 ## Facts
 
+- [2026-12-16] [project] Vite 8 refuses a second dev server for the same project ("Found another Vite dev process"). The Playwright `webServer` command passes `--bypass-lock`, so `npm run e2e` works next to a running dev server: keep the flag.
 - [2026-12-06] [project] The e2e specs find demo buttons by role and name, and Playwright matches names as case-insensitive substrings: no other button or label on the playground may contain `Dark`, `Light`, `Mount`, `Tick`, `Add bar`, `Prepend`, `Hide price`, `Show price` or `Time zone` (the topbar theme button is "Toggle color theme" for that reason).
-- [2026-12-06] [project] Vite 8 refuses a second dev server for the same project ("Found another Vite dev process"), so a running `npm run dev` makes `npm run e2e` fail: stop it first.
 - [2026-12-06] [project] `dist/` is committed on purpose (git-tag distribution). `npm run ci` rebuilds and then `check:dist` requires `git status --porcelain -- dist` to be empty (catches untracked and modified files), so commit the fresh `dist/` together with the source change.
 - [2026-12-06] [project] `npm run dev` and Playwright serve `demo/` as the Vite root (serve mode in `vite.config.ts`); `vite build` bundles the library. Declarations come from `tsc -p tsconfig.build.json`.

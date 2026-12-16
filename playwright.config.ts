@@ -16,7 +16,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npx vite --config vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+    // Vite allows one dev server per project; the bypass lets the tests run next to `npm run dev`.
+    command: `npx vite --config vite.config.ts --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     url: baseURL,
     reuseExistingServer: false,
     stdout: 'pipe',
