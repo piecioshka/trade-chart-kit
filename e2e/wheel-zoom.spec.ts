@@ -100,6 +100,29 @@ test('the demo chart zooms like TradingView', async ({ page }) => {
   }
 });
 
+/*
+ * With a long history the candles reach the library's narrowest spacing before the first candle
+ * comes into view. The library keeps the right edge it is given and narrows nothing, so a zoom
+ * past that point would slide the candles left.
+ */
+test('zooming out a long history stops at the narrowest candles', async ({
+  page,
+}) => {
+  await openDemo(page, '?candles=5000');
+  const box = await page.locator('.trade-chart').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const x = Math.round(box.x + box.width * 0.4);
+  await page.mouse.move(x, box.y + box.height / 2);
+  const before = await readChart(page, x);
+  for (let i = 0; i < 5; i += 1) await wheel(page, 100);
+  const narrowest = await readChart(page, x);
+  expect(narrowest.span).toBeGreaterThan(before.span * 2);
+  expect(Math.abs(narrowest.lastX - before.lastX)).toBeLessThan(1);
+  await wheel(page, 100, 'Control');
+  const after = await readChart(page, x);
+  expect(Math.abs(after.lastX - before.lastX)).toBeLessThan(1);
+});
+
 /** The newest candle is drawn inside the chart. */
 async function expectNewestInView(page: Page) {
   await nextFrames(page);

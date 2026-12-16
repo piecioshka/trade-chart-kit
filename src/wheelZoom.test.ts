@@ -112,6 +112,24 @@ describe('zoomSpan', () => {
     expect(screenX(zoomed, target)).toBeCloseTo(before, 6);
   });
 
+  it('stops at the widest span without moving the anchor', () => {
+    const bounds: ZoomBounds = { ...BOUNDS, maxSpan: 150 };
+    const before = screenX(view, LAST);
+    let zoomed = view;
+    for (let i = 0; i < 20; i += 1) {
+      zoomed = zoomSpan(zoomed, LAST, 100, bounds);
+    }
+    expect(zoomed.to - zoomed.from).toBeCloseTo(150, 6);
+    expect(screenX(zoomed, LAST)).toBeCloseTo(before, 6);
+  });
+
+  it('keeps the span of a view already wider than the widest span', () => {
+    const bounds: ZoomBounds = { ...BOUNDS, maxSpan: 50 };
+    const zoomed = zoomSpan(view, LAST, 100, bounds);
+    expect(zoomed.from).toBeCloseTo(view.from, 6);
+    expect(zoomed.to).toBeCloseTo(view.to, 6);
+  });
+
   it('leaves at least five candles', () => {
     const zoomed = wheel(view, LAST, -500, 40);
     expect(zoomed.to - zoomed.from).toBeCloseTo(5, 6);

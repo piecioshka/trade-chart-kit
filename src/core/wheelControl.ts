@@ -69,6 +69,15 @@ const rangeOf = (edges: Span): Span => ({
   to: edges.to - 0.5,
 });
 
+/**
+ * The candles of a view at the library's narrowest spacing. Given a wider range, the library keeps
+ * its right edge and the spacing, which slides the candles left.
+ */
+function widestSpan(chart: IChartApi): number {
+  const timeScale = chart.timeScale();
+  return timeScale.width() / timeScale.options().minBarSpacing;
+}
+
 /** The price scale under the pointer, if the wheel is over one. */
 function priceScaleAt(chart: IChartApi, { clientX, clientY }: WheelEvent) {
   const pane = chart.panes().findIndex((item) => {
@@ -167,7 +176,8 @@ export function createWheelZoom(
         ? (anchorAt(event.clientX, edges) ?? last)
         : last;
     const pixels = wheelPixels(event.deltaY, event.deltaMode);
-    apply(zoomSpan(edges, target, pixels, { min: -0.5, maxRight: limit() }));
+    const bounds = { min: -0.5, maxRight: limit(), maxSpan: widestSpan(chart) };
+    apply(zoomSpan(edges, target, pixels, bounds));
     return true;
   };
 

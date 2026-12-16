@@ -18,6 +18,8 @@ export interface ZoomBounds {
     min: number;
     /** The rightmost logical position a view of `span` candles may show. */
     maxRight: (span: number) => number;
+    /** The most candles the view may show, where the chart cannot draw them narrower; no limit when left out. */
+    maxSpan?: number;
 }
 /** Change of the span per wheel pixel: the span becomes span x e^(0.002 x pixels). */
 export declare const WHEEL_ZOOM_RATE = 0.002;

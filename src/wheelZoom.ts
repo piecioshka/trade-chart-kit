@@ -20,6 +20,8 @@ export interface ZoomBounds {
   min: number;
   /** The rightmost logical position a view of `span` candles may show. */
   maxRight: (span: number) => number;
+  /** The most candles the view may show, where the chart cannot draw them narrower; no limit when left out. */
+  maxSpan?: number;
 }
 
 /** Change of the span per wheel pixel: the span becomes span x e^(0.002 x pixels). */
@@ -109,6 +111,8 @@ export function zoomSpan(
   let next = span * Math.exp(pixels * WHEEL_ZOOM_RATE);
   // A view already narrower than the minimum may not shrink further, but may grow.
   next = Math.max(next, Math.min(span, minSpan));
+  // One already wider than the maximum may not grow further, but may shrink.
+  next = Math.min(next, Math.max(span, bounds.maxSpan ?? Infinity));
 
   const left = Math.min(bounds.min, view.from);
   if (share > 0) next = Math.min(next, (anchor - left) / share);
