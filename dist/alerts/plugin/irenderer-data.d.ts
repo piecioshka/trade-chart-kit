@@ -49,6 +49,8 @@ export interface IRendererData {
     crosshair: CrosshairRendererData | null;
     /** Changed: added. */
     colors: AlertColors;
+    /** Changed: added; hidden lines leave only the markers on the price scale. */
+    linesVisible: boolean;
     /** Changed: added; thickness and dash pattern of the alert lines. */
     lineWidth: number;
     dash: number[];

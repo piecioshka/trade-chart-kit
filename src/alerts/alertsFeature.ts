@@ -20,6 +20,7 @@ export type AlertsPlugin = Pick<
   | 'setAlerts'
   | 'setColors'
   | 'setLineStyle'
+  | 'setLinesVisible'
   | 'setSelected'
   | 'alertIdAt'
   | 'grabbableAt'
@@ -68,16 +69,6 @@ export function alertColors(palette: ChartPalette): UserPriceAlertsColors {
     button: palette.crosshairLabel,
     buttonHover: mix(palette.crosshairLabel, 0.15),
   };
-}
-
-/** The alerts whose lines are drawn: none when the lines are hidden. */
-export function visibleAlerts(
-  alerts: readonly ChartAlert[],
-  display: Pick<ChartDisplay, 'alertLines'>,
-): ChartAlert[] {
-  return display.alertLines
-    ? alerts.map(({ id, price }) => ({ id, price }))
-    : [];
 }
 
 /**
@@ -178,7 +169,9 @@ export class AlertsFeature {
       display.alertLineWidth,
       dashPattern(display.alertLineDash, display.alertLineWidth),
     );
-    plugin.setAlerts(visibleAlerts(this.alerts, display));
+    // Hidden lines keep their markers on the price scale, so the plugin gets every alert.
+    plugin.setLinesVisible(display.alertLines);
+    plugin.setAlerts(this.alerts.map(({ id, price }) => ({ id, price })));
   }
 
   /**

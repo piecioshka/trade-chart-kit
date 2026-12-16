@@ -86,7 +86,10 @@ export interface ChartDisplay {
    * violet at the highest, instead of `palette.line`.
    */
   lineChartGradient: boolean;
-  /** Lines of the price alerts; the "+" by the price scale stays when they are hidden. */
+  /**
+   * Lines of the price alerts; their markers on the price scale and the "+" by it stay when
+   * the lines are hidden.
+   */
   alertLines: boolean;
   alertLineWidth: number;
   alertLineDash: LineDash;

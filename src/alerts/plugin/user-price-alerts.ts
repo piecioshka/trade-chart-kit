@@ -173,6 +173,17 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
     this._requestUpdate?.();
   }
 
+  private _linesVisible = true;
+
+  /**
+   * Changed: added; with the lines hidden only the markers on the price scale are drawn, and
+   * there is no line to press or hover. The "+" stays.
+   */
+  setLinesVisible(visible: boolean): void {
+    this._linesVisible = visible;
+    this._requestUpdate?.();
+  }
+
   alerts(): UserAlertInfo[] {
     return this._alerts;
   }
@@ -400,6 +411,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
   // Changed: only a pointer inside the main pane hits a line, and only a line drawn inside it.
   private _alertIdAt(y: number): string | null {
     const series = this._series;
+    if (!this._linesVisible) return null;
     if (!series || !this._pointerInMainPane(y)) return null;
     let closest: { id: string; distance: number } | null = null;
     for (const alert of this._alerts) {
@@ -572,8 +584,9 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
       a !== undefined &&
       a.id === this._labelID &&
       closestDistance <= centreLabelHeight / 2;
-    // Changed: no hover label with its remove button with input off.
+    // Changed: no hover label with its remove button with input off or the lines hidden.
     const showLabel =
+      this._linesVisible &&
       this._inputEnabled &&
       !this._drag &&
       a !== undefined &&
@@ -607,6 +620,7 @@ export class UserPriceAlerts implements ISeriesPrimitive<Time> {
           }
         : null,
       color: this._colors.main,
+      linesVisible: this._linesVisible,
       lineWidth: this._lineWidth,
       dash: this._dash,
       colors: this._colors,

@@ -62,6 +62,12 @@ export declare class UserPriceAlerts implements ISeriesPrimitive<Time> {
      * drag in progress without moving the line.
      */
     setInputEnabled(enabled: boolean): void;
+    private _linesVisible;
+    /**
+     * Changed: added; with the lines hidden only the markers on the price scale are drawn, and
+     * there is no line to press or hover. The "+" stays.
+     */
+    setLinesVisible(visible: boolean): void;
     alerts(): UserAlertInfo[];
     attached({ chart, series, requestUpdate }: SeriesAttachedParameter<Time>): void;
     /**

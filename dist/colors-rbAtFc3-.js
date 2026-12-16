@@ -169,7 +169,7 @@ var f = class extends l {
 		}
 	}
 	_drawAlertLines(e) {
-		if (!this._data?.alerts) return;
+		if (!this._data?.alerts || !this._data.linesVisible) return;
 		let t = this._data.color;
 		this._data.alerts.forEach((n) => {
 			this._drawHorizontalLine(e, {
@@ -325,6 +325,10 @@ var m = class extends l {
 		let t = this._drag;
 		!e && t && (this._drag = null, this._releaseDrag(t)), this._requestUpdate?.();
 	}
+	_linesVisible = !0;
+	setLinesVisible(e) {
+		this._linesVisible = e, this._requestUpdate?.();
+	}
 	alerts() {
 		return this._alerts;
 	}
@@ -427,7 +431,7 @@ var m = class extends l {
 	}
 	_alertIdAt(e) {
 		let t = this._series;
-		if (!t || !this._pointerInMainPane(e)) return null;
+		if (!this._linesVisible || !t || !this._pointerInMainPane(e)) return null;
 		let n = null;
 		for (let r of this._alerts) {
 			let i = t.priceToCoordinate(r.price);
@@ -490,7 +494,7 @@ var m = class extends l {
 			};
 		});
 		this._hoveringID = "";
-		let f = u >= 0 ? d[u] : void 0, p = f !== void 0 && f.id === this._labelID && l <= 10, m = this._inputEnabled && !this._drag && f !== void 0 && (l < 5 || p);
+		let f = u >= 0 ? d[u] : void 0, p = f !== void 0 && f.id === this._labelID && l <= 10, m = this._linesVisible && this._inputEnabled && !this._drag && f !== void 0 && (l < 5 || p);
 		if (this._labelID = m && f ? f.id : "", m && f !== void 0) {
 			let e = this._chart?.timeScale().width() ?? 0, n = this._options.labelText(f), r = this._isHoveringRemoveButton(t, e, f.y, n.length);
 			d[u] = {
@@ -508,6 +512,7 @@ var m = class extends l {
 				crosshairLabelIcon: r()
 			} : null,
 			color: this._colors.main,
+			linesVisible: this._linesVisible,
 			lineWidth: this._lineWidth,
 			dash: this._dash,
 			colors: this._colors,

@@ -68,6 +68,62 @@ test('dragging an alert line changes its price', async ({ page }) => {
   await expect(status(page)).toContainText('Alerts: 1');
 });
 
+/** A part of the chart image, in pixels from the left edge and the top of the main pane. */
+async function patch(
+  page: Page,
+  area: { x: number; y: number; width: number; height: number },
+): Promise<string> {
+  await nextFrames(page);
+  return page.evaluate(({ x, y, width, height }) => {
+    const kit = window.__kit;
+    if (!kit) throw new Error('the core is not exposed');
+    const canvas = kit.screenshot();
+    const { chart } = kit.extensions;
+    const ratio = canvas.width / chart.chartElement().clientWidth;
+    const left = chart.priceScale('left').width();
+    const data = canvas
+      .getContext('2d')
+      ?.getImageData(
+        Math.round((left + x) * ratio),
+        Math.round(y * ratio),
+        Math.round(width * ratio),
+        Math.round(height * ratio),
+      ).data;
+    return Array.from(data ?? []).join();
+  }, area);
+}
+
+test('hidden alert lines leave their markers on the price scale', async ({
+  page,
+}) => {
+  const { plot, y } = await addAlert(page);
+  const middle = y - plot.top;
+  const marker = {
+    x: plot.right - plot.left + 1,
+    y: middle - 4,
+    width: 7,
+    height: 8,
+  };
+  const line = { x: 20, y: middle - 2, width: 60, height: 4 };
+  await page.mouse.move(plot.left + 100, plot.top + 20);
+  const shown = [await patch(page, marker), await patch(page, line)];
+  await page.getByLabel('Alert lines').uncheck();
+  expect(await patch(page, marker)).toBe(shown[0]);
+  expect(await patch(page, line)).not.toBe(shown[1]);
+});
+
+test('a hidden alert line cannot be dragged', async ({ page }) => {
+  const { plot, y } = await addAlert(page);
+  const before = await alertPrice(page);
+  await page.getByLabel('Alert lines').uncheck();
+  await page.mouse.move(plot.left + 100, y);
+  await page.mouse.down();
+  await page.mouse.move(plot.left + 100, y + 40, { steps: 8 });
+  await page.mouse.up();
+  await nextFrames(page);
+  expect(await alertPrice(page)).toBe(before);
+});
+
 test('the x of the hover label removes the alert', async ({ page }) => {
   const { plot, y } = await addAlert(page);
   const price = await alertPrice(page);

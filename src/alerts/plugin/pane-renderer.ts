@@ -91,7 +91,7 @@ export class PaneRenderer extends PaneRendererBase {
   }
 
   _drawAlertLines(scope: BitmapCoordinatesRenderingScope) {
-    if (!this._data?.alerts) return;
+    if (!this._data?.alerts || !this._data.linesVisible) return;
     const color = this._data.color;
     this._data.alerts.forEach((alertData) => {
       this._drawHorizontalLine(scope, {

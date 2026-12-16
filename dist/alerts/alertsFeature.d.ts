@@ -4,7 +4,7 @@ import type { ChartExtensions, TradeChartEvents } from '../core/types';
 import type { ChartAlert, ChartDisplay } from '../types';
 import { UserPriceAlerts, type UserPriceAlertsColors, type UserPriceAlertsOptions } from './plugin/user-price-alerts';
 /** The part of the plugin the feature drives. */
-export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setSelected' | 'alertIdAt' | 'grabbableAt' | 'hitsControl' | 'setInputEnabled'> & ISeriesPrimitive<Time>;
+export type AlertsPlugin = Pick<UserPriceAlerts, 'setAlerts' | 'setColors' | 'setLineStyle' | 'setLinesVisible' | 'setSelected' | 'alertIdAt' | 'grabbableAt' | 'hitsControl' | 'setInputEnabled'> & ISeriesPrimitive<Time>;
 /** What the feature reads from the core at the moment it needs it. */
 export interface AlertsState {
     palette: ChartPalette;
@@ -28,8 +28,6 @@ export interface AlertsFeatureOptions {
     createPlugin?(options: UserPriceAlertsOptions): AlertsPlugin;
 }
 export declare function alertColors(palette: ChartPalette): UserPriceAlertsColors;
-/** The alerts whose lines are drawn: none when the lines are hidden. */
-export declare function visibleAlerts(alerts: readonly ChartAlert[], display: Pick<ChartDisplay, 'alertLines'>): ChartAlert[];
 /**
  * Price alert lines on the main pane. The pointer handlers are registered when the feature is
  * created, so they run before any handler of the host, and a press or double-click on a line

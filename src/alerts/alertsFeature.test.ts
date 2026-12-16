@@ -10,12 +10,7 @@ import type {
 } from '../core/types';
 import type { UserPriceAlertsOptions } from './plugin/user-price-alerts';
 import { DEFAULT_DISPLAY } from '../types';
-import {
-  AlertsFeature,
-  alertColors,
-  visibleAlerts,
-  type AlertsPlugin,
-} from './alertsFeature';
+import { AlertsFeature, alertColors, type AlertsPlugin } from './alertsFeature';
 
 describe('alertColors', () => {
   it('maps the palette to the plugin colors', () => {
@@ -32,18 +27,6 @@ describe('alertColors', () => {
       button: p.crosshairLabel,
       buttonHover: mix(p.crosshairLabel, 0.15),
     });
-  });
-});
-
-describe('visibleAlerts', () => {
-  const alerts = [{ id: 'a', price: 1 }];
-  it('is empty when the lines are hidden', () => {
-    expect(
-      visibleAlerts(alerts, { ...DEFAULT_DISPLAY, alertLines: false }),
-    ).toEqual([]);
-  });
-  it('keeps the list when the lines are shown', () => {
-    expect(visibleAlerts(alerts, DEFAULT_DISPLAY)).toEqual(alerts);
   });
 });
 
@@ -81,6 +64,7 @@ function setup(candles: { time: number }[] = [], timeAt = -1) {
     setAlerts: vi.fn(),
     setColors: vi.fn(),
     setLineStyle: vi.fn(),
+    setLinesVisible: vi.fn(),
     setSelected: vi.fn(),
     alertIdAt: vi.fn<(y: number) => string | null>(() => 'a'),
     grabbableAt: vi.fn<(y: number) => string | null>(() => 'a'),
