@@ -193,7 +193,8 @@ describe('DrawingsFeature', () => {
     expect(render(getPrimitive()).arc).toBe(0);
     feature.setSelected('t');
     expect(getPrimitive().current().selectedId).toBe('t');
-    expect(render(getPrimitive()).arc).toBe(2);
+    // Both ends and the middle.
+    expect(render(getPrimitive()).arc).toBe(3);
     feature.setSelected(null);
     expect(render(getPrimitive()).arc).toBe(0);
   });

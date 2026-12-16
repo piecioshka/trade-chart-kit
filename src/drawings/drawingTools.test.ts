@@ -536,14 +536,25 @@ describe('selecting and dragging with the cursor', () => {
       fire('pointerdown', px(20, 100).x, px(20, 100).y, { button: 0 });
       expect(options).toEqual({ handleScroll: false, handleScale: false });
       expect(events.onDrawingSelect).toHaveBeenCalledWith('t');
-      expect(container.dataset.dragCursor).toBeDefined();
       dragTo(25, 150);
+      expect(container.dataset.dragCursor).toBe('pointer');
       dragTo(30, 160);
       expect(events.onDrawingMove).not.toHaveBeenCalled();
       windowUp();
       expect(events.onDrawingMove).toHaveBeenCalledTimes(1);
       expect(events.onDrawingMove).toHaveBeenCalledWith('t', final);
       expect(options).toEqual({ handleScroll: true, handleScale: true });
+      expect(container.dataset.dragCursor).toBeUndefined();
+    });
+
+    it('leaves the cursor alone on a click, until the pointer moves', () => {
+      const { events, fire, dragTo, windowUp, container } = setup([trend()]);
+      fire('pointerdown', px(15, 100).x, px(15, 100).y, { button: 0 });
+      expect(events.onDrawingSelect).toHaveBeenCalledWith('t');
+      expect(container.dataset.dragCursor).toBeUndefined();
+      dragTo(16, 110);
+      expect(container.dataset.dragCursor).toBe('grabbing');
+      windowUp();
       expect(container.dataset.dragCursor).toBeUndefined();
     });
 

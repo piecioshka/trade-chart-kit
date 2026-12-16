@@ -1,5 +1,5 @@
 import type { DragHandle, DrawingKind } from './model';
-import type { Px } from './geometry';
+import { distance, type Px } from './geometry';
 
 export type HandleCursor =
   'pointer' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
@@ -113,4 +113,17 @@ export function drawingHandles(
     shape: 'circle',
     cursor: 'pointer',
   }));
+}
+
+/**
+ * The middle of a trend line, marked while the line is selected. It is no handle: dragging it
+ * moves the whole line. A short line has none, which would run into its ends.
+ */
+export function middleMark(
+  kind: DrawingKind,
+  points: readonly Px[],
+): Px | null {
+  const [a, b] = points;
+  if (kind !== 'trend' || !a || !b || distance(a, b) < MIN_SIDE) return null;
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }

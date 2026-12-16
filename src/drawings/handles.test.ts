@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawingHandles } from './handles';
+import { drawingHandles, middleMark } from './handles';
 
 const at = (handles: ReturnType<typeof drawingHandles>, x: number, y: number) =>
   handles.find((handle) => handle.x === x && handle.y === y);
@@ -54,5 +54,21 @@ describe('drawingHandles', () => {
         cursor: 'pointer',
       },
     ]);
+  });
+});
+
+describe('middleMark', () => {
+  const a = { x: 0, y: 0 };
+
+  it('marks the middle of a trend line', () => {
+    expect(middleMark('trend', [a, { x: 100, y: 60 }])).toEqual({
+      x: 50,
+      y: 30,
+    });
+  });
+
+  it('leaves out short lines and other drawings', () => {
+    expect(middleMark('trend', [a, { x: 20, y: 10 }])).toBeNull();
+    expect(middleMark('rectangle', [a, { x: 100, y: 60 }])).toBeNull();
   });
 });

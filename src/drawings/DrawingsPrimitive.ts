@@ -26,7 +26,7 @@ import { logicalToX } from '../math/logicalPosition';
 import { applyDash } from '../render/dash';
 import { toTime } from '../time/time';
 import { isLineMode, placeBars } from './barsPattern';
-import { drawingHandles, type Handle } from './handles';
+import { drawingHandles, middleMark, type Handle } from './handles';
 import { measureLines, measureStats } from './measure';
 import { LINE_TEXT_INSET, lineTextRun, textStart } from './lineText';
 import {
@@ -350,7 +350,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
             projected.drawing.id === hoveredId ||
             (projected.drawing === preview && preview.id !== MEASURE_ID))
         )
-          this.drawHandles(context, projected);
+          this.drawHandles(context, projected, text);
       });
     });
   }
@@ -929,14 +929,27 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   private drawHandles(
     context: CanvasRenderingContext2D,
     { drawing, points }: Projected,
+    text: LineText | null,
   ): void {
+    const { textAlign, textPosition } = drawing.style;
+    // A text in the middle of the line takes the place of the circle.
+    const covered = text && textPosition === 'on' && textAlign === 'center';
+    const middle =
+      drawing.id === this.state.selectedId && !covered
+        ? middleMark(drawing.kind, points)
+        : null;
+    const spots: (Px & Pick<Handle, 'shape'>)[] = drawingHandles(
+      drawing.kind,
+      points,
+    );
+    if (middle) spots.push({ ...middle, shape: 'circle' });
     context.save();
     context.setLineDash([]);
     context.lineWidth = 1.5;
     context.strokeStyle = HANDLE_COLOR;
     // Only its full opacity matters, for the cut-out below.
     context.fillStyle = '#000000';
-    drawingHandles(drawing.kind, points).forEach(({ x, y, shape }) => {
+    spots.forEach(({ x, y, shape }) => {
       context.beginPath();
       if (shape === 'circle') context.arc(x, y, HANDLE_RADIUS, 0, Math.PI * 2);
       else

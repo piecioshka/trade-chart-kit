@@ -17,13 +17,15 @@ interface Drag {
   start: DrawingPoint;
   original: DrawingPoint[];
   points: DrawingPoint[];
+  /** The cursor while the drawing follows the pointer. */
+  cursor: string;
 }
 
 /** A drawing under a press, with what the press holds of it. */
 interface Grab {
   drawing: ChartDrawing;
   handle: DragHandle | null;
-  /** The cursor while the button is held. */
+  /** The cursor once the pointer moves with the button held. */
   cursor: string;
 }
 
@@ -70,10 +72,8 @@ export class DrawingDrag {
       start,
       original: drawing.points,
       points: drawing.points,
+      cursor: grab.cursor,
     });
-    // Held whole, the drawing shows a grabbing hand until the button is let go;
-    // a handle keeps the cursor it had on hover (see styles.css).
-    this.options.extensions.container.dataset.dragCursor = grab.cursor;
     this.options.events().onDrawingSelect?.(drawing.id);
     return true;
   }
@@ -122,6 +122,9 @@ export class DrawingDrag {
     const { x, y } = this.points.localPoint(event);
     const current = this.points.pointAtCoordinate(x, y);
     if (!current) return;
+    // Only a real move changes the cursor, never the press itself: a click just selects. A
+    // drawing held whole shows a grabbing hand, a handle its hover cursor (see styles.css).
+    this.options.extensions.container.dataset.dragCursor = drag.cursor;
     // The magnet moves a dragged point, not a whole drawing.
     const target = drag.handle
       ? this.points.magnetized(current, event)
