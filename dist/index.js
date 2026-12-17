@@ -2881,7 +2881,7 @@ var Ci = class {
 		}), e.lineWidth = 1, e.setLineDash([4, 4]), X(e, [a, o]), e.stroke();
 	}
 	drawHandles(e, { drawing: t, points: n }, r) {
-		let { textAlign: i, textPosition: a } = t.style, o = r && a === "on" && i === "center", s = t.id === this.state.selectedId && !o ? ri(t.kind, n) : null, c = ni(t.kind, n);
+		let { textAlign: i, textPosition: a } = t.style, o = r && a === "on" && i === "center", s = t !== this.state.preview && !o ? ri(t.kind, n) : null, c = ni(t.kind, n);
 		s && c.push({
 			...s,
 			shape: "circle"

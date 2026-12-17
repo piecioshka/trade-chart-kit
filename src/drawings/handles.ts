@@ -116,8 +116,8 @@ export function drawingHandles(
 }
 
 /**
- * The middle of a trend line, marked while the line is selected. It is no handle: dragging it
- * moves the whole line. A short line has none, which would run into its ends.
+ * The middle of a trend line, marked while the line is selected or hovered. It is no handle:
+ * dragging it moves the whole line. A short line has none, which would run into its ends.
  */
 export function middleMark(
   kind: DrawingKind,

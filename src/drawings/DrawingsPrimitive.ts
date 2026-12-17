@@ -934,8 +934,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     const { textAlign, textPosition } = drawing.style;
     // A text in the middle of the line takes the place of the circle.
     const covered = text && textPosition === 'on' && textAlign === 'center';
+    // A line still being drawn has no circle yet.
     const middle =
-      drawing.id === this.state.selectedId && !covered
+      drawing !== this.state.preview && !covered
         ? middleMark(drawing.kind, points)
         : null;
     const spots: (Px & Pick<Handle, 'shape'>)[] = drawingHandles(

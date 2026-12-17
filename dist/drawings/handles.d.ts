@@ -16,7 +16,7 @@ export declare function positionHandles(points: readonly Px[]): Handle[];
 /** Every spot a drawing can be reshaped by; `points` are its points in pixels. */
 export declare function drawingHandles(kind: DrawingKind, points: readonly Px[]): Handle[];
 /**
- * The middle of a trend line, marked while the line is selected. It is no handle: dragging it
- * moves the whole line. A short line has none, which would run into its ends.
+ * The middle of a trend line, marked while the line is selected or hovered. It is no handle:
+ * dragging it moves the whole line. A short line has none, which would run into its ends.
  */
 export declare function middleMark(kind: DrawingKind, points: readonly Px[]): Px | null;

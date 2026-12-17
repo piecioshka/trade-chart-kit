@@ -199,6 +199,16 @@ describe('DrawingsFeature', () => {
     expect(render(getPrimitive()).arc).toBe(0);
   });
 
+  it('the hovered drawing shows its handles and the middle circle', () => {
+    const { feature, getPrimitive } = setUp();
+    feature.sync(true);
+    feature.setDrawings([drawing('t', 'trend', [at(10, 100), at(20, 100)])]);
+    getPrimitive().setHovered('t');
+    expect(render(getPrimitive()).arc).toBe(3);
+    getPrimitive().setHovered(null);
+    expect(render(getPrimitive()).arc).toBe(0);
+  });
+
   it('the measure text uses texts.measureBars', () => {
     const { feature, getPrimitive, texts } = setUp();
     expect(DEFAULT_TEXTS.measureBars).toBe('{count} bars');
