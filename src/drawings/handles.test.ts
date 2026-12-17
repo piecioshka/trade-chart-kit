@@ -51,7 +51,7 @@ describe('drawingHandles', () => {
         y: 2,
         moves: { time: 0, price: 0 },
         shape: 'circle',
-        cursor: 'pointer',
+        cursor: 'default',
       },
     ]);
   });

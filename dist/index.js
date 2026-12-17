@@ -2230,7 +2230,7 @@ function ei(e) {
 				price: 0
 			},
 			shape: "circle",
-			cursor: "pointer"
+			cursor: "default"
 		},
 		{
 			x: n.x,
@@ -2275,7 +2275,7 @@ function ti(e, t) {
 			price: n
 		},
 		shape: "circle",
-		cursor: "pointer"
+		cursor: "default"
 	}));
 }
 function ni(e, t) {

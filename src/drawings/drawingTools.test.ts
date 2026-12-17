@@ -537,7 +537,7 @@ describe('selecting and dragging with the cursor', () => {
       expect(options).toEqual({ handleScroll: false, handleScale: false });
       expect(events.onDrawingSelect).toHaveBeenCalledWith('t');
       dragTo(25, 150);
-      expect(container.dataset.dragCursor).toBe('pointer');
+      expect(container.dataset.dragCursor).toBe('default');
       dragTo(30, 160);
       expect(events.onDrawingMove).not.toHaveBeenCalled();
       windowUp();

@@ -372,6 +372,32 @@ test('a selected or hovered trend line shows a circle in its middle', async ({
   expect(await circleAt(page, 300, 130)).toBe(true);
 });
 
+test('the ends of a trend line have an arrow cursor, the line a hand', async ({
+  page,
+}) => {
+  const plot = await openDrawings(page);
+  await placeTrend(page, plot);
+  await chooseTool(page, 'cursor');
+  const cursorAt = async (x: number, y: number) => {
+    await page.mouse.move(plot.left + x, plot.top + y, { steps: 3 });
+    await nextFrames(page);
+    return page.evaluate(
+      ({ left, top }) => {
+        const element = document.elementFromPoint(left, top);
+        return element ? getComputedStyle(element).cursor : '';
+      },
+      { left: plot.left + x, top: plot.top + y },
+    );
+  };
+  expect(await cursorAt(200, 100)).toBe('default');
+  expect(await cursorAt(300, 130)).toBe('pointer');
+  expect(await cursorAt(400, 160)).toBe('default');
+  // The arrow stays while an end is dragged.
+  await page.mouse.down();
+  expect(await cursorAt(420, 200)).toBe('default');
+  await page.mouse.up();
+});
+
 test('dragging the middle of a trend line moves the whole line', async ({
   page,
 }) => {

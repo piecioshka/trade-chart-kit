@@ -226,8 +226,8 @@
   cursor: grabbing !important;
 }
 
-.trade-chart[data-drag-cursor='pointer'] * {
-  cursor: pointer !important;
+.trade-chart[data-drag-cursor='default'] * {
+  cursor: default !important;
 }
 
 .trade-chart[data-drag-cursor='ew-resize'] * {

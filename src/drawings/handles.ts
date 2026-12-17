@@ -1,8 +1,9 @@
 import type { DragHandle, DrawingKind } from './model';
 import { distance, type Px } from './geometry';
 
+/** An arrow on a point that moves freely, so it differs from the hand over the line. */
 export type HandleCursor =
-  'pointer' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
+  'default' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
 
 /** A spot on a drawing to grab, and what dragging it changes. */
 export interface Handle extends Px {
@@ -69,7 +70,7 @@ export function positionHandles(points: readonly Px[]): Handle[] {
       ...entry,
       moves: { time: 0, price: 0 },
       shape: 'circle',
-      cursor: 'pointer',
+      cursor: 'default',
     },
     {
       x: target.x,
@@ -111,7 +112,7 @@ export function drawingHandles(
     y,
     moves: { time: index, price: index },
     shape: 'circle',
-    cursor: 'pointer',
+    cursor: 'default',
   }));
 }
 

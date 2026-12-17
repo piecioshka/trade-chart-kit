@@ -1,6 +1,7 @@
 import type { DragHandle, DrawingKind } from './model';
 import { type Px } from './geometry';
-export type HandleCursor = 'pointer' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
+/** An arrow on a point that moves freely, so it differs from the hand over the line. */
+export type HandleCursor = 'default' | 'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize';
 /** A spot on a drawing to grab, and what dragging it changes. */
 export interface Handle extends Px {
     moves: DragHandle;
