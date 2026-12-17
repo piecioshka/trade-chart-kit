@@ -310,8 +310,8 @@ test('a selected drawing keeps a dragged handle where it was dropped', async ({
   await expect(drawingsStatus(page)).toContainText('Selected: drawing-1');
 });
 
-/** Whether the chart image has the blue of the handles close to a point of the main pane. */
-async function handleAt(page: Page, x: number, y: number): Promise<boolean> {
+/** Whether the chart image has the circle in the color of the line around a point of the main pane. */
+async function circleAt(page: Page, x: number, y: number): Promise<boolean> {
   await nextFrames(page);
   return page.evaluate(
     ({ px, py }) => {
@@ -326,18 +326,14 @@ async function handleAt(page: Page, x: number, y: number): Promise<boolean> {
       // The top of the circle, off a line that runs nearly level through its middle.
       const { data } = context.getImageData(
         Math.round((left + px - 1) * ratio),
-        Math.round((py - 6) * ratio),
+        Math.round((py - 5) * ratio),
         Math.ceil(3 * ratio),
         Math.ceil(3 * ratio),
       );
       for (let index = 0; index < data.length; index += 4) {
         const [red = 0, green = 0, blue = 0] = data.slice(index, index + 3);
-        if (
-          Math.abs(red - 41) < 30 &&
-          Math.abs(green - 98) < 30 &&
-          Math.abs(blue - 255) < 30
-        )
-          return true;
+        // Magenta, also where the thin edge of the circle blends with the background.
+        if (red - green > 100 && blue - green > 100) return true;
       }
       return false;
     },
@@ -350,10 +346,12 @@ const trendPrices = (page: Page) =>
     () => window.__drawings?.[0]?.points.map((point) => point.price) ?? [],
   );
 
-test('a selected trend line shows a circle in its middle', async ({ page }) => {
+test('a selected or hovered trend line shows a circle in its middle', async ({
+  page,
+}) => {
   const plot = await openDrawings(page);
   await placeTrend(page, plot);
-  // The line in a color of its own, so only the circles are blue.
+  // A color that no candle has.
   await page.evaluate((color) => {
     const list = window.__drawings ?? [];
     window.__kit?.setDrawings(
@@ -363,10 +361,15 @@ test('a selected trend line shows a circle in its middle', async ({ page }) => {
   await chooseTool(page, 'cursor');
   await page.evaluate(() => window.__kit?.setSelectedDrawing(null));
   await page.mouse.move(plot.left + 300, plot.top + 300);
-  expect(await handleAt(page, 300, 130)).toBe(false);
+  expect(await circleAt(page, 300, 130)).toBe(false);
+  // Over the line, away from its middle.
+  await page.mouse.move(plot.left + 250, plot.top + 115);
+  await expect.poll(() => circleAt(page, 300, 130)).toBe(true);
+  await page.mouse.move(plot.left + 300, plot.top + 300);
+  await expect.poll(() => circleAt(page, 300, 130)).toBe(false);
   await page.mouse.click(plot.left + 300, plot.top + 130);
   await expect(drawingsStatus(page)).toContainText('Selected: drawing-1');
-  expect(await handleAt(page, 300, 130)).toBe(true);
+  expect(await circleAt(page, 300, 130)).toBe(true);
 });
 
 test('dragging the middle of a trend line moves the whole line', async ({

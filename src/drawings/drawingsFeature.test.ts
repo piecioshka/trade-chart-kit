@@ -11,6 +11,7 @@ import type {
 } from 'lightweight-charts';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FEATURES } from '../core/types';
+import { withOpacity } from '../palette';
 import { DEFAULT_TEXTS, type Candle } from '../types';
 import { DrawingsFeature } from './drawingsFeature';
 import { DrawingsPrimitive } from './DrawingsPrimitive';
@@ -110,6 +111,7 @@ function setUp() {
 /** Draws the primitive once on a context that records what it does. */
 function render(primitive: DrawingsPrimitive) {
   const calls = { stroke: 0, arc: 0, roundRect: 0 };
+  const circles: { radius: number; color: unknown }[] = [];
   const context = fromPartial<CanvasRenderingContext2D>({
     save: vi.fn(),
     restore: vi.fn(),
@@ -122,8 +124,9 @@ function render(primitive: DrawingsPrimitive) {
     stroke: () => {
       calls.stroke += 1;
     },
-    arc: () => {
+    arc: (_x: number, _y: number, radius: number) => {
       calls.arc += 1;
+      circles.push({ radius, color: context.strokeStyle });
     },
     roundRect: () => {
       calls.roundRect += 1;
@@ -140,7 +143,7 @@ function render(primitive: DrawingsPrimitive) {
       ) => draw({ context, mediaSize: { width: PANE_WIDTH, height: 400 } }),
     }),
   );
-  return calls;
+  return { ...calls, circles };
 }
 
 describe('DrawingsFeature', () => {
@@ -207,6 +210,22 @@ describe('DrawingsFeature', () => {
     expect(render(getPrimitive()).arc).toBe(3);
     getPrimitive().setHovered(null);
     expect(render(getPrimitive()).arc).toBe(0);
+  });
+
+  it('the middle circle is smaller than the ends and has the color of the line', () => {
+    const { feature, getPrimitive } = setUp();
+    feature.sync(true);
+    const line = drawing('t', 'trend', [at(10, 100), at(20, 100)]);
+    const style = { ...line.style, color: '#ff8800', opacity: 100, width: 2 };
+    feature.setDrawings([{ ...line, style }]);
+    feature.setSelected('t');
+    const [first, second, middle] = render(getPrimitive()).circles;
+    expect(first).toEqual({ radius: 4.5, color: '#2962ff' });
+    expect(second).toEqual(first);
+    expect(middle).toEqual({ radius: 3, color: withOpacity('#ff8800', 100) });
+    // A thick line gets a circle that still stands out of it.
+    feature.setDrawings([{ ...line, style: { ...style, width: 6 } }]);
+    expect(render(getPrimitive()).circles[2]?.radius).toBe(4);
   });
 
   it('the measure text uses texts.measureBars', () => {

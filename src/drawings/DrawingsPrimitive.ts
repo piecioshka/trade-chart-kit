@@ -37,12 +37,20 @@ import {
 } from './model';
 import { positionStats } from './position';
 
+/** How a circle or square on a drawing looks. */
+interface MarkLook {
+  radius: number;
+  color: string;
+}
+
 type RenderTarget = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
 const HIT_TOLERANCE = 6;
 const HANDLE_RADIUS = 4.5;
 /** The same on every drawing, so handles stand out from its own color. */
 const HANDLE_COLOR = '#2962ff';
+/** The middle circle of a trend line is smaller than the handles at its ends. */
+const MIDDLE_RADIUS = 3;
 /** Grabbing a point of a drawing is a bit more forgiving than its drawn handle. */
 const HANDLE_HIT = 8;
 /** Space between a line and its text, and the line's gap around it. */
@@ -939,28 +947,33 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
       drawing !== this.state.preview && !covered
         ? middleMark(drawing.kind, points)
         : null;
-    const spots: (Px & Pick<Handle, 'shape'>)[] = drawingHandles(
+    const spots: (Px & Pick<Handle, 'shape'> & MarkLook)[] = drawingHandles(
       drawing.kind,
       points,
-    );
-    if (middle) spots.push({ ...middle, shape: 'circle' });
+    ).map((handle) => ({
+      ...handle,
+      radius: HANDLE_RADIUS,
+      color: HANDLE_COLOR,
+    }));
+    const { color, opacity, width } = drawing.style;
+    if (middle)
+      spots.push({
+        ...middle,
+        shape: 'circle',
+        // A thick line would otherwise swallow a circle of its own color.
+        radius: Math.max(MIDDLE_RADIUS, width / 2 + 1),
+        color: withOpacity(color, opacity),
+      });
     context.save();
     context.setLineDash([]);
     context.lineWidth = 1.5;
-    context.strokeStyle = HANDLE_COLOR;
     // Only its full opacity matters, for the cut-out below.
     context.fillStyle = '#000000';
-    spots.forEach(({ x, y, shape }) => {
+    spots.forEach(({ x, y, shape, radius, color: stroke }) => {
+      context.strokeStyle = stroke;
       context.beginPath();
-      if (shape === 'circle') context.arc(x, y, HANDLE_RADIUS, 0, Math.PI * 2);
-      else
-        context.roundRect(
-          x - HANDLE_RADIUS,
-          y - HANDLE_RADIUS,
-          2 * HANDLE_RADIUS,
-          2 * HANDLE_RADIUS,
-          2,
-        );
+      if (shape === 'circle') context.arc(x, y, radius, 0, Math.PI * 2);
+      else context.roundRect(x - radius, y - radius, 2 * radius, 2 * radius, 2);
       // Cuts the drawing out of the circle, so the chart below shows through.
       // Drawings have a canvas of their own, above the candles.
       context.globalCompositeOperation = 'destination-out';
